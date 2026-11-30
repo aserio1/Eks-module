@@ -6,7 +6,7 @@ aws kms describe-key \
 
 
 aws kms get-key-policy \
-  --key-id "<ACTUAL-KMS-KEY-ID>" \
+  --key-id d1528966-ad13-4024-9879-e51fc02a5035 \
   --policy-name default \
   --region us-east-1 \
   --query Policy \
