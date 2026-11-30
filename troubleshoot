@@ -1,152 +1,24 @@
-13:29:05  
-13:29:05  Terraform used the selected providers to generate the following execution
-13:29:05  plan. Resource actions are indicated with the following symbols:
-13:29:05    ~ update in-place
-13:29:05    - destroy
-13:29:05  
-13:29:05  Terraform will perform the following actions:
-13:29:05  
-13:29:05    # aws_kms_key.jenkins_alerts_kms_key will be updated in-place
-13:29:05    ~ resource "aws_kms_key" "jenkins_alerts_kms_key" {
-13:29:05          id                                 = "d1528966-ad13-4024-9879-e51fc02a5035"
-13:29:05        ~ policy                             = jsonencode(
-13:29:05            ~ {
-13:29:05                ~ Statement = [
-13:29:05                      # (2 unchanged elements hidden)
-13:29:05                      {
-13:29:05                          Action    = [
-13:29:05                              "kms:Decrypt",
-13:29:05                              "kms:GenerateDataKey*",
-13:29:05                              "kms:CreateGrant",
-13:29:05                              "kms:ListGrants",
-13:29:05                              "kms:DescribeKey",
-13:29:05                          ]
-13:29:05                          Effect    = "Allow"
-13:29:05                          Principal = {
-13:29:05                              Service = "logs.amazonaws.com"
-13:29:05                          }
-13:29:05                          Resource  = "*"
-13:29:05                          Sid       = "AllowCloudWatchUseOfKMS"
-13:29:05                      },
-13:29:05                    + {
-13:29:05                        + Action    = [
-13:29:05                            + "kms:Decrypt",
-13:29:05                            + "kms:GenerateDataKey*",
-13:29:05                          ]
-13:29:05                        + Effect    = "Allow"
-13:29:05                        + Principal = {
-13:29:05                            + Service = "cloudwatch.amazonaws.com"
-13:29:05                          }
-13:29:05                        + Resource  = "*"
-13:29:05                        + Sid       = "AllowCloudWatchAlarmsUseOfKMS"
-13:29:05                      },
-13:29:05                      {
-13:29:05                          Action    = [
-13:29:05                              "kms:ReplicateKey",
-13:29:05                              "kms:Create*",
-13:29:05                              "kms:Describe*",
-13:29:05                              "kms:Enable*",
-13:29:05                              "kms:List*",
-13:29:05                              "kms:Put*",
-13:29:05                              "kms:Update*",
-13:29:05                              "kms:Revoke*",
-13:29:05                              "kms:Disable*",
-13:29:05                              "kms:Get*",
-13:29:05                              "kms:Delete*",
-13:29:05                              "kms:ScheduleKeyDeletion",
-13:29:05                              "kms:CancelKeyDeletion",
-13:29:05                          ]
-13:29:05                          Effect    = "Allow"
-13:29:05                          Principal = {
-13:29:05                              AWS = "arn:aws:iam::213141505949:root"
-13:29:05                          }
-13:29:05                          Resource  = "*"
-13:29:05                          Sid       = "Allow administration of the key"
-13:29:05                      },
-13:29:05                      # (1 unchanged element hidden)
-13:29:05                  ]
-13:29:05                  # (2 unchanged attributes hidden)
-13:29:05              }
-13:29:05          )
-13:29:05          tags                               = {}
-13:29:05          # (15 unchanged attributes hidden)
-13:29:05      }
-13:29:05  
-13:29:05    # aws_ses_email_identity.team_email will be destroyed
-13:29:05    # (because aws_ses_email_identity.team_email is not in configuration)
-13:29:05    - resource "aws_ses_email_identity" "team_email" {
-13:29:05        - arn    = "arn:aws:ses:us-east-1:213141505949:identity/imac@oig.hhs.gov" -> null
-13:29:05        - email  = "imac@oig.hhs.gov" -> null
-13:29:05        - id     = "imac@oig.hhs.gov" -> null
-13:29:05        - region = "us-east-1" -> null
-13:29:05      }
-13:29:05  
-13:29:05    # aws_sns_topic_policy.jenkins_alerts will be updated in-place
-13:29:05    ~ resource "aws_sns_topic_policy" "jenkins_alerts" {
-13:29:05          id     = "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts"
-13:29:05        ~ policy = jsonencode(
-13:29:05            ~ {
-13:29:05                ~ Statement = [
-13:29:05                    ~ {
-13:29:05                        ~ Principal = {
-13:29:05                            ~ Service = [
-13:29:05                                - "cloudwatch.amazonaws.com",
-13:29:05                                - "ses.amazonaws.com",
-13:29:05                              ] -> "cloudwatch.amazonaws.com"
-13:29:05                          }
-13:29:05                          # (3 unchanged attributes hidden)
-13:29:05                      },
-13:29:05                  ]
-13:29:05                  # (1 unchanged attribute hidden)
-13:29:05              }
-13:29:05          )
-13:29:05          # (3 unchanged attributes hidden)
-13:29:05      }
-13:29:05  
-13:29:05    # module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node will be updated in-place
-13:29:05    ~ resource "aws_autoscaling_group" "jenkins_controller_node" {
-13:29:05          id                               = "dev-jenkins-asg20251017232325402400000008"
-13:29:05          name                             = "dev-jenkins-asg20251017232325402400000008"
-13:29:05          # (32 unchanged attributes hidden)
-13:29:05  
-13:29:05        ~ launch_template {
-13:29:05              id      = "lt-083cc52ecc250930d"
-13:29:05              name    = "dev-jenkins-controller20251017232319827700000006"
-13:29:05            ~ version = "102" -> (known after apply)
-13:29:05          }
-13:29:05  
-13:29:05        - tag {
-13:29:05            - key                 = "ImagePushedAt" -> null
-13:29:05            - propagate_at_launch = true -> null
-13:29:05            - value               = "1795638921" -> null
-13:29:05          }
-13:29:05        + tag {
-13:29:05            + key                 = "ImagePushedAt"
-13:29:05            + propagate_at_launch = true
-13:29:05            + value               = "1795470001"
-13:29:05          }
-13:29:05  
-13:29:05          # (15 unchanged blocks hidden)
-13:29:05      }
-13:29:05  
-13:29:05    # module.jenkins_controller.aws_launch_template.jenkins_controller_node will be updated in-place
-13:29:05    ~ resource "aws_launch_template" "jenkins_controller_node" {
-13:29:05          id                                   = "lt-083cc52ecc250930d"
-13:29:05        ~ latest_version                       = 102 -> (known after apply)
-13:29:05          name                                 = "dev-jenkins-controller20251017232319827700000006"
-13:29:05          tags                                 = {}
-13:29:05        ~ user_data                            = "IyEvYmluL2Jhc2gKc2V0IC1ldW8gcGlwZWZhaWwKIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKIyBqZW5raW5zX2NvbnRyb2xsZXIvc2NyaXB0cy91c2VyX2RhdGEudHBsCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjCgojIFJlZGlyZWN0IGFsbCBvdXRwdXQgdG8gdXNlci1kYXRhIGxvZyBhbmQgY29uc29sZQpleGVjID4gPih0ZWUgL3Zhci9sb2cvdXNlci1kYXRhLmxvZyB8IGxvZ2dlciAtdCB1c2VyLWRhdGEgLXMgMj4vZGV2L2NvbnNvbGUpIDI+JjEKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgQW1hem9uIExpbnV4IDIgcm9vdCB2b2x1bWUgYXV0by1leHBhbmRzIHdpdGggRUMyLXByb3ZpZGVkIEFNSQojIExWTSByZXNpemUgbm90IG5lZWRlZCBhbmQgd2lsbCBmYWlsIOKAkyByZW1vdmluZyBsZWdhY3kgbG9naWMKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCiMgVXBkYXRlIGFuZCBpbnN0YWxsIGVzc2VudGlhbCBwYWNrYWdlcwpkbmYgLXkgdXBncmFkZSAtLWV4Y2x1ZGU9a2VybmVsKgpkbmYgaW5zdGFsbCAteSBcCiAgYXdzY2xpIFwKICBqcSBcCiAgdW56aXAgXAogIHdnZXQgXAogIGRvY2tlciBcCiAgYW1hem9uLWVmcy11dGlscwoKIyBEb2NrZXIgaXMgYXZhaWxhYmxlIGluIHRoZSBkZWZhdWx0IEFMMjAyMyBwYWNrYWdlIHJlcG9zaXRvcnksCiMgc28geW91IGNhbiBpbnN0YWxsIGl0IGRpcmVjdGx5IHdpdGggZG5mLgpzeXN0ZW1jdGwgZW5hYmxlIGRvY2tlcgpzeXN0ZW1jdGwgc3RhcnQgZG9ja2VyCgojIENyZWF0ZSBKZW5raW5zIHVzZXIgYW5kIG1vdW50IGRpcmVjdG9yeQpncm91cGFkZCAtZyAyMDAwIGplbmtpbnMgXAogICYmIHVzZXJhZGQgLU4gLXUgMjAwMCAtZyAyMDAwIC1sIC1tIC1zIC9iaW4vYmFzaCBqZW5raW5zCgojIENyZWF0ZSBtb3VudCBwb2ludCBhbmQgbW91bnQgRUZTIFdyaXRlIHRvIGZzdGFiIHNvIGl0IHBlcnNpc3RzIGFjcm9zcyByZWJvb3RzCm1rZGlyIC1wIC9qZW5raW5zX2pvYnMKZWNobyAidXMtZWFzdC0xYy5mcy0wMjg1YWE1YTY0ZDY0NDdhYy5lZnMudXMtZWFzdC0xLmFtYXpvbmF3cy5jb206LyAvamVua2luc19qb2JzIGVmcyBfbmV0ZGV2LHRscyAwIDAiID4+IC9ldGMvZnN0YWIKbW91bnQgLWEKCmNob3duIGplbmtpbnM6amVua2lucyAvamVua2luc19qb2JzCgojIExvZ2luIHRvIEVDUgphd3MgZWNyIGdldC1sb2dpbi1wYXNzd29yZCAtLXJlZ2lvbiB1cy1lYXN0LTEgfCBkb2NrZXIgbG9naW4gLS11c2VybmFtZSBBV1MgLS1wYXNzd29yZC1zdGRpbiAyMTMxNDE1MDU5NDkuZGtyLmVjci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbQoKIyBSdW4gSmVua2lucyBtYWluIGNvbnRhaW5lcgplY2hvICJSdW5uaW5nIHRoZSBqZW5raW5zIGNvbnRyb2xsZXIgY29udGFpbmVyLi4uIgpkb2NrZXIgcnVuIC1kIC1wIDgwODAtODA4ODo4MDgwLTgwODggXAogICAgLXAgODAyMjoyMiBcCiAgICAtZSBKRU5LSU5TX0FETUlOX1BBU1NXT1JEPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIHN2Yy1qZW5raW5zLWFnZW50LXBhc3N3b3JkIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgTERBUF9QQVNTV09SRD0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBsZGFwLXBhc3N3b3JkIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgU09OQVJRVUJFX1RPS0VOPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIHNvbmFycXViZS10b2tlbiAtLXJlZ2lvbiB1cy1lYXN0LTEgLS1xdWVyeSBTZWNyZXRTdHJpbmcgLS1vdXRwdXQgdGV4dCkiIFwKICAgIC1lIE5FWFVTX1VTRVI9IiQoYXdzIHNlY3JldHNtYW5hZ2VyIGdldC1zZWNyZXQtdmFsdWUgLS1zZWNyZXQtaWQgTkVYVVNfU0VSVklDRV9BQ0NPVU5UIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0IHwganEgLXIgJy51c2VybmFtZScpIiBcCiAgICAtZSBORVhVU19QQVNTV09SRD0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBORVhVU19TRVJWSUNFX0FDQ09VTlQgLS1yZWdpb24gdXMtZWFzdC0xIC0tcXVlcnkgU2VjcmV0U3RyaW5nIC0tb3V0cHV0IHRleHQgfCBqcSAtciAnLnBhc3N3b3JkJykiIFwKICAgIC1lIFNTSF9HSVRIVUJfU1ZDX0tFWT0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBzc2gtZ2l0aHViLXN2Yy1rZXkgLS1yZWdpb24gdXMtZWFzdC0xIC0tcXVlcnkgU2VjcmV0U3RyaW5nIC0tb3V0cHV0IHRleHQpIiBcCiAgICAtZSBHSVRIVUJfU1ZDX1RPS0VOPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIGltYWMtZ2l0aHViLXN2Yy1hY2NvdW50LXRva2VuIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgSkVOS0lOU19VUkw9aHR0cHM6Ly9kZXYuamVua2lucy5hd3MuaGhzb2lnLmdvdi8gXAogICAgLWUgSkVOS0lOU19JRFBfRU5USVRZX0lEPUplbmtpbnNTUCBcCiAgICAtZSBKRU5LSU5TX0lEUF9NRVRBREFUQV9VUkw9aHR0cHM6Ly9sb2dpbi5taWNyb3NvZnRvbmxpbmUuY29tL2RhZDVmODk0LTUzMDktNGRmNi05ZTQ4LTIzMmZkZjE1MDJhYi9mZWRlcmF0aW9ubWV0YWRhdGEvMjAwNy0wNi9mZWRlcmF0aW9ubWV0YWRhdGEueG1sP2FwcGlkPWNkMTMxNDFlLTVlM2YtNDk4Yi05ODE1LTc0MmUyMDQwMjg1YSBcCiAgICAtLW5hbWU9amVua2lucyBcCiAgICAtLXJlc3RhcnQgYWx3YXlzIFwKICAgIC12IC9qZW5raW5zX2pvYnM6L2hvbWUvamVua2lucy9qb2JzIFwKICAgIDIxMzE0MTUwNTk0OS5ka3IuZWNyLnVzLWVhc3QtMS5hbWF6b25hd3MuY29tL29pZy9pbWFjL2plbmtpbnMvamVua2lucy1jb250cm9sbGVyOjhkMzRlZGE4NjExZmUzNmFjMWE0ODM4MmNiOTFjMjJkYjM5OGM2MWYKCgoKZWNobyAiQ29uZmlndXJpbmcgYW5kIHJ1bm5pbmcgY2xvdWR3YXRjaCBhZ2VudCBjb250YWluZXIuLi4iCgojIFN0YXRlIGlzIHJlY29yZGVkIG9uIHRoZSBFRlMKbWtkaXIgLXAgL2plbmtpbnNfam9icy8uamVua2lucy1jd2FnZW50L3N0YXRlCm1rZGlyIC1wIC9vcHQvamVua2lucy1jd2FnZW50CgpjYXQgPi9vcHQvamVua2lucy1jd2FnZW50L2NvbmZpZy5qc29uIDw8J0VPRicKewogICJhZ2VudCI6IHsKICAgICJydW5fYXNfdXNlciI6ICJyb290IiwKICAgICJsb2dmaWxlIjogIi9vcHQvYXdzL2FtYXpvbi1jbG91ZHdhdGNoLWFnZW50L2xvZ3MvamVua2lucy1jd2FnZW50LmxvZyIKICB9LAogICJsb2dzIjogewogICAgImZvcmNlX2ZsdXNoX2ludGVydmFsIjogNSwKICAgICJsb2dzX2NvbGxlY3RlZCI6IHsKICAgICAgImZpbGVzIjogewogICAgICAgICJjb2xsZWN0X2xpc3QiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJmaWxlX3BhdGgiOiAiL2plbmtpbnNfam9icy8qKi9idWlsZHMvWzAtOV0qL2xvZyIsCiAgICAgICAgICAgICJsb2dfZ3JvdXBfbmFtZSI6ICIvaW1hYy9qZW5raW5zL2Rldi9idWlsZHMiLAogICAgICAgICAgICAibG9nX3N0cmVhbV9uYW1lIjogImplbmtpbnMtY29udHJvbGxlci17aW5zdGFuY2VfaWR9IiwKICAgICAgICAgICAgImVuY29kaW5nIjogInV0Zi04IgogICAgICAgICAgfSwKICAgICAgICAgIHsKICAgICAgICAgICAgImZpbGVfcGF0aCI6ICIvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0L2hlYXJ0YmVhdC5sb2ciLAogICAgICAgICAgICAibG9nX2dyb3VwX25hbWUiOiAiL2ltYWMvamVua2lucy9kZXYvaGVhcnRiZWF0IiwKICAgICAgICAgICAgImxvZ19zdHJlYW1fbmFtZSI6ICJqZW5raW5zLWhlYXJ0YmVhdC17aW5zdGFuY2VfaWR9IiwKICAgICAgICAgICAgImVuY29kaW5nIjogInV0Zi04IgogICAgICAgICAgfQogICAgICAgIF0KICAgICAgfQogICAgfQogIH0KfQoKRU9GCgpkb2NrZXIgcm0gLWYgamVua2lucy1jd2FnZW50IDI+L2Rldi9udWxsIHx8IHRydWUKCmRvY2tlciBydW4gLWQgXAogIC0tbmFtZSBqZW5raW5zLWN3YWdlbnQgXAogIC0tcmVzdGFydCB1bmxlc3Mtc3RvcHBlZCBcCiAgLWUgQVdTX1JFR0lPTj11cy1lYXN0LTEgXAogIC12IC9vcHQvamVua2lucy1jd2FnZW50L2NvbmZpZy5qc29uOi9ldGMvY3dhZ2VudGNvbmZpZy9jb25maWcuanNvbjpybyBcCiAgLXYgL2plbmtpbnNfam9icy8uamVua2lucy1jd2FnZW50L3N0YXRlOi9vcHQvYXdzL2FtYXpvbi1jbG91ZHdhdGNoLWFnZW50L2xvZ3Mvc3RhdGUgXAogIC12IC9qZW5raW5zX2pvYnM6L2plbmtpbnNfam9iczpybyBcCiAgMjEzMTQxNTA1OTQ5LmRrci5lY3IudXMtZWFzdC0xLmFtYXpvbmF3cy5jb20vZWNyLXB1YmxpYy9jbG91ZHdhdGNoLWFnZW50L2Nsb3Vkd2F0Y2gtYWdlbnQ6bGF0ZXN0CgojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIEplbmtpbnMgQ2xvdWRXYXRjaCBoZWFydGJlYXQgb24gRUZTCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgplY2hvICJDb25maWd1cmluZyBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IG9uIEVGUy4uLiIKCiMgSGVhcnRiZWF0IHNldHVwIGlzIG9wdGlvbmFsIGFuZCBtdXN0IG5vdCBpbnRlcnJ1cHQgSmVua2lucyBzdGFydHVwCmNvbmZpZ3VyZV9qZW5raW5zX2hlYXJ0YmVhdCgpIHsKCiAgIyBJbnN0YWxsIGFuZCBlbmFibGUgY3JvbgogIGRuZiBpbnN0YWxsIC15IGNyb25pZSB8fCByZXR1cm4gMQogIHN5c3RlbWN0bCBlbmFibGUgLS1ub3cgY3JvbmQgfHwgcmV0dXJuIDEKCiAgIyBDcmVhdGUgaGVhcnRiZWF0IGRpcmVjdG9yeSBvbiBFRlMKICBta2RpciAtcCAvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0IHx8IHJldHVybiAxCgogICMgQ3JlYXRlIGhlYXJ0YmVhdCBzY3JpcHQKICBjYXQgPiAvdXNyL2xvY2FsL2Jpbi9qZW5raW5zLWN3LWhlYXJ0YmVhdC5zaCA8PCdIRUFSVEJFQVRfRU9GJwojIS9iaW4vYmFzaAplY2hvICIkKGRhdGUgLXUgKyVZLSVtLSVkVCVIOiVNOiVTWikgSkVOS0lOU19DV19IRUFSVEJFQVQiIFwKICA+PiAvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0L2hlYXJ0YmVhdC5sb2cKSEVBUlRCRUFUX0VPRgoKICBjaG1vZCA3NTUgL3Vzci9sb2NhbC9iaW4vamVua2lucy1jdy1oZWFydGJlYXQuc2ggfHwgcmV0dXJuIDEKCiAgIyBTY2hlZHVsZSBoZWFydGJlYXQgZXZlcnkgbWludXRlCiAgY2F0ID4gL2V0Yy9jcm9uLmQvamVua2lucy1jdy1oZWFydGJlYXQgPDwnQ1JPTl9FT0YnCiogKiAqICogKiByb290IC91c3IvbG9jYWwvYmluL2plbmtpbnMtY3ctaGVhcnRiZWF0LnNoCkNST05fRU9GCgogIGNobW9kIDY0NCAvZXRjL2Nyb24uZC9qZW5raW5zLWN3LWhlYXJ0YmVhdCB8fCByZXR1cm4gMQoKICBlY2hvICJKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IGNvbmZpZ3VyZWQgc3VjY2Vzc2Z1bGx5LiIKfQoKaWYgISBjb25maWd1cmVfamVua2luc19oZWFydGJlYXQ7IHRoZW4KICBlY2hvICJXQVJOSU5HOiBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IHNldHVwIGZhaWxlZC4gQ29udGludWluZyBzdGFydHVwLiIKZmkKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgRU5EOiBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IG9uIEVGUwojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCgojIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwojIEplbmtpbnMgQ29udHJvbGxlciBQbHVnaW4gQ2FjaGUgU3luY2hyb25pemF0aW9uCiMKIyBPbmx5IFByb2R1Y3Rpb24gdXBsb2FkcyBwbHVnaW5zIHRvIHRoZSBzaGFyZWQgUzMgY2FjaGUuCiMgREVWIGFuZCBQUk9EIERvY2tlciBidWlsZHMgcmVzdG9yZSBwbHVnaW5zIGZyb20gdGhpcyBjYWNoZS4KIwojIFBsdWdpbiBzeW5jaHJvbml6YXRpb24gaXMgb3B0aW9uYWwgYW5kIG11c3Qgbm90IGludGVycnVwdCBKZW5raW5zIHN0YXJ0dXAuCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjCgoKCmVjaG8gIlVzZXIgZGF0YSBjb21wbGV0ZWQgc3VjY2Vzc2Z1bGx5LiIK" -> "IyEvYmluL2Jhc2gKc2V0IC1ldW8gcGlwZWZhaWwKIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMKIyBqZW5raW5zX2NvbnRyb2xsZXIvc2NyaXB0cy91c2VyX2RhdGEudHBsCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjCgojIFJlZGlyZWN0IGFsbCBvdXRwdXQgdG8gdXNlci1kYXRhIGxvZyBhbmQgY29uc29sZQpleGVjID4gPih0ZWUgL3Zhci9sb2cvdXNlci1kYXRhLmxvZyB8IGxvZ2dlciAtdCB1c2VyLWRhdGEgLXMgMj4vZGV2L2NvbnNvbGUpIDI+JjEKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgQW1hem9uIExpbnV4IDIgcm9vdCB2b2x1bWUgYXV0by1leHBhbmRzIHdpdGggRUMyLXByb3ZpZGVkIEFNSQojIExWTSByZXNpemUgbm90IG5lZWRlZCBhbmQgd2lsbCBmYWlsIOKAkyByZW1vdmluZyBsZWdhY3kgbG9naWMKIyAtLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0KCiMgVXBkYXRlIGFuZCBpbnN0YWxsIGVzc2VudGlhbCBwYWNrYWdlcwpkbmYgLXkgdXBncmFkZSAtLWV4Y2x1ZGU9a2VybmVsKgpkbmYgaW5zdGFsbCAteSBcCiAgYXdzY2xpIFwKICBqcSBcCiAgdW56aXAgXAogIHdnZXQgXAogIGRvY2tlciBcCiAgYW1hem9uLWVmcy11dGlscwoKIyBEb2NrZXIgaXMgYXZhaWxhYmxlIGluIHRoZSBkZWZhdWx0IEFMMjAyMyBwYWNrYWdlIHJlcG9zaXRvcnksCiMgc28geW91IGNhbiBpbnN0YWxsIGl0IGRpcmVjdGx5IHdpdGggZG5mLgpzeXN0ZW1jdGwgZW5hYmxlIGRvY2tlcgpzeXN0ZW1jdGwgc3RhcnQgZG9ja2VyCgojIENyZWF0ZSBKZW5raW5zIHVzZXIgYW5kIG1vdW50IGRpcmVjdG9yeQpncm91cGFkZCAtZyAyMDAwIGplbmtpbnMgXAogICYmIHVzZXJhZGQgLU4gLXUgMjAwMCAtZyAyMDAwIC1sIC1tIC1zIC9iaW4vYmFzaCBqZW5raW5zCgojIENyZWF0ZSBtb3VudCBwb2ludCBhbmQgbW91bnQgRUZTIFdyaXRlIHRvIGZzdGFiIHNvIGl0IHBlcnNpc3RzIGFjcm9zcyByZWJvb3RzCm1rZGlyIC1wIC9qZW5raW5zX2pvYnMKZWNobyAidXMtZWFzdC0xYy5mcy0wMjg1YWE1YTY0ZDY0NDdhYy5lZnMudXMtZWFzdC0xLmFtYXpvbmF3cy5jb206LyAvamVua2luc19qb2JzIGVmcyBfbmV0ZGV2LHRscyAwIDAiID4+IC9ldGMvZnN0YWIKbW91bnQgLWEKCmNob3duIGplbmtpbnM6amVua2lucyAvamVua2luc19qb2JzCgojIExvZ2luIHRvIEVDUgphd3MgZWNyIGdldC1sb2dpbi1wYXNzd29yZCAtLXJlZ2lvbiB1cy1lYXN0LTEgfCBkb2NrZXIgbG9naW4gLS11c2VybmFtZSBBV1MgLS1wYXNzd29yZC1zdGRpbiAyMTMxNDE1MDU5NDkuZGtyLmVjci51cy1lYXN0LTEuYW1hem9uYXdzLmNvbQoKIyBSdW4gSmVua2lucyBtYWluIGNvbnRhaW5lcgplY2hvICJSdW5uaW5nIHRoZSBqZW5raW5zIGNvbnRyb2xsZXIgY29udGFpbmVyLi4uIgpkb2NrZXIgcnVuIC1kIC1wIDgwODAtODA4ODo4MDgwLTgwODggXAogICAgLXAgODAyMjoyMiBcCiAgICAtZSBKRU5LSU5TX0FETUlOX1BBU1NXT1JEPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIHN2Yy1qZW5raW5zLWFnZW50LXBhc3N3b3JkIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgTERBUF9QQVNTV09SRD0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBsZGFwLXBhc3N3b3JkIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgU09OQVJRVUJFX1RPS0VOPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIHNvbmFycXViZS10b2tlbiAtLXJlZ2lvbiB1cy1lYXN0LTEgLS1xdWVyeSBTZWNyZXRTdHJpbmcgLS1vdXRwdXQgdGV4dCkiIFwKICAgIC1lIE5FWFVTX1VTRVI9IiQoYXdzIHNlY3JldHNtYW5hZ2VyIGdldC1zZWNyZXQtdmFsdWUgLS1zZWNyZXQtaWQgTkVYVVNfU0VSVklDRV9BQ0NPVU5UIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0IHwganEgLXIgJy51c2VybmFtZScpIiBcCiAgICAtZSBORVhVU19QQVNTV09SRD0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBORVhVU19TRVJWSUNFX0FDQ09VTlQgLS1yZWdpb24gdXMtZWFzdC0xIC0tcXVlcnkgU2VjcmV0U3RyaW5nIC0tb3V0cHV0IHRleHQgfCBqcSAtciAnLnBhc3N3b3JkJykiIFwKICAgIC1lIFNTSF9HSVRIVUJfU1ZDX0tFWT0iJChhd3Mgc2VjcmV0c21hbmFnZXIgZ2V0LXNlY3JldC12YWx1ZSAtLXNlY3JldC1pZCBzc2gtZ2l0aHViLXN2Yy1rZXkgLS1yZWdpb24gdXMtZWFzdC0xIC0tcXVlcnkgU2VjcmV0U3RyaW5nIC0tb3V0cHV0IHRleHQpIiBcCiAgICAtZSBHSVRIVUJfU1ZDX1RPS0VOPSIkKGF3cyBzZWNyZXRzbWFuYWdlciBnZXQtc2VjcmV0LXZhbHVlIC0tc2VjcmV0LWlkIGltYWMtZ2l0aHViLXN2Yy1hY2NvdW50LXRva2VuIC0tcmVnaW9uIHVzLWVhc3QtMSAtLXF1ZXJ5IFNlY3JldFN0cmluZyAtLW91dHB1dCB0ZXh0KSIgXAogICAgLWUgSkVOS0lOU19VUkw9aHR0cHM6Ly9kZXYuamVua2lucy5hd3MuaGhzb2lnLmdvdi8gXAogICAgLWUgSkVOS0lOU19JRFBfRU5USVRZX0lEPUplbmtpbnNTUCBcCiAgICAtZSBKRU5LSU5TX0lEUF9NRVRBREFUQV9VUkw9aHR0cHM6Ly9sb2dpbi5taWNyb3NvZnRvbmxpbmUuY29tL2RhZDVmODk0LTUzMDktNGRmNi05ZTQ4LTIzMmZkZjE1MDJhYi9mZWRlcmF0aW9ubWV0YWRhdGEvMjAwNy0wNi9mZWRlcmF0aW9ubWV0YWRhdGEueG1sP2FwcGlkPWNkMTMxNDFlLTVlM2YtNDk4Yi05ODE1LTc0MmUyMDQwMjg1YSBcCiAgICAtLW5hbWU9amVua2lucyBcCiAgICAtLXJlc3RhcnQgYWx3YXlzIFwKICAgIC12IC9qZW5raW5zX2pvYnM6L2hvbWUvamVua2lucy9qb2JzIFwKICAgIDIxMzE0MTUwNTk0OS5ka3IuZWNyLnVzLWVhc3QtMS5hbWF6b25hd3MuY29tL29pZy9pbWFjL2plbmtpbnMvamVua2lucy1jb250cm9sbGVyOmNmNDQ2OTgxY2YyY2Y3Y2Y1OGJjOGExYzZmMGE3NjNmZWIwZTQ3YjYKCgoKZWNobyAiQ29uZmlndXJpbmcgYW5kIHJ1bm5pbmcgY2xvdWR3YXRjaCBhZ2VudCBjb250YWluZXIuLi4iCgojIFN0YXRlIGlzIHJlY29yZGVkIG9uIHRoZSBFRlMKbWtkaXIgLXAgL2plbmtpbnNfam9icy8uamVua2lucy1jd2FnZW50L3N0YXRlCm1rZGlyIC1wIC9vcHQvamVua2lucy1jd2FnZW50CgpjYXQgPi9vcHQvamVua2lucy1jd2FnZW50L2NvbmZpZy5qc29uIDw8J0VPRicKewogICJhZ2VudCI6IHsKICAgICJydW5fYXNfdXNlciI6ICJyb290IiwKICAgICJsb2dmaWxlIjogIi9vcHQvYXdzL2FtYXpvbi1jbG91ZHdhdGNoLWFnZW50L2xvZ3MvamVua2lucy1jd2FnZW50LmxvZyIKICB9LAogICJsb2dzIjogewogICAgImZvcmNlX2ZsdXNoX2ludGVydmFsIjogNSwKICAgICJsb2dzX2NvbGxlY3RlZCI6IHsKICAgICAgImZpbGVzIjogewogICAgICAgICJjb2xsZWN0X2xpc3QiOiBbCiAgICAgICAgICB7CiAgICAgICAgICAgICJmaWxlX3BhdGgiOiAiL2plbmtpbnNfam9icy8qKi9idWlsZHMvWzAtOV0qL2xvZyIsCiAgICAgICAgICAgICJsb2dfZ3JvdXBfbmFtZSI6ICIvaW1hYy9qZW5raW5zL2Rldi9idWlsZHMiLAogICAgICAgICAgICAibG9nX3N0cmVhbV9uYW1lIjogImplbmtpbnMtY29udHJvbGxlci17aW5zdGFuY2VfaWR9IiwKICAgICAgICAgICAgImVuY29kaW5nIjogInV0Zi04IgogICAgICAgICAgfSwKICAgICAgICAgIHsKICAgICAgICAgICAgImZpbGVfcGF0aCI6ICIvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0L2hlYXJ0YmVhdC5sb2ciLAogICAgICAgICAgICAibG9nX2dyb3VwX25hbWUiOiAiL2ltYWMvamVua2lucy9kZXYvaGVhcnRiZWF0IiwKICAgICAgICAgICAgImxvZ19zdHJlYW1fbmFtZSI6ICJqZW5raW5zLWhlYXJ0YmVhdC17aW5zdGFuY2VfaWR9IiwKICAgICAgICAgICAgImVuY29kaW5nIjogInV0Zi04IgogICAgICAgICAgfQogICAgICAgIF0KICAgICAgfQogICAgfQogIH0KfQoKRU9GCgpkb2NrZXIgcm0gLWYgamVua2lucy1jd2FnZW50IDI+L2Rldi9udWxsIHx8IHRydWUKCmRvY2tlciBydW4gLWQgXAogIC0tbmFtZSBqZW5raW5zLWN3YWdlbnQgXAogIC0tcmVzdGFydCB1bmxlc3Mtc3RvcHBlZCBcCiAgLWUgQVdTX1JFR0lPTj11cy1lYXN0LTEgXAogIC12IC9vcHQvamVua2lucy1jd2FnZW50L2NvbmZpZy5qc29uOi9ldGMvY3dhZ2VudGNvbmZpZy9jb25maWcuanNvbjpybyBcCiAgLXYgL2plbmtpbnNfam9icy8uamVua2lucy1jd2FnZW50L3N0YXRlOi9vcHQvYXdzL2FtYXpvbi1jbG91ZHdhdGNoLWFnZW50L2xvZ3Mvc3RhdGUgXAogIC12IC9qZW5raW5zX2pvYnM6L2plbmtpbnNfam9iczpybyBcCiAgMjEzMTQxNTA1OTQ5LmRrci5lY3IudXMtZWFzdC0xLmFtYXpvbmF3cy5jb20vZWNyLXB1YmxpYy9jbG91ZHdhdGNoLWFnZW50L2Nsb3Vkd2F0Y2gtYWdlbnQ6bGF0ZXN0CgojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQojIEplbmtpbnMgQ2xvdWRXYXRjaCBoZWFydGJlYXQgb24gRUZTCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCgplY2hvICJDb25maWd1cmluZyBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IG9uIEVGUy4uLiIKCiMgSGVhcnRiZWF0IHNldHVwIGlzIG9wdGlvbmFsIGFuZCBtdXN0IG5vdCBpbnRlcnJ1cHQgSmVua2lucyBzdGFydHVwCmNvbmZpZ3VyZV9qZW5raW5zX2hlYXJ0YmVhdCgpIHsKCiAgIyBJbnN0YWxsIGFuZCBlbmFibGUgY3JvbgogIGRuZiBpbnN0YWxsIC15IGNyb25pZSB8fCByZXR1cm4gMQogIHN5c3RlbWN0bCBlbmFibGUgLS1ub3cgY3JvbmQgfHwgcmV0dXJuIDEKCiAgIyBDcmVhdGUgaGVhcnRiZWF0IGRpcmVjdG9yeSBvbiBFRlMKICBta2RpciAtcCAvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0IHx8IHJldHVybiAxCgogICMgQ3JlYXRlIGhlYXJ0YmVhdCBzY3JpcHQKICBjYXQgPiAvdXNyL2xvY2FsL2Jpbi9qZW5raW5zLWN3LWhlYXJ0YmVhdC5zaCA8PCdIRUFSVEJFQVRfRU9GJwojIS9iaW4vYmFzaAplY2hvICIkKGRhdGUgLXUgKyVZLSVtLSVkVCVIOiVNOiVTWikgSkVOS0lOU19DV19IRUFSVEJFQVQiIFwKICA+PiAvamVua2luc19qb2JzLy5qZW5raW5zLWN3YWdlbnQvaGVhcnRiZWF0L2hlYXJ0YmVhdC5sb2cKSEVBUlRCRUFUX0VPRgoKICBjaG1vZCA3NTUgL3Vzci9sb2NhbC9iaW4vamVua2lucy1jdy1oZWFydGJlYXQuc2ggfHwgcmV0dXJuIDEKCiAgIyBTY2hlZHVsZSBoZWFydGJlYXQgZXZlcnkgbWludXRlCiAgY2F0ID4gL2V0Yy9jcm9uLmQvamVua2lucy1jdy1oZWFydGJlYXQgPDwnQ1JPTl9FT0YnCiogKiAqICogKiByb290IC91c3IvbG9jYWwvYmluL2plbmtpbnMtY3ctaGVhcnRiZWF0LnNoCkNST05fRU9GCgogIGNobW9kIDY0NCAvZXRjL2Nyb24uZC9qZW5raW5zLWN3LWhlYXJ0YmVhdCB8fCByZXR1cm4gMQoKICBlY2hvICJKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IGNvbmZpZ3VyZWQgc3VjY2Vzc2Z1bGx5LiIKfQoKaWYgISBjb25maWd1cmVfamVua2luc19oZWFydGJlYXQ7IHRoZW4KICBlY2hvICJXQVJOSU5HOiBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IHNldHVwIGZhaWxlZC4gQ29udGludWluZyBzdGFydHVwLiIKZmkKCiMgLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tCiMgRU5EOiBKZW5raW5zIENsb3VkV2F0Y2ggaGVhcnRiZWF0IG9uIEVGUwojIC0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLS0tLQoKCgojIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIwojIEplbmtpbnMgQ29udHJvbGxlciBQbHVnaW4gQ2FjaGUgU3luY2hyb25pemF0aW9uCiMKIyBPbmx5IFByb2R1Y3Rpb24gdXBsb2FkcyBwbHVnaW5zIHRvIHRoZSBzaGFyZWQgUzMgY2FjaGUuCiMgREVWIGFuZCBQUk9EIERvY2tlciBidWlsZHMgcmVzdG9yZSBwbHVnaW5zIGZyb20gdGhpcyBjYWNoZS4KIwojIFBsdWdpbiBzeW5jaHJvbml6YXRpb24gaXMgb3B0aW9uYWwgYW5kIG11c3Qgbm90IGludGVycnVwdCBKZW5raW5zIHN0YXJ0dXAuCiMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjIyMjCgoKCmVjaG8gIlVzZXIgZGF0YSBjb21wbGV0ZWQgc3VjY2Vzc2Z1bGx5LiIK"
-13:29:05          # (17 unchanged attributes hidden)
-13:29:05  
-13:29:05          # (4 unchanged blocks hidden)
-13:29:05      }
-13:29:05  
-13:29:05  Plan: 0 to add, 4 to change, 1 to destroy.
-13:29:05  
-13:29:05  ─────────────────────────────────────────────────────────────────────────────
-13:29:05  
-13:29:05  Saved the plan to: dev.tfplan
-13:29:05  
-13:29:05  To perform exactly these actions, run the following command to apply:
-13:29:05      terraform apply "dev.tfplan"
-13:29:05  [Pipeline] }
+13:49:56  + echo 'Running terraform apply...'
+13:49:56  Running terraform apply...
+13:49:56  + terraform apply -no-color -auto-approve dev.tfplan
+13:49:59  
+13:49:59  Warning: Deprecated Parameter
+13:49:59  
+13:49:59  The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
+13:49:59  instead.
+13:50:05  aws_ses_email_identity.team_email: Destroying... [id=imac@oig.hhs.gov]
+13:50:05  aws_kms_key.jenkins_alerts_kms_key: Modifying... [id=d1528966-ad13-4024-9879-e51fc02a5035]
+13:50:05  aws_ses_email_identity.team_email: Destruction complete after 0s
+13:50:05  module.jenkins_controller.aws_launch_template.jenkins_controller_node: Modifying... [id=lt-083cc52ecc250930d]
+13:50:10  aws_kms_key.jenkins_alerts_kms_key: Modifications complete after 5s [id=d1528966-ad13-4024-9879-e51fc02a5035]
+13:50:10  aws_sns_topic_policy.jenkins_alerts: Modifying... [id=arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts]
+13:50:10  aws_sns_topic_policy.jenkins_alerts: Modifications complete after 0s [id=arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts]
+13:50:12  module.jenkins_controller.aws_launch_template.jenkins_controller_node: Modifications complete after 6s [id=lt-083cc52ecc250930d]
+13:50:12  module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node: Modifying... [id=dev-jenkins-asg20251017232325402400000008]
+13:50:12  module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node: Modifications complete after 1s [id=dev-jenkins-asg20251017232325402400000008]
+13:50:13  
+13:50:13  Apply complete! Resources: 0 added, 4 changed, 1 destroyed.
+13:50:13  
+13:50:13  Outputs:
+13:50:13  
+13:50:13  sns_kms_key_arn = "arn:aws:kms:us-east-1:213141505949:key/d1528966-ad13-4024-9879-e51fc02a5035"
