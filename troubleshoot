@@ -1,2 +1,49 @@
-Failed to execute action arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts. Received error: "CloudWatch Alarms does not have authorization to access the SNS topic encryption key."
+aws kms describe-key \
+  --key-id alias/dev-imac-jenkins-alerts-kms-key \
+  --region us-east-1 \
+  --query 'KeyMetadata.KeyId' \
+  --output text
 
+
+aws kms get-key-policy \
+  --key-id "<ACTUAL-KMS-KEY-ID>" \
+  --policy-name default \
+  --region us-east-1 \
+  --query Policy \
+  --output text | jq .
+
+
+aws cloudwatch describe-alarms \
+  --alarm-names dev-jenkins-cloudwatch-logs-missing \
+  --region us-east-1 \
+  --query 'MetricAlarms[].{
+    State:StateValue,
+    ActionsEnabled:ActionsEnabled,
+    AlarmActions:AlarmActions,
+    OKActions:OKActions
+  }' \
+  --output json
+
+
+aws cloudwatch set-alarm-state \
+  --alarm-name dev-jenkins-cloudwatch-logs-missing \
+  --state-value OK \
+  --state-reason "Resetting Jenkins alarm for notification testing" \
+  --region us-east-1 && \
+aws cloudwatch set-alarm-state \
+  --alarm-name dev-jenkins-cloudwatch-logs-missing \
+  --state-value ALARM \
+  --state-reason "Testing Jenkins SNS email delivery after KMS fix" \
+  --region us-east-1
+
+
+aws cloudwatch describe-alarm-history \
+  --alarm-name dev-jenkins-cloudwatch-logs-missing \
+  --history-item-type Action \
+  --max-records 5 \
+  --region us-east-1 \
+  --query 'AlarmHistoryItems[].{
+    Timestamp:Timestamp,
+    Result:HistorySummary
+  }' \
+  --output table
