@@ -1,24 +1,20 @@
-13:49:56  + echo 'Running terraform apply...'
-13:49:56  Running terraform apply...
-13:49:56  + terraform apply -no-color -auto-approve dev.tfplan
-13:49:59  
-13:49:59  Warning: Deprecated Parameter
-13:49:59  
-13:49:59  The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
-13:49:59  instead.
-13:50:05  aws_ses_email_identity.team_email: Destroying... [id=imac@oig.hhs.gov]
-13:50:05  aws_kms_key.jenkins_alerts_kms_key: Modifying... [id=d1528966-ad13-4024-9879-e51fc02a5035]
-13:50:05  aws_ses_email_identity.team_email: Destruction complete after 0s
-13:50:05  module.jenkins_controller.aws_launch_template.jenkins_controller_node: Modifying... [id=lt-083cc52ecc250930d]
-13:50:10  aws_kms_key.jenkins_alerts_kms_key: Modifications complete after 5s [id=d1528966-ad13-4024-9879-e51fc02a5035]
-13:50:10  aws_sns_topic_policy.jenkins_alerts: Modifying... [id=arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts]
-13:50:10  aws_sns_topic_policy.jenkins_alerts: Modifications complete after 0s [id=arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts]
-13:50:12  module.jenkins_controller.aws_launch_template.jenkins_controller_node: Modifications complete after 6s [id=lt-083cc52ecc250930d]
-13:50:12  module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node: Modifying... [id=dev-jenkins-asg20251017232325402400000008]
-13:50:12  module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node: Modifications complete after 1s [id=dev-jenkins-asg20251017232325402400000008]
-13:50:13  
-13:50:13  Apply complete! Resources: 0 added, 4 changed, 1 destroyed.
-13:50:13  
-13:50:13  Outputs:
-13:50:13  
-13:50:13  sns_kms_key_arn = "arn:aws:kms:us-east-1:213141505949:key/d1528966-ad13-4024-9879-e51fc02a5035"
+aws kms get-key-policy \
+  --key-id d1528966-ad13-4024-9879-e51fc02a5035 \
+  --policy-name default \
+  --region us-east-1 \
+  --query Policy \
+  --output text | jq '
+    .Statement[] |
+    select(.Sid == "AllowCloudWatchAlarmsUseOfKMS")
+  '
+
+aws cloudwatch set-alarm-state \
+  --alarm-name dev-jenkins-cloudwatch-logs-missing \
+  --state-value OK \
+  --state-reason "Resetting Jenkins alarm after successful KMS deployment" \
+  --region us-east-1 && \
+aws cloudwatch set-alarm-state \
+  --alarm-name dev-jenkins-cloudwatch-logs-missing \
+  --state-value ALARM \
+  --state-reason "Testing Jenkins SNS email delivery after KMS fix" \
+  --region us-east-1
