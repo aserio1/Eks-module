@@ -1,16 +1,198 @@
-bash-5.2$ 
-bash-5.2$ 
-bash-5.2$ aws kms get-key-policy \
-  --key-id alias/dev-imac-jenkins-alerts-kms-key \
-  --policy-name default \
-  --region us-east-1 \
-  --query Policy \
-  --output text | jq .
+# KMS key to encrypt the SNS messages
+resource "aws_kms_key" "jenkins_alerts_kms_key" {
+  description             = "KMS key for SNS topic encryption"
+  enable_key_rotation     = true
+  deletion_window_in_days = 7
 
-aws: [ERROR]: An error occurred (InvalidArnException) when calling the GetKeyPolicy operation: Key Aliases are not supported for this operation.
-bash-5.2$ docker ps
-CONTAINER ID   IMAGE                                                                                                                  COMMAND                  CREATED        STATUS        PORTS                                                                                  NAMES
-8ae93b57f6e2   213141505949.dkr.ecr.us-east-1.amazonaws.com/oig/imac/jenkins/jenkins-agent:59f04798f1e6e889fafedb6dec7cf5f3aa6e7384   "./register.sh"          10 hours ago   Up 10 hours   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 0.0.0.0:8022->22/tcp, [::]:8022->22/tcp   jenkins
-8cb956d8d929   213141505949.dkr.ecr.us-east-1.amazonaws.com/ecr-public/aquasecurity/trivy-security:0.72.0                             "trivy server --list…"   10 hours ago   Up 10 hours   0.0.0.0:4954->4954/tcp                                                                 trivy-server
-4d4dae894a02   213141505949.dkr.ecr.us-east-1.amazonaws.com/oig/imac/redis:latest                                                     "docker-entrypoint.s…"   10 hours ago   Up 10 hours   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp                                            redis-container
-bash-5.2$ 
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Id      = "key-policy-sns-cloudwatch"
+    Statement = [
+      {
+        Sid    = "AllowSNSServiceUseOfKMS",
+        Effect = "Allow"
+        Principal = {
+          Service = "sns.amazonaws.com"
+        },
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:DescribeKey"
+        ],
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowEventsUseOfKMS"
+        Effect = "Allow"
+        Principal = {
+          Service = "events.amazonaws.com"
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:DescribeKey"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudWatchUseOfKMS"
+        Effect = "Allow"
+        Principal = {
+          Service = "logs.amazonaws.com"
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:DescribeKey"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowCloudWatchAlarmsUseOfKMS"
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudwatch.amazonaws.com"
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "Allow administration of the key"
+        Effect = "Allow"
+        Principal = {
+          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
+        },
+        Action = [
+          "kms:ReplicateKey",
+          "kms:Create*",
+          "kms:Describe*",
+          "kms:Enable*",
+          "kms:List*",
+          "kms:Put*",
+          "kms:Update*",
+          "kms:Revoke*",
+          "kms:Disable*",
+          "kms:Get*",
+          "kms:Delete*",
+          "kms:ScheduleKeyDeletion",
+          "kms:CancelKeyDeletion"
+        ]
+        Resource = "*"
+      },
+      {
+        Sid    = "AllowJenkinsAgentRoleUseOfKMS"
+        Effect = "Allow"
+        Principal = {
+          AWS = local.jenkins_sns_role_arns
+        }
+        Action = [
+          "kms:Decrypt",
+          "kms:GenerateDataKey*",
+          "kms:CreateGrant",
+          "kms:ListGrants",
+          "kms:DescribeKey",
+          "kms:TagResource",
+          "kms:UntagResource"
+        ],
+        Resource = "*"
+      },
+    ]
+  })
+}
+
+#Create an alias for the KMS key
+resource "aws_kms_alias" "alarm_sns_key_alias" {
+  name          = "alias/${var.prefix}-imac-jenkins-alerts-kms-key"
+  target_key_id = aws_kms_key.jenkins_alerts_kms_key.key_id
+}
+
+output "sns_kms_key_arn" {
+  value = aws_kms_key.jenkins_alerts_kms_key.arn
+}
+
+######################
+# SNS Topic for alerts
+######################
+resource "aws_sns_topic" "jenkins_alerts" {
+  name              = "${var.prefix}-${var.monitored_agent}-jenkins-alerts"
+  kms_master_key_id = aws_kms_key.jenkins_alerts_kms_key.arn
+  tags = merge(local.tags, {
+    Purpose = "Jenkins agent monitoring alerts"
+  })
+}
+
+# SNS Topic Policy
+resource "aws_sns_topic_policy" "jenkins_alerts" {
+  arn = aws_sns_topic.jenkins_alerts.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          Service = "cloudwatch.amazonaws.com"
+        }
+        Action   = "SNS:Publish"
+        Resource = aws_sns_topic.jenkins_alerts.arn
+      }
+    ]
+  })
+}
+
+# SNS Topic Email Subscription
+resource "aws_sns_topic_subscription" "jenkins_alerts_email" {
+  topic_arn = aws_sns_topic.jenkins_alerts.arn
+  protocol  = "email"
+  endpoint  = var.team_email
+}
+
+#####################################
+# SNS Topic for jenkins notifications
+#####################################
+resource "aws_sns_topic" "jenkins_notifications" {
+  name              = "${var.prefix}-jenkins-notifications"
+  kms_master_key_id = aws_kms_key.jenkins_alerts_kms_key.arn
+  tags = merge(local.tags, {
+    Purpose = "Jenkins jobs notifications via email"
+  })
+}
+
+# SNS Topic Policy
+resource "aws_sns_topic_policy" "jenkins_notifications" {
+  arn = aws_sns_topic.jenkins_notifications.arn
+  policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Sid    = "AllowRoleAccess"
+        Effect = "Allow"
+        Principal = {
+          AWS = local.jenkins_sns_role_arns
+        }
+        Action   = "SNS:Publish"
+        Resource = aws_sns_topic.jenkins_notifications.arn
+      }
+    ]
+  })
+}
+
+# SNS Topic Subscription
+resource "aws_sns_topic_subscription" "jenkins_notifications_email" {
+  for_each = {
+    for sub in var.jenkins_email_subscriptions : sub.email => sub
+  }
+
+  topic_arn     = aws_sns_topic.jenkins_notifications.arn
+  protocol      = "email"
+  endpoint      = each.value.email
+  filter_policy = jsonencode(each.value.filter_policy)
+}
