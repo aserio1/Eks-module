@@ -1,4 +1,4 @@
-aws kms get-key-policy \
+sh-5.2$ aws kms get-key-policy \
   --key-id d1528966-ad13-4024-9879-e51fc02a5035 \
   --policy-name default \
   --region us-east-1 \
@@ -7,8 +7,21 @@ aws kms get-key-policy \
     .Statement[] |
     select(.Sid == "AllowCloudWatchAlarmsUseOfKMS")
   '
-
-aws cloudwatch set-alarm-state \
+{
+  "Sid": "AllowCloudWatchAlarmsUseOfKMS",
+  "Effect": "Allow",
+  "Principal": {
+    "Service": "cloudwatch.amazonaws.com"
+  },
+  "Action": [
+    "kms:Decrypt",
+    "kms:GenerateDataKey*"
+  ],
+  "Resource": "*"
+}
+sh-5.2$ 
+sh-5.2$ 
+sh-5.2$ aws cloudwatch set-alarm-state \
   --alarm-name dev-jenkins-cloudwatch-logs-missing \
   --state-value OK \
   --state-reason "Resetting Jenkins alarm after successful KMS deployment" \
