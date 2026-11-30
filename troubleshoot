@@ -1,4 +1,6 @@
-# KMS key to encrypt the SNS messages
+######################
+# KMS key for SNS encryption
+######################
 resource "aws_kms_key" "jenkins_alerts_kms_key" {
   description             = "KMS key for SNS topic encryption"
   enable_key_rotation     = true
@@ -7,42 +9,17 @@ resource "aws_kms_key" "jenkins_alerts_kms_key" {
   policy = jsonencode({
     Version = "2012-10-17"
     Id      = "key-policy-sns-cloudwatch"
+
     Statement = [
       {
-        Sid    = "AllowSNSServiceUseOfKMS",
+        Sid    = "AllowAWSServicesUseOfKMS"
         Effect = "Allow"
         Principal = {
-          Service = "sns.amazonaws.com"
-        },
-        Action = [
-          "kms:Decrypt",
-          "kms:GenerateDataKey*",
-          "kms:CreateGrant",
-          "kms:ListGrants",
-          "kms:DescribeKey"
-        ],
-        Resource = "*"
-      },
-      {
-        Sid    = "AllowEventsUseOfKMS"
-        Effect = "Allow"
-        Principal = {
-          Service = "events.amazonaws.com"
-        }
-        Action = [
-          "kms:Decrypt",
-          "kms:GenerateDataKey*",
-          "kms:CreateGrant",
-          "kms:ListGrants",
-          "kms:DescribeKey"
-        ]
-        Resource = "*"
-      },
-      {
-        Sid    = "AllowCloudWatchUseOfKMS"
-        Effect = "Allow"
-        Principal = {
-          Service = "logs.amazonaws.com"
+          Service = [
+            "sns.amazonaws.com",
+            "events.amazonaws.com",
+            "logs.amazonaws.com"
+          ]
         }
         Action = [
           "kms:Decrypt",
@@ -104,12 +81,12 @@ resource "aws_kms_key" "jenkins_alerts_kms_key" {
           "kms:UntagResource"
         ],
         Resource = "*"
-      },
+      }
     ]
   })
 }
 
-#Create an alias for the KMS key
+# Create an alias for the KMS key
 resource "aws_kms_alias" "alarm_sns_key_alias" {
   name          = "alias/${var.prefix}-imac-jenkins-alerts-kms-key"
   target_key_id = aws_kms_key.jenkins_alerts_kms_key.key_id
@@ -125,6 +102,7 @@ output "sns_kms_key_arn" {
 resource "aws_sns_topic" "jenkins_alerts" {
   name              = "${var.prefix}-${var.monitored_agent}-jenkins-alerts"
   kms_master_key_id = aws_kms_key.jenkins_alerts_kms_key.arn
+
   tags = merge(local.tags, {
     Purpose = "Jenkins agent monitoring alerts"
   })
@@ -133,6 +111,7 @@ resource "aws_sns_topic" "jenkins_alerts" {
 # SNS Topic Policy
 resource "aws_sns_topic_policy" "jenkins_alerts" {
   arn = aws_sns_topic.jenkins_alerts.arn
+
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
@@ -156,11 +135,12 @@ resource "aws_sns_topic_subscription" "jenkins_alerts_email" {
 }
 
 #####################################
-# SNS Topic for jenkins notifications
+# SNS Topic for Jenkins notifications
 #####################################
 resource "aws_sns_topic" "jenkins_notifications" {
   name              = "${var.prefix}-jenkins-notifications"
   kms_master_key_id = aws_kms_key.jenkins_alerts_kms_key.arn
+
   tags = merge(local.tags, {
     Purpose = "Jenkins jobs notifications via email"
   })
@@ -169,6 +149,7 @@ resource "aws_sns_topic" "jenkins_notifications" {
 # SNS Topic Policy
 resource "aws_sns_topic_policy" "jenkins_notifications" {
   arn = aws_sns_topic.jenkins_notifications.arn
+
   policy = jsonencode({
     Version = "2012-10-17"
     Statement = [
