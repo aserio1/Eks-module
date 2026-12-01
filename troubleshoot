@@ -1,4 +1,4 @@
-ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
+sh-5.2$ ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
 
 aws cloudwatch describe-alarms \
   --alarm-names "$ALARM_NAME" \
@@ -15,9 +15,21 @@ aws cloudwatch describe-alarms \
     ActionsEnabled:ActionsEnabled
   }' \
   --output table
-
-
-aws cloudwatch get-metric-statistics \
+----------------------------------------------------------------------------
+|                              DescribeAlarms                              |
++--------------------+-----------------------------------------------------+
+|  ActionsEnabled    |  True                                               |
+|  AlarmName         |  efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily  |
+|  DatapointsToAlarm |  1                                                  |
+|  EvaluationPeriods |  1                                                  |
+|  Period            |  900                                                |
+|  State             |  OK                                                 |
+|  Statistic         |  Maximum                                            |
+|  Threshold         |  16106127360.0                                      |
+|  TreatMissingData  |  missing                                            |
++--------------------+-----------------------------------------------------+
+sh-5.2$ 
+sh-5.2$ aws cloudwatch get-metric-statistics \
   --namespace AWS/EFS \
   --metric-name StorageBytes \
   --dimensions \
@@ -39,9 +51,15 @@ aws cloudwatch get-metric-statistics \
       ThresholdExceeded: (.Maximum >= 16106127360)
     }
   '
-
-
-
+{
+  "Timestamp": "2026-12-01T20:55:00+00:00",
+  "StorageGiB": 3.4926815032958984,
+  "ThresholdGiB": 15,
+  "ThresholdExceeded": false
+}
+sh-5.2$ 
+sh-5.2$ 
+sh-5.2$ 
 ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
 
 aws cloudwatch set-alarm-state \
@@ -54,10 +72,8 @@ aws cloudwatch set-alarm-state \
   --state-value ALARM \
   --state-reason "PR-306 testing EFS storage threshold notification" \
   --region us-east-1
-
-
-
-aws cloudwatch describe-alarm-history \
+sh-5.2$ 
+sh-5.2$ aws cloudwatch describe-alarm-history \
   --alarm-name "$ALARM_NAME" \
   --history-item-type Action \
   --region us-east-1 \
@@ -67,3 +83,12 @@ aws cloudwatch describe-alarm-history \
     Result:HistorySummary
   }' \
   --output table
+------------------------------------------------------------------------------------------------------------------------------------
+|                                                       DescribeAlarmHistory                                                       |
++---------------------------------------------------------------------------------------------+------------------------------------+
+|                                           Result                                            |             Timestamp              |
++---------------------------------------------------------------------------------------------+------------------------------------+
+|  Successfully executed action arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts |  2026-12-01T21:11:43.194000+00:00  |
+|  Successfully executed action arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts |  2026-12-01T21:11:16.389000+00:00  |
++---------------------------------------------------------------------------------------------+------------------------------------+
+sh-5.2$ 
