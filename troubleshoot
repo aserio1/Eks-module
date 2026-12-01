@@ -1,17 +1,627 @@
-Summary
-
-Updated the EFS CloudWatch alarm configuration in monitoring.tf to improve storage threshold detection and notification responsiveness. The existing 24-hour evaluation period has been reduced to 15 minutes to align with the EFS StorageBytes metric publishing frequency.
-
-Changes
-
-Reduced the alarm evaluation period from 86,400 seconds to 900 seconds.
-
-Updated missing data handling from notBreaching to missing to prevent unavailable metrics from being treated as healthy.
-
-Explicitly enabled alarm actions and configured the required datapoints to trigger the alarm.
-
-Added resource tags for EFS storage monitoring.
-
-Retained the existing storage thresholds of 15 GiB for DEV and 150 GiB for PROD.
-
-Preserved the existing SNS integration, alarm names, ASG monitoring, and Jenkins heartbeat configuration.
+ Terraform will perform the following actions:
+13:53:21  
+13:53:21    # aws_cloudwatch_metric_alarm.efs_storagebytes_high will be updated in-place
+13:53:21    ~ resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
+13:53:21        ~ alarm_description                     = "Alarm when EFS size >= 150 GiB (checked daily, using Maximum)" -> "Alarm when EFS total storage reaches or exceeds 150 GiB"
+13:53:21        ~ datapoints_to_alarm                   = 0 -> 1
+13:53:21          id                                    = "efs-fs-02f59d5ae317cf9fe-storagebytes-150GiB-daily"
+13:53:21        ~ period                                = 86400 -> 900
+13:53:21        ~ tags                                  = {
+13:53:21            + "ApplicationName" = "IMAC Jenkins"
+13:53:21            + "BusinessUnit"    = "cdo"
+13:53:21            + "Created"         = "2026-01-19T17:45:45Z"
+13:53:21            + "CreatedBy"       = "terraform"
+13:53:21            + "Environment"     = "prod"
+13:53:21            + "FISMABoundary"   = "dsgss"
+13:53:21            + "Owner"           = "Katie Rose"
+13:53:21            + "OwnerContact"    = "imac@oig.hhs.gov"
+13:53:21            + "Project"         = "imac"
+13:53:21            + "Purpose"         = "Jenkins EFS storage monitoring"
+13:53:21            + "Version"         = "1.0"
+13:53:21          }
+13:53:21        ~ tags_all                              = {
+13:53:21            + "Purpose"         = "Jenkins EFS storage monitoring"
+13:53:21              # (10 unchanged elements hidden)
+13:53:21          }
+13:53:21        ~ treat_missing_data                    = "notBreaching" -> "missing"
+13:53:21          # (18 unchanged attributes hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # aws_kms_key.jenkins_alerts_kms_key will be updated in-place
+13:53:21    ~ resource "aws_kms_key" "jenkins_alerts_kms_key" {
+13:53:21          id                                 = "0e09c142-d446-40e3-8d37-87e6a407f362"
+13:53:21        ~ policy                             = jsonencode(
+13:53:21            ~ {
+13:53:21                ~ Statement = [
+13:53:21                    ~ {
+13:53:21                        ~ Principal = {
+13:53:21                            ~ Service = "sns.amazonaws.com" -> [
+13:53:21                                + "sns.amazonaws.com",
+13:53:21                                + "events.amazonaws.com",
+13:53:21                                + "logs.amazonaws.com",
+13:53:21                              ]
+13:53:21                          }
+13:53:21                        ~ Sid       = "AllowSNSServiceUseOfKMS" -> "AllowAWSServicesUseOfKMS"
+13:53:21                          # (3 unchanged attributes hidden)
+13:53:21                      },
+13:53:21                    ~ {
+13:53:21                        ~ Action    = [
+13:53:21                              # (1 unchanged element hidden)
+13:53:21                              "kms:GenerateDataKey*",
+13:53:21                            - "kms:CreateGrant",
+13:53:21                            - "kms:ListGrants",
+13:53:21                            - "kms:DescribeKey",
+13:53:21                          ]
+13:53:21                        ~ Principal = {
+13:53:21                            ~ Service = "events.amazonaws.com" -> "cloudwatch.amazonaws.com"
+13:53:21                          }
+13:53:21                        ~ Sid       = "AllowEventsUseOfKMS" -> "AllowCloudWatchAlarmsUseOfKMS"
+13:53:21                          # (2 unchanged attributes hidden)
+13:53:21                      },
+13:53:21                    - {
+13:53:21                        - Action    = [
+13:53:21                            - "kms:Decrypt",
+13:53:21                            - "kms:GenerateDataKey*",
+13:53:21                            - "kms:CreateGrant",
+13:53:21                            - "kms:ListGrants",
+13:53:21                            - "kms:DescribeKey",
+13:53:21                          ]
+13:53:21                        - Effect    = "Allow"
+13:53:21                        - Principal = {
+13:53:21                            - Service = "logs.amazonaws.com"
+13:53:21                          }
+13:53:21                        - Resource  = "*"
+13:53:21                        - Sid       = "AllowCloudWatchUseOfKMS"
+13:53:21                      },
+13:53:21                      {
+13:53:21                          Action    = [
+13:53:21                              "kms:ReplicateKey",
+13:53:21                              "kms:Create*",
+13:53:21                              "kms:Describe*",
+13:53:21                              "kms:Enable*",
+13:53:21                              "kms:List*",
+13:53:21                              "kms:Put*",
+13:53:21                              "kms:Update*",
+13:53:21                              "kms:Revoke*",
+13:53:21                              "kms:Disable*",
+13:53:21                              "kms:Get*",
+13:53:21                              "kms:Delete*",
+13:53:21                              "kms:ScheduleKeyDeletion",
+13:53:21                              "kms:CancelKeyDeletion",
+13:53:21                          ]
+13:53:21                          Effect    = "Allow"
+13:53:21                          Principal = {
+13:53:21                              AWS = "arn:aws:iam::213141505949:root"
+13:53:21                          }
+13:53:21                          Resource  = "*"
+13:53:21                          Sid       = "Allow administration of the key"
+13:53:21                      },
+13:53:21                      # (1 unchanged element hidden)
+13:53:21                  ]
+13:53:21                  # (2 unchanged attributes hidden)
+13:53:21              }
+13:53:21          )
+13:53:21          tags                               = {}
+13:53:21          # (15 unchanged attributes hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # aws_s3_bucket.jenkins_binaries will be updated in-place
+13:53:21    ~ resource "aws_s3_bucket" "jenkins_binaries" {
+13:53:21          id                          = "jenkins-binaries-213141505949"
+13:53:21        ~ tags                        = {
+13:53:21            - "Created"     = "2026-01-19T17:20:15Z" -> null
+13:53:21            - "Environment" = "dev" -> null
+13:53:21          }
+13:53:21        ~ tags_all                    = {
+13:53:21            ~ "Created"         = "2026-01-19T17:20:15Z" -> "2026-01-19T17:45:45Z"
+13:53:21            ~ "Environment"     = "dev" -> "prod"
+13:53:21              # (8 unchanged elements hidden)
+13:53:21          }
+13:53:21          # (13 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (5 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # aws_sns_topic_policy.jenkins_alerts will be updated in-place
+13:53:21    ~ resource "aws_sns_topic_policy" "jenkins_alerts" {
+13:53:21          id     = "arn:aws:sns:us-east-1:213141505949:prod-utility-jenkins-alerts"
+13:53:21        ~ policy = jsonencode(
+13:53:21            ~ {
+13:53:21                ~ Statement = [
+13:53:21                    ~ {
+13:53:21                        ~ Principal = {
+13:53:21                            ~ Service = [
+13:53:21                                - "cloudwatch.amazonaws.com",
+13:53:21                                - "ses.amazonaws.com",
+13:53:21                              ] -> "cloudwatch.amazonaws.com"
+13:53:21                          }
+13:53:21                          # (3 unchanged attributes hidden)
+13:53:21                      },
+13:53:21                  ]
+13:53:21                  # (1 unchanged attribute hidden)
+13:53:21              }
+13:53:21          )
+13:53:21          # (3 unchanged attributes hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["cgap"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-cgap2024072917443141820000000b"
+13:53:21          name                             = "prod-jenkins-agent-asg-cgap2024072917443141820000000b"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-076af968036cbafc9"
+13:53:21              name    = "prod-jenkins-agent-node-cgap20240919223004341200000001"
+13:53:21            ~ version = "84" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:51.655045+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["cgap"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-076af968036cbafc9"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ instance_type                        = "t3.medium" -> "t3.xlarge"
+13:53:21        ~ latest_version                       = 84 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-cgap20240919223004341200000001"
+13:53:21          tags                                 = {}
+13:53:21          # (16 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["data_workbench"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-data_workbench2024041515525274830000003f"
+13:53:21          name                             = "prod-jenkins-agent-asg-data_workbench2024041515525274830000003f"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-0022ed13a86483efa"
+13:53:21              name    = "prod-jenkins-agent-node-data_workbench20240919223004379500000007"
+13:53:21            ~ version = "80" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:52.229863+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["data_workbench"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-0022ed13a86483efa"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 80 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-data_workbench20240919223004379500000007"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["gis"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-gis20250401142658823500000003"
+13:53:21          name                             = "prod-jenkins-agent-asg-gis20250401142658823500000003"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-093789159d3741424"
+13:53:21              name    = "prod-jenkins-agent-node-gis20250401142658473100000001"
+13:53:21            ~ version = "62" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:52.673115+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["gis"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-093789159d3741424"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 62 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-gis20250401142658473100000001"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["ides"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-ides2024082214582486780000000c"
+13:53:21          name                             = "prod-jenkins-agent-asg-ides2024082214582486780000000c"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-0dda0e121c6b651e4"
+13:53:21              name    = "prod-jenkins-agent-node-ides20240919223004375900000005"
+13:53:21            ~ version = "76" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:53.283117+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["ides"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-0dda0e121c6b651e4"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 76 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-ides20240919223004375900000005"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["imac"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-imac20240415155307974800000043"
+13:53:21          name                             = "prod-jenkins-agent-asg-imac20240415155307974800000043"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-0971f0413a0496578"
+13:53:21              name    = "prod-jenkins-agent-node-imac2024091922300442770000000d"
+13:53:21            ~ version = "82" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:53.828179+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["imac"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-0971f0413a0496578"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 82 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-imac2024091922300442770000000d"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["ml-engineering"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-ml-engineering2024052417003583290000000c"
+13:53:21          name                             = "prod-jenkins-agent-asg-ml-engineering2024052417003583290000000c"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-0cf888230e9ba1c00"
+13:53:21              name    = "prod-jenkins-agent-node-ml-engineering2024091922300442180000000b"
+13:53:21            ~ version = "82" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:54.362856+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["ml-engineering"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-0cf888230e9ba1c00"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 82 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-ml-engineering2024091922300442180000000b"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["oams"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-oams20240415155254240800000040"
+13:53:21          name                             = "prod-jenkins-agent-asg-oams20240415155254240800000040"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-024b0c1a72777d996"
+13:53:21              name    = "prod-jenkins-agent-node-oams20240919223004386000000009"
+13:53:21            ~ version = "78" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:54.799081+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["oams"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-024b0c1a72777d996"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 78 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-oams20240919223004386000000009"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["salt"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-salt20260518220807599800000003"
+13:53:21          name                             = "prod-jenkins-agent-asg-salt20260518220807599800000003"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-09ce36c18699c40dd"
+13:53:21              name    = "prod-jenkins-agent-node-salt20260518220801777600000001"
+13:53:21            ~ version = "20" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:55.421728+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["salt"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-09ce36c18699c40dd"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 20 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-salt20260518220801777600000001"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["sie"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-sie20240415155305892600000042"
+13:53:21          name                             = "prod-jenkins-agent-asg-sie20240415155305892600000042"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-0b0e13840c02211c5"
+13:53:21              name    = "prod-jenkins-agent-node-sie20240919223004444800000011"
+13:53:21            ~ version = "79" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:56.528383+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["sie"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-0b0e13840c02211c5"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 79 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-sie20240919223004444800000011"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["utility"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-utility2025010822191328710000000c"
+13:53:21          name                             = "prod-jenkins-agent-asg-utility2025010822191328710000000c"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-08c1337b3c17d58d2"
+13:53:21              name    = "prod-jenkins-agent-node-utility2025010822191294980000000a"
+13:53:21            ~ version = "65" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:56.972880+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.all_agent_nodes["utility"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-08c1337b3c17d58d2"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 65 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-utility2025010822191294980000000a"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_controller_node" {
+13:53:21          id                               = "prod-jenkins-asg20230106165513568000000002"
+13:53:21          name                             = "prod-jenkins-asg20230106165513568000000002"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-03b6276764a123b01"
+13:53:21              name    = "prod-jenkins-controller20251020222152388000000001"
+13:53:21            ~ version = "44" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21          # (16 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.jenkins_controller.aws_launch_template.jenkins_controller_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_controller_node" {
+13:53:21          id                                   = "lt-03b6276764a123b01"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 44 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-controller20251020222152388000000001"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.scanner_agent_nodes["sia"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+13:53:21          id                               = "prod-jenkins-agent-asg-sia20260625231134302200000015"
+13:53:21          name                             = "prod-jenkins-agent-asg-sia20260625231134302200000015"
+13:53:21          # (32 unchanged attributes hidden)
+13:53:21  
+13:53:21        ~ launch_template {
+13:53:21              id      = "lt-09418749eb58e1a16"
+13:53:21              name    = "prod-jenkins-agent-node-sia20260625231127674400000013"
+13:53:21            ~ version = "9" -> (known after apply)
+13:53:21          }
+13:53:21  
+13:53:21        - tag {
+13:53:21            - key                 = "scheduled" -> null
+13:53:21            - propagate_at_launch = false -> null
+13:53:21            - value               = jsonencode(
+13:53:21                  {
+13:53:21                    - desired_size = 1
+13:53:21                    - max_size     = 1
+13:53:21                    - min_size     = 1
+13:53:21                    - schedule     = "oig-office-hours"
+13:53:21                    - ttl          = "2026-12-24T13:30:55.868166+00:00"
+13:53:21                  }
+13:53:21              ) -> null
+13:53:21          }
+13:53:21  
+13:53:21          # (18 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21    # module.scanner_agent_nodes["sia"].aws_launch_template.jenkins_agent_node will be updated in-place
+13:53:21    ~ resource "aws_launch_template" "jenkins_agent_node" {
+13:53:21          id                                   = "lt-09418749eb58e1a16"
+13:53:21        ~ image_id                             = "ami-025222311822044d7" -> "ami-02fa62a950f3b3639"
+13:53:21        ~ latest_version                       = 9 -> (known after apply)
+13:53:21          name                                 = "prod-jenkins-agent-node-sia20260625231127674400000013"
+13:53:21          tags                                 = {}
+13:53:21          # (17 unchanged attributes hidden)
+13:53:21  
+13:53:21          # (4 unchanged blocks hidden)
+13:53:21      }
+13:53:21  
+13:53:21  Plan: 0 to add, 28 to change, 0 to destroy.
+13:53:21  
