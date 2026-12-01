@@ -1,34 +1,201 @@
-aws kms get-key-policy \
-  --key-id d1528966-ad13-4024-9879-e51fc02a5035 \
-  --policy-name default \
-  --region us-east-1 \
-  --query Policy \
-  --output text | jq '
-    .Statement[] |
-    select(.Sid == "AllowCloudWatchAlarmsUseOfKMS")
-  '
+This alarm does not trigger 
+
+efs-fs-02f59d5ae317cf9fe-storagebytes-150GiB-daily
 
 
-aws cloudwatch set-alarm-state \
-  --alarm-name dev-jenkins-cloudwatch-logs-missing \
-  --state-value OK \
-  --state-reason "Resetting Jenkins alarm after successful KMS deployment" \
-  --region us-east-1 && \
-aws cloudwatch set-alarm-state \
-  --alarm-name dev-jenkins-cloudwatch-logs-missing \
-  --state-value ALARM \
-  --state-reason "Testing Jenkins SNS email delivery after KMS fix" \
-  --region us-east-1
+Namespace
+AWS/EFS
+Metric name
+StorageBytes
+FileSystemId
+fs-02f59d5ae317cf9fe
+
+monitoring.tf 
+############
+# Data source to find the agent ASG
+data "aws_autoscaling_groups" "monitored_agent" {
+  filter {
+    name   = "tag:Name"
+    values = ["${var.prefix}-Jenkins Agent - ${var.monitored_agent}"]
+  }
+}
+
+# utility lambda
+data "aws_lambda_function" "utility_lambda" {
+  function_name = "${var.prefix}-imac-scale-up-utility-agent-asg"
+}
+
+# EC2 Instance Status Check Alarm for Utility Agent
+resource "aws_cloudwatch_metric_alarm" "asg_capacity_alarm" {
+  alarm_name          = "${var.prefix}-${var.monitored_agent}-jenkins-agent-asg-zero-capacity-alarm"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = "3"
+  metric_name         = "GroupDesiredCapacity"
+  namespace           = "AWS/AutoScaling"
+  period              = "60"
+  statistic           = "Minimum"
+  threshold           = "1"
+  alarm_description   = "Alert when the ASG desired capacity is 0"
+  alarm_actions       = [aws_sns_topic.jenkins_alerts.arn, data.aws_lambda_function.utility_lambda.arn]
+  ok_actions          = [aws_sns_topic.jenkins_alerts.arn]
+  treat_missing_data  = "breaching"
+
+  dimensions = {
+    AutoScalingGroupName = length(data.aws_autoscaling_groups.monitored_agent.names) == 1 ? data.aws_autoscaling_groups.monitored_agent.names[0] : "No unique ASG found"
+  }
+
+  tags = merge(local.tags, {
+    Purpose = "Jenkins agent monitoring"
+  })
+
+  lifecycle {
+    ignore_changes = [dimensions]
+  }
+}
+
+# EFS size >=200 GB Alarm
+resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
+  alarm_name          = "efs-${module.base_infrastructure.efs_file_system_id}-storagebytes-${var.efs_threshold_gib}GiB-daily"
+  alarm_description   = "Alarm when EFS size >= ${var.efs_threshold_gib} GiB (checked daily, using Maximum)"
+  namespace           = "AWS/EFS"
+  metric_name         = "StorageBytes"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = local.efs_threshold_bytes
+
+  # Check once per day
+  period             = 86400     # 24 hours in seconds
+  statistic          = "Maximum" # Trigger if any sample during the day exceeds threshold
+  evaluation_periods = 1
+
+  dimensions = {
+    FileSystemId = module.base_infrastructure.efs_file_system_id
+    StorageClass = "Total"
+  }
+
+  treat_missing_data = "notBreaching"
+  alarm_actions      = [aws_sns_topic.jenkins_alerts.arn]
+  ok_actions         = [aws_sns_topic.jenkins_alerts.arn]
+}
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch heartbeat monitoring
+# Track heartbeat log events received by CloudWatch
+# ------------------------------------------------------------------------
+
+resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
+  count = var.enable_cloudwatch_build_logs ? 1 : 0
+
+  name           = "${var.prefix}-jenkins-heartbeat"
+  log_group_name = "/imac/jenkins/${var.prefix}/builds"
+
+  pattern = "JENKINS_CW_HEARTBEAT"
+
+  metric_transformation {
+    name      = "JenkinsHeartbeat"
+    namespace = "IMAC/Jenkins"
+    value     = "1"
+  }
+}
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch missing logs alarm
+# Alert when heartbeat logs stop arriving for 5 minutes
+# ------------------------------------------------------------------------
+
+resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
+  count = var.enable_cloudwatch_build_logs ? 1 : 0
+
+  alarm_name = "${var.prefix}-jenkins-cloudwatch-logs-missing"
+
+  alarm_description = "No Jenkins heartbeat logs received in CloudWatch for 5 consecutive minutes. Check Jenkins controller, CloudWatch Agent container, IAM permissions and log delivery."
+
+  namespace           = "IMAC/Jenkins"
+  metric_name         = "JenkinsHeartbeat"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 5
+
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+
+  treat_missing_data = "breaching"
+
+  alarm_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  ok_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  insufficient_data_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  tags = merge(local.tags, {
+    Purpose = "Jenkins CloudWatch log delivery monitoring"
+  })
+}
 
 
 
-aws cloudwatch describe-alarm-history \
-  --alarm-name dev-jenkins-cloudwatch-logs-missing \
-  --history-item-type Action \
-  --max-records 5 \
-  --region us-east-1 \
-  --query 'AlarmHistoryItems[].{
-    Timestamp:Timestamp,
-    Result:HistorySummary
-  }' \
-  --output table
+sns.tf
+###
+resource "aws_s3_bucket" "jenkins_binaries" {
+  bucket = "jenkins-binaries-${data.aws_caller_identity.current.account_id}"
+
+  lifecycle {
+    prevent_destroy = true
+  }
+}
+
+resource "aws_s3_bucket_public_access_block" "jenkins_binaries_acl" {
+  bucket = aws_s3_bucket.jenkins_binaries.id
+
+  block_public_acls       = true
+  block_public_policy     = true
+  ignore_public_acls      = true
+  restrict_public_buckets = true
+}
+
+resource "aws_s3_bucket_versioning" "jenkins_binaries" {
+  bucket = aws_s3_bucket.jenkins_binaries.id
+
+  versioning_configuration {
+    status = "Enabled"
+  }
+}
+
+resource "aws_s3_bucket_lifecycle_configuration" "jenkins_binaries" {
+  bucket = aws_s3_bucket.jenkins_binaries.id
+
+  depends_on = [
+    aws_s3_bucket_versioning.jenkins_binaries
+  ]
+
+  rule {
+    id     = "retain-current-and-previous-version"
+    status = "Enabled"
+
+    filter {}
+
+    noncurrent_version_expiration {
+      noncurrent_days           = 90
+      newer_noncurrent_versions = 1
+    }
+  }
+
+  rule {
+    id     = "abort-incomplete-multipart-uploads"
+    status = "Enabled"
+
+    filter {}
+
+    abort_incomplete_multipart_upload {
+      days_after_initiation = 7
+    }
+  }
+}
+
+
