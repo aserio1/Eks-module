@@ -1,64 +1,69 @@
-  Deploying to dev for branch PR-306.
-14:57:01  [Pipeline] sh ([Deploy Infastructure])
-14:57:01  + echo 'Running terraform apply...'
-14:57:01  Running terraform apply...
-14:57:01  + terraform apply -no-color -auto-approve dev.tfplan
-14:57:06  
-14:57:06  Warning: Deprecated Parameter
-14:57:06  
-14:57:06  The parameter "dynamodb_table" is deprecated. Use parameter "use_lockfile"
-14:57:06  instead.
-14:57:10  aws_cloudwatch_metric_alarm.efs_storagebytes_high: Modifying... [id=efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily]
-14:57:10  module.scanner_agent_nodes["sia"].aws_iam_policy.scanner[0]: Modifying... [id=arn:aws:iam::213141505949:policy/dev_scanner_agent_sia]
-14:57:10  module.all_agent_nodes["utility"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-070711528e3727e91]
-14:57:10  module.all_agent_nodes["gis"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-0e23f4884f0e5d05f]
-14:57:10  module.scanner_agent_nodes["sia"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-0e40b83153d48497f]
-14:57:10  module.all_agent_nodes["data_workbench"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-04d53c874cc3a2a52]
-14:57:10  module.all_agent_nodes["cgap"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-01778f34a52a2159f]
-14:57:10  module.all_agent_nodes["imac"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-092c16c5ca5fa8ccb]
-14:57:10  module.all_agent_nodes["sie"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-07fdd700a4f7cb6f2]
-14:57:10  module.all_agent_nodes["ml-engineering"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-085e5b6d9114f9e59]
-14:57:10  aws_cloudwatch_metric_alarm.efs_storagebytes_high: Modifications complete after 1s [id=efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily]
-14:57:10  module.all_agent_nodes["salt"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-09427dcac7593a4ad]
-14:57:10  module.scanner_agent_nodes["sia"].aws_iam_policy.scanner[0]: Modifications complete after 0s [id=arn:aws:iam::213141505949:policy/dev_scanner_agent_sia]
-14:57:10  module.all_agent_nodes["oams"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-040702dc4d4437b0f]
-14:57:16  module.all_agent_nodes["data_workbench"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-04d53c874cc3a2a52]
-14:57:16  module.all_agent_nodes["gis"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-0e23f4884f0e5d05f]
-14:57:16  module.all_agent_nodes["sie"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-07fdd700a4f7cb6f2]
-14:57:16  module.all_agent_nodes["ml-engineering"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-085e5b6d9114f9e59]
-14:57:16  module.scanner_agent_nodes["sia"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-0e40b83153d48497f]
-14:57:16  module.all_agent_nodes["utility"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-070711528e3727e91]
-14:57:16  module.all_agent_nodes["ides"].aws_launch_template.jenkins_agent_node: Modifying... [id=lt-0eda7bd9bbcf2126c]
-14:57:16  module.all_agent_nodes["imac"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-092c16c5ca5fa8ccb]
-14:57:16  module.all_agent_nodes["cgap"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-01778f34a52a2159f]
-14:57:16  module.scanner_agent_nodes["sia"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-sia20260623040953636500000015]
-14:57:16  module.all_agent_nodes["oams"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-040702dc4d4437b0f]
-14:57:16  module.all_agent_nodes["salt"].aws_launch_template.jenkins_agent_node: Modifications complete after 6s [id=lt-09427dcac7593a4ad]
-14:57:17  module.scanner_agent_nodes["sia"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-sia20260623040953636500000015]
-14:57:22  module.all_agent_nodes["ides"].aws_launch_template.jenkins_agent_node: Modifications complete after 5s [id=lt-0eda7bd9bbcf2126c]
-14:57:22  module.all_agent_nodes["ides"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-ides20251212164853306100000003]
-14:57:22  module.all_agent_nodes["sie"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-sie20251103214039890200000007]
-14:57:22  module.all_agent_nodes["utility"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-utility20250106144703497800000014]
-14:57:22  module.all_agent_nodes["gis"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-gis20251103214039951200000008]
-14:57:22  module.all_agent_nodes["oams"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-oams20260109123845501500000007]
-14:57:22  module.all_agent_nodes["ml-engineering"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-ml-engineering20260109123845591500000008]
-14:57:22  module.all_agent_nodes["imac"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-imac20240203210646216900000016]
-14:57:22  module.all_agent_nodes["data_workbench"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-data_workbench20251103214039997000000009]
-14:57:22  module.all_agent_nodes["cgap"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-cgap20260109123845615800000009]
-14:57:22  module.all_agent_nodes["salt"].aws_autoscaling_group.jenkins_agent_node: Modifying... [id=dev-jenkins-agent-asg-salt20260518181054518100000003]
-14:57:22  module.all_agent_nodes["gis"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-gis20251103214039951200000008]
-14:57:22  module.all_agent_nodes["ides"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 2s [id=dev-jenkins-agent-asg-ides20251212164853306100000003]
-14:57:22  module.all_agent_nodes["data_workbench"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-data_workbench20251103214039997000000009]
-14:57:23  module.all_agent_nodes["cgap"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-cgap20260109123845615800000009]
-14:57:23  module.all_agent_nodes["imac"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-imac20240203210646216900000016]
-14:57:23  module.all_agent_nodes["salt"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-salt20260518181054518100000003]
-14:57:23  module.all_agent_nodes["sie"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-sie20251103214039890200000007]
-14:57:23  module.all_agent_nodes["oams"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-oams20260109123845501500000007]
-14:57:23  module.all_agent_nodes["ml-engineering"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-ml-engineering20260109123845591500000008]
-14:57:23  module.all_agent_nodes["utility"].aws_autoscaling_group.jenkins_agent_node: Modifications complete after 1s [id=dev-jenkins-agent-asg-utility20250106144703497800000014]
-14:57:23  
-14:57:23  Apply complete! Resources: 0 added, 24 changed, 0 destroyed.
-14:57:23  
-14:57:23  Outputs:
-14:57:23  
-14:57:23  sns_kms_key_arn = "arn:aws:kms:us-east-1:213141505949:key/d1528966-ad13-4024-9879-e51fc02a5035"
+ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
+
+aws cloudwatch describe-alarms \
+  --alarm-names "$ALARM_NAME" \
+  --region us-east-1 \
+  --query 'MetricAlarms[].{
+    AlarmName:AlarmName,
+    State:StateValue,
+    Period:Period,
+    Threshold:Threshold,
+    Statistic:Statistic,
+    EvaluationPeriods:EvaluationPeriods,
+    DatapointsToAlarm:DatapointsToAlarm,
+    TreatMissingData:TreatMissingData,
+    ActionsEnabled:ActionsEnabled
+  }' \
+  --output table
+
+
+aws cloudwatch get-metric-statistics \
+  --namespace AWS/EFS \
+  --metric-name StorageBytes \
+  --dimensions \
+    Name=FileSystemId,Value=fs-0285aa5a64d6447ac \
+    Name=StorageClass,Value=Total \
+  --start-time "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
+  --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
+  --period 900 \
+  --statistics Maximum \
+  --region us-east-1 \
+  --output json | jq '
+    .Datapoints |
+    sort_by(.Timestamp) |
+    last |
+    {
+      Timestamp,
+      StorageGiB: (.Maximum / 1073741824),
+      ThresholdGiB: 15,
+      ThresholdExceeded: (.Maximum >= 16106127360)
+    }
+  '
+
+
+
+ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
+
+aws cloudwatch set-alarm-state \
+  --alarm-name "$ALARM_NAME" \
+  --state-value OK \
+  --state-reason "PR-306 DEV EFS alarm notification test" \
+  --region us-east-1 && \
+aws cloudwatch set-alarm-state \
+  --alarm-name "$ALARM_NAME" \
+  --state-value ALARM \
+  --state-reason "PR-306 testing EFS storage threshold notification" \
+  --region us-east-1
+
+
+
+aws cloudwatch describe-alarm-history \
+  --alarm-name "$ALARM_NAME" \
+  --history-item-type Action \
+  --region us-east-1 \
+  --max-records 5 \
+  --query 'AlarmHistoryItems[].{
+    Timestamp:Timestamp,
+    Result:HistorySummary
+  }' \
+  --output table
