@@ -1,143 +1,17 @@
-# Data source to find the agent ASG
-data "aws_autoscaling_groups" "monitored_agent" {
-  filter {
-    name   = "tag:Name"
-    values = ["${var.prefix}-Jenkins Agent - ${var.monitored_agent}"]
-  }
-}
+Summary
 
-# utility lambda
-data "aws_lambda_function" "utility_lambda" {
-  function_name = "${var.prefix}-imac-scale-up-utility-agent-asg"
-}
+Updated the EFS CloudWatch alarm configuration in monitoring.tf to improve storage threshold detection and notification responsiveness. The existing 24-hour evaluation period has been reduced to 15 minutes to align with the EFS StorageBytes metric publishing frequency.
 
-# EC2 Instance Status Check Alarm for Utility Agent
-resource "aws_cloudwatch_metric_alarm" "asg_capacity_alarm" {
-  alarm_name          = "${var.prefix}-${var.monitored_agent}-jenkins-agent-asg-zero-capacity-alarm"
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = "3"
-  metric_name         = "GroupDesiredCapacity"
-  namespace           = "AWS/AutoScaling"
-  period              = "60"
-  statistic           = "Minimum"
-  threshold           = "1"
-  alarm_description   = "Alert when the ASG desired capacity is 0"
-  alarm_actions       = [aws_sns_topic.jenkins_alerts.arn, data.aws_lambda_function.utility_lambda.arn]
-  ok_actions          = [aws_sns_topic.jenkins_alerts.arn]
-  treat_missing_data  = "breaching"
+Changes
 
-  dimensions = {
-    AutoScalingGroupName = length(data.aws_autoscaling_groups.monitored_agent.names) == 1 ? data.aws_autoscaling_groups.monitored_agent.names[0] : "No unique ASG found"
-  }
+Reduced the alarm evaluation period from 86,400 seconds to 900 seconds.
 
-  tags = merge(local.tags, {
-    Purpose = "Jenkins agent monitoring"
-  })
+Updated missing data handling from notBreaching to missing to prevent unavailable metrics from being treated as healthy.
 
-  lifecycle {
-    ignore_changes = [dimensions]
-  }
-}
+Explicitly enabled alarm actions and configured the required datapoints to trigger the alarm.
 
-# ------------------------------------------------------------------------
-# EFS storage utilization alarm
-# Monitor total EFS storage across all storage classes
-# DEV threshold: 15 GiB
-# PROD threshold: 150 GiB
-# ------------------------------------------------------------------------
+Added resource tags for EFS storage monitoring.
 
-resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
-  alarm_name          = "efs-${module.base_infrastructure.efs_file_system_id}-storagebytes-${var.efs_threshold_gib}GiB-daily"
-  alarm_description   = "Alarm when EFS total storage reaches or exceeds ${var.efs_threshold_gib} GiB"
-  namespace           = "AWS/EFS"
-  metric_name         = "StorageBytes"
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  threshold           = local.efs_threshold_bytes
+Retained the existing storage thresholds of 15 GiB for DEV and 150 GiB for PROD.
 
-  # EFS publishes storage metrics every 15 minutes
-  period              = 900
-  statistic           = "Maximum"
-  evaluation_periods  = 1
-  datapoints_to_alarm = 1
-
-  dimensions = {
-    FileSystemId = module.base_infrastructure.efs_file_system_id
-    StorageClass = "Total"
-  }
-
-  actions_enabled    = true
-  treat_missing_data = "missing"
-
-  alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins EFS storage monitoring"
-  })
-}
-
-# ------------------------------------------------------------------------
-# Jenkins CloudWatch heartbeat monitoring
-# Track heartbeat log events received by CloudWatch
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  name           = "${var.prefix}-jenkins-heartbeat"
-  log_group_name = "/imac/jenkins/${var.prefix}/builds"
-
-  pattern = "JENKINS_CW_HEARTBEAT"
-
-  metric_transformation {
-    name      = "JenkinsHeartbeat"
-    namespace = "IMAC/Jenkins"
-    value     = "1"
-  }
-}
-
-# ------------------------------------------------------------------------
-# Jenkins CloudWatch missing logs alarm
-# Alert when heartbeat logs stop arriving for 5 minutes
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  alarm_name = "${var.prefix}-jenkins-cloudwatch-logs-missing"
-
-  alarm_description = "No Jenkins heartbeat logs received in CloudWatch for 5 consecutive minutes. Check Jenkins controller, CloudWatch Agent container, IAM permissions and log delivery."
-
-  namespace           = "IMAC/Jenkins"
-  metric_name         = "JenkinsHeartbeat"
-  statistic           = "Sum"
-  period              = 60
-  evaluation_periods  = 5
-  datapoints_to_alarm = 5
-
-  comparison_operator = "LessThanThreshold"
-  threshold           = 1
-
-  treat_missing_data = "breaching"
-
-  alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  insufficient_data_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins CloudWatch log delivery monitoring"
-  })
-}
+Preserved the existing SNS integration, alarm names, ASG monitoring, and Jenkins heartbeat configuration.
