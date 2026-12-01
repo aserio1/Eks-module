@@ -1,459 +1,143 @@
-sh-5.2$ ALARM_NAME="efs-fs-02f59d5ae317cf9fe-storagebytes-150GiB-daily"
+# Data source to find the agent ASG
+data "aws_autoscaling_groups" "monitored_agent" {
+  filter {
+    name   = "tag:Name"
+    values = ["${var.prefix}-Jenkins Agent - ${var.monitored_agent}"]
+  }
+}
 
-aws cloudwatch describe-alarms \
-  --alarm-names "$ALARM_NAME" \
-  --region us-east-1 \
-  --query 'MetricAlarms[].{
-    State:StateValue,
-    StateReason:StateReason,
-    Dimensions:Dimensions,
-    Threshold:Threshold,
-    Period:Period,
-    ActionsEnabled:ActionsEnabled,
-    AlarmActions:AlarmActions
-  }' \
-  --output json
-[
-    {
-        "State": "ALARM",
-        "StateReason": "Threshold Crossed: 1 datapoint [1.6187291648E11 (04/01/26 22:29:00)] was greater than or equal to the threshold (1.610612736E11).",
-        "Dimensions": [
-            {
-                "Name": "FileSystemId",
-                "Value": "fs-02f59d5ae317cf9fe"
-            },
-            {
-                "Name": "StorageClass",
-                "Value": "Total"
-            }
-        ],
-        "Threshold": 161061273600.0,
-        "Period": 86400,
-        "ActionsEnabled": true,
-        "AlarmActions": [
-            "arn:aws:sns:us-east-1:213141505949:prod-utility-jenkins-alerts"
-        ]
-    }
-]
-sh-5.2$ 
-sh-5.2$ 
-sh-5.2$ 
-sh-5.2$ aws efs describe-file-systems \
-  --file-system-id fs-02f59d5ae317cf9fe \
-  --region us-east-1 \
-  --output json | jq '
-  .FileSystems[] | {
-    FileSystemId,
-    TotalBytes: .SizeInBytes.Value,
-    TotalGiB: (.SizeInBytes.Value / 1073741824),
-    ThresholdGiB: 150,
-    ThresholdExceeded: (.SizeInBytes.Value >= 161061273600)
-  }'
+# utility lambda
+data "aws_lambda_function" "utility_lambda" {
+  function_name = "${var.prefix}-imac-scale-up-utility-agent-asg"
+}
 
-aws: [ERROR]: An error occurred (AccessDeniedException) when calling the DescribeFileSystems operation: User: arn:aws:sts::213141505949:assumed-role/dev_jenkins_agent_role_imac/i-02f18822133118674 is not authorized to perform: elasticfilesystem:DescribeFileSystems on the specified resource
-sh-5.2$ 
-sh-5.2$ 
-sh-5.2$ aws cloudwatch get-metric-statistics \
-  --namespace AWS/EFS \
-  --metric-name StorageBytes \
-  --dimensions \
-    Name=FileSystemId,Value=fs-02f59d5ae317cf9fe \
-    Name=StorageClass,Value=Total \
-  --start-time "$(date -u -d '24 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
-  --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --period 900 \
-  --statistics Maximum \
-  --region us-east-1 \
-  --output json | jq '
-    .Datapoints |
-    sort_by(.Timestamp) |
-    .[] | {
-      Timestamp,
-      StorageGiB: (.Maximum / 1073741824)
-    }
-  '
-{
-  "Timestamp": "2026-11-30T19:27:00+00:00",
-  "StorageGiB": 864.90500831604
+# EC2 Instance Status Check Alarm for Utility Agent
+resource "aws_cloudwatch_metric_alarm" "asg_capacity_alarm" {
+  alarm_name          = "${var.prefix}-${var.monitored_agent}-jenkins-agent-asg-zero-capacity-alarm"
+  comparison_operator = "LessThanThreshold"
+  evaluation_periods  = "3"
+  metric_name         = "GroupDesiredCapacity"
+  namespace           = "AWS/AutoScaling"
+  period              = "60"
+  statistic           = "Minimum"
+  threshold           = "1"
+  alarm_description   = "Alert when the ASG desired capacity is 0"
+  alarm_actions       = [aws_sns_topic.jenkins_alerts.arn, data.aws_lambda_function.utility_lambda.arn]
+  ok_actions          = [aws_sns_topic.jenkins_alerts.arn]
+  treat_missing_data  = "breaching"
+
+  dimensions = {
+    AutoScalingGroupName = length(data.aws_autoscaling_groups.monitored_agent.names) == 1 ? data.aws_autoscaling_groups.monitored_agent.names[0] : "No unique ASG found"
+  }
+
+  tags = merge(local.tags, {
+    Purpose = "Jenkins agent monitoring"
+  })
+
+  lifecycle {
+    ignore_changes = [dimensions]
+  }
+}
+
+# ------------------------------------------------------------------------
+# EFS storage utilization alarm
+# Monitor total EFS storage across all storage classes
+# DEV threshold: 15 GiB
+# PROD threshold: 150 GiB
+# ------------------------------------------------------------------------
+
+resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
+  alarm_name          = "efs-${module.base_infrastructure.efs_file_system_id}-storagebytes-${var.efs_threshold_gib}GiB-daily"
+  alarm_description   = "Alarm when EFS total storage reaches or exceeds ${var.efs_threshold_gib} GiB"
+  namespace           = "AWS/EFS"
+  metric_name         = "StorageBytes"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = local.efs_threshold_bytes
+
+  # EFS publishes storage metrics every 15 minutes
+  period              = 900
+  statistic           = "Maximum"
+  evaluation_periods  = 1
+  datapoints_to_alarm = 1
+
+  dimensions = {
+    FileSystemId = module.base_infrastructure.efs_file_system_id
+    StorageClass = "Total"
+  }
+
+  actions_enabled    = true
+  treat_missing_data = "missing"
+
+  alarm_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  ok_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  tags = merge(local.tags, {
+    Purpose = "Jenkins EFS storage monitoring"
+  })
+}
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch heartbeat monitoring
+# Track heartbeat log events received by CloudWatch
+# ------------------------------------------------------------------------
+
+resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
+  count = var.enable_cloudwatch_build_logs ? 1 : 0
+
+  name           = "${var.prefix}-jenkins-heartbeat"
+  log_group_name = "/imac/jenkins/${var.prefix}/builds"
+
+  pattern = "JENKINS_CW_HEARTBEAT"
+
+  metric_transformation {
+    name      = "JenkinsHeartbeat"
+    namespace = "IMAC/Jenkins"
+    value     = "1"
+  }
+}
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch missing logs alarm
+# Alert when heartbeat logs stop arriving for 5 minutes
+# ------------------------------------------------------------------------
+
+resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
+  count = var.enable_cloudwatch_build_logs ? 1 : 0
+
+  alarm_name = "${var.prefix}-jenkins-cloudwatch-logs-missing"
+
+  alarm_description = "No Jenkins heartbeat logs received in CloudWatch for 5 consecutive minutes. Check Jenkins controller, CloudWatch Agent container, IAM permissions and log delivery."
+
+  namespace           = "IMAC/Jenkins"
+  metric_name         = "JenkinsHeartbeat"
+  statistic           = "Sum"
+  period              = 60
+  evaluation_periods  = 5
+  datapoints_to_alarm = 5
+
+  comparison_operator = "LessThanThreshold"
+  threshold           = 1
+
+  treat_missing_data = "breaching"
+
+  alarm_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  ok_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  insufficient_data_actions = [
+    aws_sns_topic.jenkins_alerts.arn
+  ]
+
+  tags = merge(local.tags, {
+    Purpose = "Jenkins CloudWatch log delivery monitoring"
+  })
 }
-{
-  "Timestamp": "2026-11-30T19:42:00+00:00",
-  "StorageGiB": 864.9983062744141
-}
-{
-  "Timestamp": "2026-11-30T19:57:00+00:00",
-  "StorageGiB": 868.316484451294
-}
-{
-  "Timestamp": "2026-11-30T20:12:00+00:00",
-  "StorageGiB": 869.490930557251
-}
-{
-  "Timestamp": "2026-11-30T20:27:00+00:00",
-  "StorageGiB": 870.7237510681152
-}
-{
-  "Timestamp": "2026-11-30T20:42:00+00:00",
-  "StorageGiB": 872.726526260376
-}
-{
-  "Timestamp": "2026-11-30T20:57:00+00:00",
-  "StorageGiB": 874.9280490875244
-}
-{
-  "Timestamp": "2026-11-30T21:12:00+00:00",
-  "StorageGiB": 876.8487892150879
-}
-{
-  "Timestamp": "2026-11-30T21:27:00+00:00",
-  "StorageGiB": 872.3356513977051
-}
-{
-  "Timestamp": "2026-11-30T21:42:00+00:00",
-  "StorageGiB": 873.7014083862305
-}
-{
-  "Timestamp": "2026-11-30T21:57:00+00:00",
-  "StorageGiB": 874.8988971710205
-}
-{
-  "Timestamp": "2026-11-30T22:12:00+00:00",
-  "StorageGiB": 876.274715423584
-}
-{
-  "Timestamp": "2026-11-30T22:27:00+00:00",
-  "StorageGiB": 876.2708206176758
-}
-{
-  "Timestamp": "2026-11-30T22:42:00+00:00",
-  "StorageGiB": 876.2708911895752
-}
-{
-  "Timestamp": "2026-11-30T22:57:00+00:00",
-  "StorageGiB": 876.2708873748779
-}
-{
-  "Timestamp": "2026-11-30T23:12:00+00:00",
-  "StorageGiB": 876.2708873748779
-}
-{
-  "Timestamp": "2026-11-30T23:27:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-11-30T23:42:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-11-30T23:57:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-12-01T00:12:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-12-01T00:27:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-12-01T00:42:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-12-01T00:57:00+00:00",
-  "StorageGiB": 876.2702484130859
-}
-{
-  "Timestamp": "2026-12-01T01:12:00+00:00",
-  "StorageGiB": 876.2702445983887
-}
-{
-  "Timestamp": "2026-12-01T01:27:00+00:00",
-  "StorageGiB": 876.2702445983887
-}
-{
-  "Timestamp": "2026-12-01T01:42:00+00:00",
-  "StorageGiB": 876.2702445983887
-}
-{
-  "Timestamp": "2026-12-01T01:57:00+00:00",
-  "StorageGiB": 876.270917892456
-}
-{
-  "Timestamp": "2026-12-01T02:12:00+00:00",
-  "StorageGiB": 875.498945236206
-}
-{
-  "Timestamp": "2026-12-01T02:27:00+00:00",
-  "StorageGiB": 875.498945236206
-}
-{
-  "Timestamp": "2026-12-01T02:42:00+00:00",
-  "StorageGiB": 875.498945236206
-}
-{
-  "Timestamp": "2026-12-01T02:57:00+00:00",
-  "StorageGiB": 875.5041618347168
-}
-{
-  "Timestamp": "2026-12-01T03:12:00+00:00",
-  "StorageGiB": 877.0217227935791
-}
-{
-  "Timestamp": "2026-12-01T03:27:00+00:00",
-  "StorageGiB": 877.7816543579102
-}
-{
-  "Timestamp": "2026-12-01T03:42:00+00:00",
-  "StorageGiB": 876.1491165161133
-}
-{
-  "Timestamp": "2026-12-01T03:57:00+00:00",
-  "StorageGiB": 877.0217800140381
-}
-{
-  "Timestamp": "2026-12-01T04:12:00+00:00",
-  "StorageGiB": 877.0217800140381
-}
-{
-  "Timestamp": "2026-12-01T04:27:00+00:00",
-  "StorageGiB": 877.022518157959
-}
-{
-  "Timestamp": "2026-12-01T04:42:00+00:00",
-  "StorageGiB": 877.0252361297607
-}
-{
-  "Timestamp": "2026-12-01T04:57:00+00:00",
-  "StorageGiB": 878.7138862609863
-}
-{
-  "Timestamp": "2026-12-01T05:12:00+00:00",
-  "StorageGiB": 878.7146434783936
-}
-{
-  "Timestamp": "2026-12-01T05:27:00+00:00",
-  "StorageGiB": 878.7146434783936
-}
-{
-  "Timestamp": "2026-12-01T05:42:00+00:00",
-  "StorageGiB": 878.7146434783936
-}
-{
-  "Timestamp": "2026-12-01T05:57:00+00:00",
-  "StorageGiB": 878.7151832580566
-}
-{
-  "Timestamp": "2026-12-01T06:12:00+00:00",
-  "StorageGiB": 878.7154369354248
-}
-{
-  "Timestamp": "2026-12-01T06:27:00+00:00",
-  "StorageGiB": 878.7154369354248
-}
-{
-  "Timestamp": "2026-12-01T06:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T06:57:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T07:12:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T07:27:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T07:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T07:57:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T08:12:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T08:27:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T08:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T08:57:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T09:12:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T09:27:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T09:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T09:57:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T10:12:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T10:27:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T10:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T10:57:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T11:12:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T11:27:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T11:42:00+00:00",
-  "StorageGiB": 878.7169609069824
-}
-{
-  "Timestamp": "2026-12-01T11:57:00+00:00",
-  "StorageGiB": 878.7169647216797
-}
-{
-  "Timestamp": "2026-12-01T12:12:00+00:00",
-  "StorageGiB": 879.5239887237549
-}
-{
-  "Timestamp": "2026-12-01T12:27:00+00:00",
-  "StorageGiB": 879.5239887237549
-}
-{
-  "Timestamp": "2026-12-01T12:42:00+00:00",
-  "StorageGiB": 879.5239887237549
-}
-{
-  "Timestamp": "2026-12-01T12:57:00+00:00",
-  "StorageGiB": 879.5239887237549
-}
-{
-  "Timestamp": "2026-12-01T13:12:00+00:00",
-  "StorageGiB": 879.5239887237549
-}
-{
-  "Timestamp": "2026-12-01T13:27:00+00:00",
-  "StorageGiB": 879.6277542114258
-}
-{
-  "Timestamp": "2026-12-01T13:42:00+00:00",
-  "StorageGiB": 881.3056411743164
-}
-{
-  "Timestamp": "2026-12-01T13:57:00+00:00",
-  "StorageGiB": 882.1888942718506
-}
-{
-  "Timestamp": "2026-12-01T14:12:00+00:00",
-  "StorageGiB": 882.9653244018555
-}
-{
-  "Timestamp": "2026-12-01T14:27:00+00:00",
-  "StorageGiB": 883.6130695343018
-}
-{
-  "Timestamp": "2026-12-01T14:42:00+00:00",
-  "StorageGiB": 885.8132762908936
-}
-{
-  "Timestamp": "2026-12-01T14:57:00+00:00",
-  "StorageGiB": 888.1034736633301
-}
-{
-  "Timestamp": "2026-12-01T15:12:00+00:00",
-  "StorageGiB": 889.549991607666
-}
-{
-  "Timestamp": "2026-12-01T15:27:00+00:00",
-  "StorageGiB": 886.5523376464844
-}
-{
-  "Timestamp": "2026-12-01T15:42:00+00:00",
-  "StorageGiB": 888.1335773468018
-}
-{
-  "Timestamp": "2026-12-01T15:57:00+00:00",
-  "StorageGiB": 889.5330066680908
-}
-{
-  "Timestamp": "2026-12-01T16:12:00+00:00",
-  "StorageGiB": 889.6861743927002
-}
-{
-  "Timestamp": "2026-12-01T16:27:00+00:00",
-  "StorageGiB": 891.2456073760986
-}
-{
-  "Timestamp": "2026-12-01T16:42:00+00:00",
-  "StorageGiB": 891.3118915557861
-}
-{
-  "Timestamp": "2026-12-01T16:57:00+00:00",
-  "StorageGiB": 892.21413230896
-}
-{
-  "Timestamp": "2026-12-01T17:12:00+00:00",
-  "StorageGiB": 895.2486305236816
-}
-{
-  "Timestamp": "2026-12-01T17:27:00+00:00",
-  "StorageGiB": 896.1404190063477
-}
-{
-  "Timestamp": "2026-12-01T17:42:00+00:00",
-  "StorageGiB": 898.3523979187012
-}
-{
-  "Timestamp": "2026-12-01T17:57:00+00:00",
-  "StorageGiB": 899.0104503631592
-}
-{
-  "Timestamp": "2026-12-01T18:12:00+00:00",
-  "StorageGiB": 899.6384525299072
-}
-{
-  "Timestamp": "2026-12-01T18:27:00+00:00",
-  "StorageGiB": 900.4700050354004
-}
-{
-  "Timestamp": "2026-12-01T18:42:00+00:00",
-  "StorageGiB": 902.0298957824707
-}
-{
-  "Timestamp": "2026-12-01T18:57:00+00:00",
-  "StorageGiB": 903.6091556549072
-}
-{
-  "Timestamp": "2026-12-01T19:12:00+00:00",
-  "StorageGiB": 904.2030773162842
-}
-sh-5.2$ 
