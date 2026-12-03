@@ -1,22 +1,4 @@
-35:58  + echo 'Running terraform init...'
-14:35:58  Running terraform init...
-14:35:58  + '[' -f tools/terraform-provider-jenkins_v0.11.0 ']'
-14:35:58  + terraform init -no-color -backend-config region=us-east-1 -backend-config bucket=imac-dev-imac-lza-tf-state-hhsoig -backend-config dynamodb_table=imac-dev-imac-lza-tf-lock-hhsoig -upgrade -reconfigure
-14:35:58  Initializing the backend...
-14:35:58  
-14:35:58  Successfully configured the backend "s3"! Terraform will automatically
-14:35:58  use this backend unless the backend configuration changes.
-14:35:58  
-14:35:59  Upgrading modules...
-14:35:59  - kinesis in modules/kinesis
-14:35:59  - opensearch_tunnel in modules/opensearch_tunnel
-14:35:59  - opensearch_managed in modules/opensearch_managed
-14:35:59  - lambda_ingestion in modules/lambda_ingestion
-14:35:59  
-14:35:59  Error: Unsupported argument
-14:35:59  
-14:35:59    on opensearch.tf line 51, in module "lambda_ingestion":
-14:35:59    51:   s3_tenants     = var.s3_tenants      # S3 Adhoc Ingestion
-14:35:59  
-14:35:59  An argument named "s3_tenants" is not expected here.
-script returned exit code 1
+grep -RnE 's3_tenants|s3_adhoc_bucket|s3_adhoc_prefix|source_account_ids|same_account_tenants' \
+  infrastructure/terraform \
+  --include="*.tf" \
+  --include="*.tfvars"
