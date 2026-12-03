@@ -1,4 +1,19 @@
-grep -RnE 's3_tenants|s3_adhoc_bucket|s3_adhoc_prefix|source_account_ids|same_account_tenants' \
-  infrastructure/terraform \
-  --include="*.tf" \
-  --include="*.tfvars"
+ce/imac-opensearch/infrastructure$ cd ..
+coder@aserio:~/aserio-workspace/imac-opensearch$ grep -RnE 's3_tenants|s3_adhoc_bucket|s3_adhoc_prefix|source_account_ids|same_account_tenants'   infrastructure/terraform   --include="*.tf"   --include="*.tfvars"
+infrastructure/terraform/modules/kinesis/main.tf:5:  same_account_tenants = {
+infrastructure/terraform/modules/kinesis/main.tf:17:  source_account_ids = distinct(concat(
+infrastructure/terraform/modules/kinesis/main.tf:18:    var.source_account_ids,
+infrastructure/terraform/modules/kinesis/main.tf:28:      for tenant, config in local.same_account_tenants : [
+infrastructure/terraform/modules/kinesis/main.tf:96:            [for id in local.source_account_ids : "arn:aws:logs:${var.region}:${id}:*"]
+infrastructure/terraform/modules/kinesis/main.tf:143:            local.source_account_ids # cross-account product teams
+infrastructure/terraform/modules/kinesis/variables.tf:46:variable "source_account_ids" {
+infrastructure/terraform/modules/lambda_ingestion/main.tf:97:  s3_tenants_map = {
+infrastructure/terraform/modules/lambda_ingestion/main.tf:107:    for tenant, cfg in local.s3_tenants_map : merge(
+infrastructure/terraform/modules/lambda_ingestion/main.tf:125:    for tenant, cfg in local.s3_tenants_map : {
+infrastructure/terraform/modules/lambda_ingestion/main.tf:165:      S3_TENANTS         = jsonencode(local.s3_tenants_map)
+infrastructure/terraform/variables.tf:140:variable "source_account_ids" {
+infrastructure/terraform/variables.tf:146:variable "s3_adhoc_bucket" {
+infrastructure/terraform/variables.tf:152:variable "s3_adhoc_prefix" {
+infrastructure/terraform/variables.tf:158:variable "s3_tenants" {
+infrastructure/terraform/opensearch.tf:51:  s3_tenants     = var.s3_tenants      # S3 Adhoc Ingestion
+infrastructure/terraform/opensearch.tf:72:  source_account_ids    = var.source_account_ids
