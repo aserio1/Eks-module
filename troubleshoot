@@ -1,5 +1,5 @@
-opensearch.tf
-####################
+infrastructure/terraform/opensearch.tf
+###################################
 # ---------------------------------------------------------------------------
 # OpenSearch Module: Storage & Security Layer
 # ---------------------------------------------------------------------------
@@ -50,7 +50,7 @@ module "lambda_ingestion" {
   aoss_enabled   = var.aoss_enabled
   lambda_version = var.lambda_version
   bucket_name    = local.lambda_bucket #"${var.project}-${var.env}-artifacts-hhsoig"
-  tenants        = var.tenants      # Tenants Ingestion Configuration
+  tenants        = var.tenants         # Tenants Ingestion Configuration
   tags           = local.tags
 
   # Connect to the OpenSearch outputs
@@ -71,7 +71,7 @@ module "kinesis" {
   account_id            = data.aws_caller_identity.current.account_id
   lambda_ingestion_arn  = module.lambda_ingestion.lambda_arn
   lambda_ingestion_name = module.lambda_ingestion.lambda_name
-  source_account_ids    = var.source_account_ids
+  tenants               = var.tenants
   tags                  = local.tags
 }
 
@@ -92,8 +92,8 @@ module "opensearch_tunnel" {
 }
 
 
-variables.tf
-#######################
+infrastructure/terraform/variables.tf
+###################################
 variable "prefix" {
   type        = string
   description = "The environment name like, dev, qa, test, prod."
@@ -214,7 +214,7 @@ variable "tenants" {
     condition = alltrue([
       for tenant, config in var.tenants :
       !(contains(config.ingestion_type, "same_account") ||
-      contains(config.ingestion_type, "cross_account")) ||
+        contains(config.ingestion_type, "cross_account")) ||
       length(config.log_groups) > 0
     ])
 
@@ -225,36 +225,11 @@ variable "tenants" {
     condition = alltrue([
       for tenant, config in var.tenants :
       !(contains(config.ingestion_type, "same_account") &&
-      contains(config.ingestion_type, "cross_account"))
+        contains(config.ingestion_type, "cross_account"))
     ])
 
     error_message = "A tenant cannot configure the same log groups for both same-account and cross-account ingestion."
   }
-}
-
-# Legacy variables - remove after root and Lambda module migration
-variable "source_account_ids" {
-  type        = list(string)
-  description = "AWS account IDs allowed to push logs via CloudWatch Destination."
-  default     = []
-}
-
-variable "s3_adhoc_bucket" {
-  type        = string
-  description = "S3 bucket for ad-hoc historical log ingestion."
-  default     = ""
-}
-
-variable "s3_adhoc_prefix" {
-  type        = string
-  description = "S3 key prefix for ad-hoc historical log ingestion."
-  default     = ""
-}
-
-variable "s3_tenants" {
-  type        = string
-  description = "JSON mapping of tenant → {bucket, prefix} for S3 ad-hoc ingestion."
-  default     = "{}"
 }
 
 variable "enable_dashboard_tunnel" {
@@ -318,8 +293,8 @@ variable "lambda_version" {
 }
 
 
-modules/kinesis.variables.tf
-###########################
+infrastructure/terraform/modules/kinesis/variables.tf
+#####################################################
 variable "prefix" {
   type        = string
   description = "Environment name (dev, qa, test, prod)."
@@ -364,13 +339,6 @@ variable "tenants" {
   default     = {}
 }
 
-# Legacy variable - remove after root module migration
-variable "source_account_ids" {
-  type        = list(string)
-  description = "AWS account IDs allowed to push logs via CloudWatch Destination."
-  default     = []
-}
-
 variable "shard_count" {
   type        = number
   description = "Number of Kinesis shards."
@@ -396,9 +364,8 @@ variable "tags" {
 }
 
 
-
-kinesis/main.tf
-#########################
+infrastructure/terraform/modules/kinesis/main.tf
+##################################################
 locals {
   stream_name      = "${var.prefix}-${var.project}-cw-log-ingestion"
   destination_name = "${var.prefix}-${var.project}-log-destination"
@@ -415,14 +382,11 @@ locals {
     if contains(config.ingestion_type, "cross_account")
   }
 
-  source_account_ids = distinct(concat(
-    var.source_account_ids,
-    [
-      for tenant, config in local.cross_account_tenants :
-      config.source_account_id
-      if config.source_account_id != null
-    ]
-  ))
+  source_account_ids = distinct([
+    for tenant, config in local.cross_account_tenants :
+    config.source_account_id
+    if config.source_account_id != null
+  ])
 
   same_account_log_groups = {
     for item in flatten([
@@ -569,7 +533,6 @@ resource "aws_cloudwatch_log_subscription_filter" "same_account" {
     aws_lambda_event_source_mapping.kinesis_to_lambda
   ]
 }
-
 
 
 
