@@ -1,3 +1,23 @@
+getting this error 
+
+f ! command -v ~/anaconda3/bin/conda &> /dev/null then wget https://repo.anaconda.com/archive/Anaconda3-2024.06-1-Linux-x86_64.sh bash Anaconda3-2024.06-1-Linux-x86_64.sh -b -u fi if ! ~/anaconda3/bin/conda info --envs | grep -q $ENV_NAME then ~/anaconda3/bin/conda create -y --name $ENV_NAME python=$PYTHON_VERSION fi echo "Activating Conda $ENV_NAME" set +x source ~/anaconda3/bin/activate $ENV_NAME set -x python --version python -m flake8 --version python -m flake8 --extend-exclude=archive/,Archive/,archived/,Archived/
+1s
+14:17:08  + command -v /home/jenkins/anaconda3/bin/conda
+14:17:08  + /home/jenkins/anaconda3/bin/conda info --envs
+14:17:08  + grep -q python312
+14:17:09  + echo 'Activating Conda python312'
+14:17:09  Activating Conda python312
+14:17:09  + set +x
+14:17:09  + python --version
+14:17:09  Python 3.12.4
+14:17:09  + python -m flake8 --version
+14:17:09  7.1.1 (mccabe: 0.7.0, pycodestyle: 2.12.1, pyflakes: 3.2.0) CPython 3.12.4 on
+14:17:09  Linux
+14:17:09  + python -m flake8 --extend-exclude=archive/,Archive/,archived/,Archived/
+14:17:10  ./src/functions/log_router/log_router.py:521:1: E122 continuation line missing indentation or outdented
+script returned exit code 1
+
+here is original code 
 
 import os
 import re
@@ -28,7 +48,8 @@ OPENSEARCH_URL = os.getenv("OPENSEARCH_URL")
 BATCH_SIZE = int(os.getenv("BATCH_SIZE", "500"))
 
 # S3 ad-hoc config — JSON mapping of tenant → {bucket, prefix}
-# Example: {"imac": {"bucket": "dev-test-archive", "prefix": "logs/"}}
+# Example: {"oams": {"bucket": "oams-logs-bucket", "prefix": "logs/"},
+#            "imac": {"bucket": "imac-logs-bucket", "prefix": ""}}
 S3_TENANTS_RAW = os.getenv("S3_TENANTS", "{}")
 try:
     S3_TENANTS = json.loads(S3_TENANTS_RAW)
@@ -65,17 +86,11 @@ def signed_post(
     session = boto3.Session()
     credentials = session.get_credentials()
 
-    content_type = (
-        "application/x-ndjson"
-        if url.endswith("/_bulk")
-        else "application/json"
-    )
-
     request = botocore.awsrequest.AWSRequest(
         method="POST",
         url=url,
         data=payload.encode("utf-8"),
-        headers={"Content-Type": content_type}
+        headers={"Content-Type": "application/json"}
     )
 
     botocore.auth.SigV4Auth(credentials, svc, REGION).add_auth(request)
@@ -84,8 +99,7 @@ def signed_post(
     return requests.post(
         url,
         headers=dict(prepped.headers),
-        data=payload.encode("utf-8"),
-        timeout=(10, 60)
+        data=payload
     )
 
 
@@ -145,63 +159,16 @@ def parse_lambda_logs(message: str):
 # ---------------------------------------------------------------------------
 def bulk_write(index_name: str, payload: str) -> bool:
     url = f"{OPENSEARCH_URL}/_bulk"
-
-    try:
-        response = signed_post(url, payload)
-    except requests.RequestException as e:
-        logger.error(
-            f"Bulk write request to {index_name} failed: {e}"
-        )
-        return False
-
-    if response.status_code != 200:
+    response = signed_post(url, payload)
+    if response.status_code == 200:
+        logger.info(f"Bulk write to {index_name} succeeded")
+        return True
+    else:
         logger.error(
             f"Bulk write to {index_name} failed: "
             f"{response.status_code} {response.text}"
         )
         return False
-
-    try:
-        response_data = response.json()
-
-        if not isinstance(response_data, dict):
-            logger.error(
-                f"Invalid bulk response received from {index_name}."
-            )
-            return False
-
-        if response_data.get("errors") is not False:
-            failed_items = []
-
-            for item in response_data.get("items", []):
-                for operation, result in item.items():
-                    if result.get("error"):
-                        failed_items.append({
-                            "operation": operation,
-                            "status": result.get("status"),
-                            "error": result.get("error"),
-                        })
-
-            logger.error(
-                f"Bulk write to {index_name} contains failed items. "
-                f"Failed items: {len(failed_items)}"
-            )
-
-            for failed_item in failed_items[:5]:
-                logger.error(
-                    f"Bulk item failure: {json.dumps(failed_item)}"
-                )
-
-            return False
-
-    except ValueError:
-        logger.error(
-            f"Invalid bulk response received from {index_name}."
-        )
-        return False
-
-    logger.info(f"Bulk write to {index_name} succeeded")
-    return True
 
 
 # ---------------------------------------------------------------------------
@@ -296,17 +263,13 @@ def run_s3_ingestion(tenant: str) -> list:
 
 
 # ---------------------------------------------------------------------------
-# Shared log-event processor (CloudWatch + Kinesis + S3 share this path)
+# Shared log-event processor (Kinesis + S3 share this path)
 # ---------------------------------------------------------------------------
 def process_log_events(log_event_list: list) -> tuple[int, int]:
     total_success = 0
     total_chunks = 0
 
     for log_event in log_event_list:
-        if log_event.get("messageType") == "CONTROL_MESSAGE":
-            logger.info("CloudWatch Logs control message received")
-            continue
-
         log_group = log_event.get("logGroup", "").lower()
         log_stream = log_event.get("logStream", "")
         log_events = log_event.get("logEvents", [])
@@ -316,6 +279,7 @@ def process_log_events(log_event_list: list) -> tuple[int, int]:
 
         default_tenant = extract_tenant(log_group)
         logger.info(f"Log group: {log_group} | Events: {len(log_events)}")
+
         bulk_payload = ""
         batch_doc_count = 0
         current_index_name = None
@@ -340,24 +304,20 @@ def process_log_events(log_event_list: list) -> tuple[int, int]:
                 if log.get("id"):
                     index_meta["_id"] = log["id"]
                 action = {"index": index_meta}
-
-                action_line = json.dumps(action) + "\n"
-                document_line = json.dumps(src_json) + "\n"
-
-                bulk_payload += action_line
-                bulk_payload += document_line
+                bulk_payload += json.dumps(action) + "\n"
+                bulk_payload += json.dumps(src_json) + "\n"
                 batch_doc_count += 1
+
+                if batch_doc_count >= BATCH_SIZE:
+                    total_chunks += 1
+                    if bulk_write(index_name, bulk_payload):
+                        total_success += 1
+                    bulk_payload = ""
+                    batch_doc_count = 0
 
             except Exception as e:
                 logger.error(f"Parse entry failed: {e}")
-                raise
-
-            if batch_doc_count >= BATCH_SIZE:
-                total_chunks += 1
-                if bulk_write(index_name, bulk_payload):
-                    total_success += 1
-                bulk_payload = ""
-                batch_doc_count = 0
+                continue
 
         if bulk_payload and current_index_name:
             total_chunks += 1
@@ -374,60 +334,6 @@ def lambda_handler(event, context):
     logger.info(f"OPENSEARCH_URL: {OPENSEARCH_URL}")
     logger.info(f"SERVICE: {SERVICE}")
     logger.info(f"Invoked by: {context.invoked_function_arn}")
-
-    # ── Direct CloudWatch Logs ingestion mode ───────────────────────────────
-    if "awslogs" in event:
-        logger.info("CloudWatch Logs subscription event received")
-
-        try:
-            compressed_data = base64.b64decode(
-                event["awslogs"]["data"]
-            )
-            decompressed = gzip.decompress(compressed_data)
-            log_event = json.loads(decompressed)
-
-            if log_event.get("messageType") == "CONTROL_MESSAGE":
-                logger.info("CloudWatch Logs control message received")
-                return {
-                    "statusCode": 200,
-                    "body": "Control message acknowledged",
-                }
-
-            if log_event.get("messageType") != "DATA_MESSAGE":
-                raise ValueError(
-                    "Unsupported CloudWatch Logs message type."
-                )
-
-            logger.info(
-                f"CloudWatch log group: {log_event.get('logGroup')}"
-            )
-
-            total_success, total_chunks = process_log_events(
-                [log_event]
-            )
-
-            if total_success != total_chunks:
-                raise RuntimeError(
-                    f"CloudWatch ingestion failed: "
-                    f"{total_success}/{total_chunks} chunks succeeded."
-                )
-
-            logger.info(
-                f"CloudWatch ingestion completed: "
-                f"{total_success}/{total_chunks} chunks succeeded."
-            )
-
-            return {
-                "statusCode": 200,
-                "chunks_total": total_chunks,
-                "chunks_success": total_success,
-            }
-
-        except Exception:
-            logger.exception(
-                "Failed to process CloudWatch Logs subscription event."
-            )
-            raise
 
     # ── Connectivity test mode ─────────────────────────────────────────────
     if not event.get("Records") and not event.get("s3_adhoc"):
@@ -461,15 +367,6 @@ def lambda_handler(event, context):
                 "body": "Missing 'tenant' in event payload.",
             }
 
-        if tenant not in S3_TENANTS:
-            logger.error(
-                f"No S3 config found for tenant '{tenant}'."
-            )
-            return {
-                "statusCode": 400,
-                "body": f"No S3 config found for tenant '{tenant}'.",
-            }
-
         logger.info(f"S3 ad-hoc mode | tenant: {tenant}")
         log_event_list = run_s3_ingestion(tenant)
         total_success, total_chunks = process_log_events(log_event_list)
@@ -490,33 +387,18 @@ def lambda_handler(event, context):
         try:
             kinesis_data = base64.b64decode(record["kinesis"]["data"])
             decompressed = gzip.GzipFile(fileobj=BytesIO(kinesis_data)).read()
-            log_event = json.loads(decompressed)
-
-            if log_event.get("messageType") == "CONTROL_MESSAGE":
-                logger.info("CloudWatch Logs control message received")
-                continue
-
-            log_event_list.append(log_event)
-
-        except Exception:
-            logger.exception("Failed to decode Kinesis record.")
-            raise
+            log_event_list.append(json.loads(decompressed))
+        except Exception as e:
+            logger.error(f"Failed to decode record: {e}")
+            continue
 
     total_success, total_chunks = process_log_events(log_event_list)
 
-    if total_success != total_chunks:
-        raise RuntimeError(
-            f"Kinesis ingestion failed: "
-            f"{total_success}/{total_chunks} chunks succeeded."
-        )
-
-    logger.info(
-        f"Kinesis ingestion completed: "
-        f"{total_success}/{total_chunks} chunks succeeded."
-    )
-
+    final_status = 200 if total_success == total_chunks else 500
     return {
-        "statusCode": 200,
+        "statusCode": final_status,
         "chunks_total": total_chunks,
         "chunks_success": total_success,
     }
+
+
