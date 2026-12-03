@@ -1,8 +1,74 @@
-infrastructure/terraform/monitoring.tf
-  alarm_actions      = [aws_sns_topic.jenkins_alerts.arn]
-  ok_actions         = [aws_sns_topic.jenkins_alerts.arn]
-  actions_enabled    = true
-  treat_missing_data = "missing"
-Member
-@Cosmina-Chindris Cosmina-Chindris 11 minutes ago
-it is recommended to treat missing data as ignore (maintains current alarm state) so brief metric delays don't cause false alarms.
+infrastructure/terraform/dev-imac-lza.tfvars
+
+prefix          = "dev"
+project         = "imac"
+base_ami_id     = "ami-0102a36b3e9d5e4df"
+master_user_arn = "arn:aws:iam::055694273479:role/dev-imac-log-router-role"
+
+use_managed  = true
+aoss_enabled = false
+
+# AWS account IDs allowed to put records into the Kinesis stream
+source_account_ids = ["213141505949"]
+
+# Adhoc S3 Ingestion Pattern
+s3_tenants = "{\"imac\": {\"bucket\": \"dev-test-archive\", \"prefix\": \"logs/\"}}"
+
+enable_dashboard_tunnel = false
+
+# Custom endpoint (IMAC-1399) - cert ARN is looked up by domain in data.tf
+custom_endpoint = "opensearch-imac-dev.aws.hhsoig.gov"
+
+# Shared Services VPC CIDR - added by OCIO
+additional_allowed_cidr_blocks = ["10.28.8.0/22"]
+
+# SAML SSO (IMAC-1182) - Entra app configured by OCIO
+saml_enabled          = true
+saml_idp_entity_id    = "https://sts.windows.net/dad5f894-5309-4df6-9e48-232fdf1502ab/"
+saml_idp_metadata_url = "https://login.microsoftonline.com/dad5f894-5309-4df6-9e48-232fdf1502ab/federationmetadata/2007-06/federationmetadata.xml?appid=1f6aba4e-6832-49b8-9c6d-69f779d5686a"
+
+
+
+#######
+data.tf
+###########
+infrastructure/terraform/data.tf
+
+data "aws_caller_identity" "current" {}
+
+data "aws_region" "current" {}
+
+data "aws_vpc" "main" {}
+
+data "aws_subnets" "all_subnets" {
+}
+
+data "aws_default_tags" "provider_tags" {}
+
+# Custom endpoint cert looked up by domain so renewals are picked up automatically
+data "aws_acm_certificate" "custom_endpoint" {
+  count = var.custom_endpoint != "" ? 1 : 0
+
+  domain      = var.custom_endpoint
+  statuses    = ["ISSUED"]
+  key_types   = ["RSA_4096"] # OCIO-issued cert is RSA-4096; provider default only matches RSA_2048
+  most_recent = true
+}
+
+# Entra federation metadata
+data "http" "entra_metadata" {
+  count = var.saml_enabled ? 1 : 0
+  url   = var.saml_idp_metadata_url
+
+  lifecycle {
+    postcondition {
+      condition     = self.status_code == 200
+      error_message = "Could not download Entra SAML metadata (HTTP ${self.status_code})."
+    }
+  }
+}
+
+data "aws_s3_buckets" "artifacts" {
+  prefix        = "${var.project}-${var.prefix}-"
+  bucket_region = var.region
+}
