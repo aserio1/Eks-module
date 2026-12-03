@@ -1,94 +1,760 @@
-sh-5.2$ ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
+I have this Jira ticket 
+Implement OpenSearch Findings
 
-aws cloudwatch describe-alarms \
-  --alarm-names "$ALARM_NAME" \
-  --region us-east-1 \
-  --query 'MetricAlarms[].{
-    AlarmName:AlarmName,
-    State:StateValue,
-    Period:Period,
-    Threshold:Threshold,
-    Statistic:Statistic,
-    EvaluationPeriods:EvaluationPeriods,
-    DatapointsToAlarm:DatapointsToAlarm,
-    TreatMissingData:TreatMissingData,
-    ActionsEnabled:ActionsEnabled
-  }' \
-  --output table
-----------------------------------------------------------------------------
-|                              DescribeAlarms                              |
-+--------------------+-----------------------------------------------------+
-|  ActionsEnabled    |  True                                               |
-|  AlarmName         |  efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily  |
-|  DatapointsToAlarm |  1                                                  |
-|  EvaluationPeriods |  1                                                  |
-|  Period            |  900                                                |
-|  State             |  OK                                                 |
-|  Statistic         |  Maximum                                            |
-|  Threshold         |  16106127360.0                                      |
-|  TreatMissingData  |  missing                                            |
-+--------------------+-----------------------------------------------------+
-sh-5.2$ 
-sh-5.2$ aws cloudwatch get-metric-statistics \
-  --namespace AWS/EFS \
-  --metric-name StorageBytes \
-  --dimensions \
-    Name=FileSystemId,Value=fs-0285aa5a64d6447ac \
-    Name=StorageClass,Value=Total \
-  --start-time "$(date -u -d '2 hours ago' +%Y-%m-%dT%H:%M:%SZ)" \
-  --end-time "$(date -u +%Y-%m-%dT%H:%M:%SZ)" \
-  --period 900 \
-  --statistics Maximum \
-  --region us-east-1 \
-  --output json | jq '
-    .Datapoints |
-    sort_by(.Timestamp) |
-    last |
-    {
-      Timestamp,
-      StorageGiB: (.Maximum / 1073741824),
-      ThresholdGiB: 15,
-      ThresholdExceeded: (.Maximum >= 16106127360)
+Findings
+
+#	Area	Finding
+1	Lambda handler	No `awslogs` branch — CWL subscription payloads fall through to connectivity test mode silently
+2	Tenant routing	`extract_tenant()` derives tenant from first log group segment — log groups must follow `/<tenant>/*` convention
+3	Terraform	Lambda resource-based policy for CWL not defined in IaC — added manually via CLI
+4	Terraform	No subscription filter resources defined — wired manually via CLI
+5	Terraform	Tenant config split across multiple variables (`s3_tenants`, `same_account_tenants`, `source_account_ids`)
+ 
+
+Improvements to Implement
+
+#	Area	Improvement
+1	Lambda	Add `awslogs` branch to `lambda_handler` to handle CWL subscription filter payloads
+2	Terraform / kinesis module	Add `var.tenants` map with `ingestion_type` and `log_groups` to drive subscription filters per tenant
+3	Terraform / kinesis module	Add `aws_cloudwatch_log_subscription_filter` resource iterating over `same_account` and `cross_account` tenants
+4	Terraform / lambda module	Derive `S3_TENANTS` env var and S3 IAM policy from `var.tenants` filtered to `s3_adhoc` — remove raw `s3_tenants` string variable
+5	Terraform / root	Declare `var.tenants` at root and pass down to both kinesis and lambda ingestion modules
+6	Naming convention	Enforce `/<tenant>/<service>/<component>` log group naming (e.g. `/imac/jenkins/builds`) across all tenants
+7	Retention	Add `retention_in_days = 30` to all tenant log groups
+Acceptance:
+
+terraform code update w improvements
+end-to-end testing rerun for the imac cross account ingestion
+
+
+
+########### CODES #####################
+repo name imac-opensearch
+imac-opensearch/src/functions/log_router/log_router.py
+################################
+import os
+import re
+import base64
+import gzip
+import json
+import logging
+from datetime import datetime, timezone
+from io import BytesIO
+
+import boto3
+import botocore.auth
+import botocore.awsrequest
+import requests
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+REGION = os.getenv("REGION", "us-east-1")
+SERVICE = os.getenv("OPENSEARCH_SERVICE", "aoss")
+OPENSEARCH_URL = os.getenv("OPENSEARCH_URL")
+BATCH_SIZE = int(os.getenv("BATCH_SIZE", "500"))
+
+# S3 ad-hoc config — JSON mapping of tenant → {bucket, prefix}
+# Example: {"oams": {"bucket": "oams-logs-bucket", "prefix": "logs/"},
+#            "imac": {"bucket": "imac-logs-bucket", "prefix": ""}}
+S3_TENANTS_RAW = os.getenv("S3_TENANTS", "{}")
+try:
+    S3_TENANTS = json.loads(S3_TENANTS_RAW)
+except json.JSONDecodeError:
+    logger.warning(
+        "S3_TENANTS is not valid JSON — defaulting to empty dict."
+    )
+    S3_TENANTS = {}
+
+START_DATE = os.getenv("START_DATE")
+END_DATE = os.getenv("END_DATE")
+start_dt = (
+    datetime.strptime(START_DATE, "%Y-%m-%d").date() if START_DATE else None
+)
+end_dt = (
+    datetime.strptime(END_DATE, "%Y-%m-%d").date() if END_DATE else None
+)
+
+DATE_REGEX = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+# ---------------------------------------------------------------------------
+# AWS clients
+# ---------------------------------------------------------------------------
+S3_CLIENT = boto3.client("s3", region_name=REGION)
+
+
+# ---------------------------------------------------------------------------
+# Auth — botocore native signing
+# ---------------------------------------------------------------------------
+def signed_post(
+    url: str, payload: str, service: str = None
+) -> requests.Response:
+    svc = service or SERVICE
+    session = boto3.Session()
+    credentials = session.get_credentials()
+
+    request = botocore.awsrequest.AWSRequest(
+        method="POST",
+        url=url,
+        data=payload.encode("utf-8"),
+        headers={"Content-Type": "application/json"}
+    )
+
+    botocore.auth.SigV4Auth(credentials, svc, REGION).add_auth(request)
+    prepped = request.prepare()
+
+    return requests.post(
+        url,
+        headers=dict(prepped.headers),
+        data=payload
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tenant routing
+# ---------------------------------------------------------------------------
+def extract_tenant(log_group: str) -> str:
+    parts = log_group.strip("/").split("/")
+    if parts and parts[0]:
+        return parts[0].lower()
+    logger.warning(f"No tenant in: {log_group}")
+    return "unknown"
+
+
+def build_index_name(tenant: str) -> str:
+    date_str = datetime.now(timezone.utc).strftime("%Y.%m.%d")
+    return f"logs-tenant-{tenant}-{date_str}"
+
+
+# ---------------------------------------------------------------------------
+# Log parsing
+# ---------------------------------------------------------------------------
+def parse_lambda_logs(message: str):
+    """
+    Supports three formats:
+    1. Tab-delimited Lambda log line with a JSON payload
+    2. A JSON object (testing/direct ingestion)
+    3. Plain text (e.g. Jenkins console output), stored as {"message": ...}
+    """
+    stripped = message.strip()
+    parts = stripped.split("\t")
+    now = datetime.now(timezone.utc).isoformat()
+
+    if len(parts) >= 4:
+        try:
+            json_message = json.loads(parts[3])
+            if isinstance(json_message, dict):
+                json_message["action_date"] = parts[1]
+                return json_message, parts[2]
+        except ValueError:
+            pass
+
+    try:
+        json_message = json.loads(stripped)
+        if isinstance(json_message, dict):
+            json_message["action_date"] = now
+            request_id = json_message.get("request_id", "no-request-id")
+            return json_message, request_id
+    except ValueError:
+        pass
+
+    return {"message": stripped, "action_date": now}, "no-request-id"
+
+
+# ---------------------------------------------------------------------------
+# Bulk write
+# ---------------------------------------------------------------------------
+def bulk_write(index_name: str, payload: str) -> bool:
+    url = f"{OPENSEARCH_URL}/_bulk"
+    response = signed_post(url, payload)
+    if response.status_code == 200:
+        logger.info(f"Bulk write to {index_name} succeeded")
+        return True
+    else:
+        logger.error(
+            f"Bulk write to {index_name} failed: "
+            f"{response.status_code} {response.text}"
+        )
+        return False
+
+
+# ---------------------------------------------------------------------------
+# S3 ingestion
+# ---------------------------------------------------------------------------
+def run_s3_ingestion(tenant: str) -> list:
+    """
+    Paginate through the S3 bucket configured for the given tenant.
+    Tenant config comes from S3_TENANTS env var JSON.
+    Optionally filter by START_DATE and END_DATE.
+    """
+    log_event_list = []
+
+    if not S3_TENANTS:
+        logger.error(
+            "S3_TENANTS env var not set or empty — cannot run S3 ingestion."
+        )
+        return log_event_list
+
+    tenant_config = S3_TENANTS.get(tenant)
+    if not tenant_config:
+        logger.error(
+            f"No S3 config found for tenant '{tenant}'. "
+            f"Available tenants: {list(S3_TENANTS.keys())}"
+        )
+        return log_event_list
+
+    bucket = tenant_config.get("bucket", "")
+    prefix = tenant_config.get("prefix", "")
+
+    if not bucket:
+        logger.error(f"No bucket configured for tenant '{tenant}'.")
+        return log_event_list
+
+    logger.info(
+        f"S3 ingestion | tenant: {tenant} | bucket: {bucket} "
+        f"| prefix: {prefix!r} | dates: {START_DATE} → {END_DATE}"
+    )
+
+    paginator = S3_CLIENT.get_paginator("list_objects_v2")
+    page_iterator = paginator.paginate(Bucket=bucket, Prefix=prefix)
+
+    for page in page_iterator:
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            filename = key.split("/")[-1]
+
+            if start_dt or end_dt:
+                date_match = DATE_REGEX.match(filename)
+                if date_match:
+                    file_date = datetime.strptime(
+                        date_match.group(1), "%Y-%m-%d"
+                    ).date()
+                    if start_dt and file_date < start_dt:
+                        continue
+                    if end_dt and file_date > end_dt:
+                        continue
+
+            try:
+                logger.info(f"Processing S3 file: {key}")
+                body = S3_CLIENT.get_object(
+                    Bucket=bucket, Key=key
+                )["Body"].read()
+                data = json.loads(body)
+
+                if isinstance(data, list):
+                    log_event_list.append({
+                        "logGroup": f"/{tenant}/s3-adhoc",
+                        "logStream": key,
+                        "logEvents": [
+                            {"message": json.dumps(e), "timestamp": None}
+                            for e in data
+                        ],
+                    })
+                elif isinstance(data, dict) and "logEvents" in data:
+                    log_event_list.append(data)
+                else:
+                    logger.warning(
+                        f"Skipping {key} — unrecognised format "
+                        f"(expected list or dict with 'logEvents')."
+                    )
+
+                logger.info(f"Finished processing: {key}")
+            except json.JSONDecodeError as e:
+                logger.error(f"JSON decode error for {key}: {e}")
+                continue
+            except Exception as e:
+                logger.error(f"Failed to process {key}: {e}")
+                continue
+
+    return log_event_list
+
+
+# ---------------------------------------------------------------------------
+# Shared log-event processor (Kinesis + S3 share this path)
+# ---------------------------------------------------------------------------
+def process_log_events(log_event_list: list) -> tuple[int, int]:
+    total_success = 0
+    total_chunks = 0
+
+    for log_event in log_event_list:
+        log_group = log_event.get("logGroup", "").lower()
+        log_stream = log_event.get("logStream", "")
+        log_events = log_event.get("logEvents", [])
+
+        if not log_events:
+            continue
+
+        default_tenant = extract_tenant(log_group)
+        logger.info(f"Log group: {log_group} | Events: {len(log_events)}")
+
+        bulk_payload = ""
+        batch_doc_count = 0
+        current_index_name = None
+
+        for log in log_events:
+            try:
+                src_json, req_id = parse_lambda_logs(log.get("message", ""))
+                tenant = src_json.get("tenant", default_tenant).lower()
+                index_name = build_index_name(tenant)
+                current_index_name = index_name
+
+                src_json["timestamp"] = log.get("timestamp")
+                src_json["logGroup"] = log_group
+                src_json["logStream"] = log_stream
+                src_json["tenant"] = tenant
+
+                src_json["request_id"] = req_id
+
+                # One document per log line: use the CloudWatch event id,
+                # or let OpenSearch generate one (e.g. S3 ad-hoc)
+                index_meta = {"_index": index_name}
+                if log.get("id"):
+                    index_meta["_id"] = log["id"]
+                action = {"index": index_meta}
+                bulk_payload += json.dumps(action) + "\n"
+                bulk_payload += json.dumps(src_json) + "\n"
+                batch_doc_count += 1
+
+                if batch_doc_count >= BATCH_SIZE:
+                    total_chunks += 1
+                    if bulk_write(index_name, bulk_payload):
+                        total_success += 1
+                    bulk_payload = ""
+                    batch_doc_count = 0
+
+            except Exception as e:
+                logger.error(f"Parse entry failed: {e}")
+                continue
+
+        if bulk_payload and current_index_name:
+            total_chunks += 1
+            if bulk_write(current_index_name, bulk_payload):
+                total_success += 1
+
+    return total_success, total_chunks
+
+
+# ---------------------------------------------------------------------------
+# Lambda handler
+# ---------------------------------------------------------------------------
+def lambda_handler(event, context):
+    logger.info(f"OPENSEARCH_URL: {OPENSEARCH_URL}")
+    logger.info(f"SERVICE: {SERVICE}")
+    logger.info(f"Invoked by: {context.invoked_function_arn}")
+
+    # ── Connectivity test mode ─────────────────────────────────────────────
+    if not event.get("Records") and not event.get("s3_adhoc"):
+        test_url = f"{OPENSEARCH_URL}/connectivity-test/_doc/1"
+        test_payload = json.dumps({
+            "test": True,
+            "service": SERVICE,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "lambda_function": context.invoked_function_arn,
+            "opensearch_url": OPENSEARCH_URL,
+        })
+
+        resp = signed_post(test_url, test_payload)
+        logger.info(f"Test ({SERVICE}): {resp.status_code} {resp.text}")
+
+        return {
+            "statusCode": resp.status_code,
+            "body": resp.text,
+            "response_headers": dict(resp.headers),
+        }
+
+    # ── S3 ad-hoc ingestion mode ───────────────────────────────────────────
+    if event.get("s3_adhoc"):
+        tenant = event.get("tenant")
+        if not tenant:
+            logger.error(
+                "s3_adhoc mode requires 'tenant' in event payload."
+            )
+            return {
+                "statusCode": 400,
+                "body": "Missing 'tenant' in event payload.",
+            }
+
+        logger.info(f"S3 ad-hoc mode | tenant: {tenant}")
+        log_event_list = run_s3_ingestion(tenant)
+        total_success, total_chunks = process_log_events(log_event_list)
+
+        final_status = 200 if total_success == total_chunks else 500
+        return {
+            "statusCode": final_status,
+            "chunks_total": total_chunks,
+            "chunks_success": total_success,
+        }
+
+    # ── Normal Kinesis processing ──────────────────────────────────────────
+    logger.info(f"Record count: {len(event.get('Records', []))}")
+
+    log_event_list = []
+
+    for record in event.get("Records", []):
+        try:
+            kinesis_data = base64.b64decode(record["kinesis"]["data"])
+            decompressed = gzip.GzipFile(fileobj=BytesIO(kinesis_data)).read()
+            log_event_list.append(json.loads(decompressed))
+        except Exception as e:
+            logger.error(f"Failed to decode record: {e}")
+            continue
+
+    total_success, total_chunks = process_log_events(log_event_list)
+
+    final_status = 200 if total_success == total_chunks else 500
+    return {
+        "statusCode": final_status,
+        "chunks_total": total_chunks,
+        "chunks_success": total_success,
     }
-  '
-{
-  "Timestamp": "2026-12-01T20:55:00+00:00",
-  "StorageGiB": 3.4926815032958984,
-  "ThresholdGiB": 15,
-  "ThresholdExceeded": false
-}
-sh-5.2$ 
-sh-5.2$ 
-sh-5.2$ 
-ALARM_NAME="efs-fs-0285aa5a64d6447ac-storagebytes-15GiB-daily"
 
-aws cloudwatch set-alarm-state \
-  --alarm-name "$ALARM_NAME" \
-  --state-value OK \
-  --state-reason "PR-306 DEV EFS alarm notification test" \
-  --region us-east-1 && \
-aws cloudwatch set-alarm-state \
-  --alarm-name "$ALARM_NAME" \
-  --state-value ALARM \
-  --state-reason "PR-306 testing EFS storage threshold notification" \
-  --region us-east-1
-sh-5.2$ 
-sh-5.2$ aws cloudwatch describe-alarm-history \
-  --alarm-name "$ALARM_NAME" \
-  --history-item-type Action \
-  --region us-east-1 \
-  --max-records 5 \
-  --query 'AlarmHistoryItems[].{
-    Timestamp:Timestamp,
-    Result:HistorySummary
-  }' \
-  --output table
-------------------------------------------------------------------------------------------------------------------------------------
-|                                                       DescribeAlarmHistory                                                       |
-+---------------------------------------------------------------------------------------------+------------------------------------+
-|                                           Result                                            |             Timestamp              |
-+---------------------------------------------------------------------------------------------+------------------------------------+
-|  Successfully executed action arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts |  2026-12-01T21:11:43.194000+00:00  |
-|  Successfully executed action arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts |  2026-12-01T21:11:16.389000+00:00  |
-+---------------------------------------------------------------------------------------------+------------------------------------+
-sh-5.2$ 
+#############
+infrastructure/terraform/variables.tf
+
+variable "prefix" {
+  type        = string
+  description = "The environment name like, dev, qa, test, prod."
+}
+
+variable "project" {
+  type        = string
+  description = "The project name."
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "maps of tags"
+  default     = {}
+}
+
+variable "ingestion_role_arns" {
+  type        = list(string)
+  description = "IAM role ARNs for Lambda ingestion functions needing write access."
+  default     = []
+}
+
+variable "kms_key_id" {
+  type        = string
+  description = "KMS key ARN for encryption at rest. Leave empty to use AWS-owned key."
+  default     = ""
+}
+
+variable "master_user_arn" {
+  type        = string
+  description = "IAM ARN granted admin data access (the role you assumed)."
+}
+
+variable "region" {
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "use_managed" {
+  type        = bool
+  description = "Deploy managed OpenSearch domain instead of AOSS. Set true while AOSS SCP is pending."
+  default     = false
+}
+
+variable "aoss_enabled" {
+  type        = bool
+  description = "Deploy AOSS collection. Set false to keep AOSS infrastructure dormant while using managed domain."
+  default     = true
+}
+
+variable "source_account_ids" {
+  type        = list(string)
+  description = "AWS account IDs allowed to push logs via CloudWatch Destination."
+  default     = []
+}
+
+variable "s3_adhoc_bucket" {
+  type        = string
+  description = "S3 bucket for ad-hoc historical log ingestion."
+  default     = ""
+}
+
+variable "s3_adhoc_prefix" {
+  type        = string
+  description = "S3 key prefix for ad-hoc historical log ingestion."
+  default     = ""
+}
+
+variable "s3_tenants" {
+  type        = string
+  description = "JSON mapping of tenant → {bucket, prefix} for S3 ad-hoc ingestion."
+  default     = "{}"
+}
+
+variable "enable_dashboard_tunnel" {
+  type        = bool
+  description = "Deploy a minimal EC2 instance for SSM-based OpenSearch dashboard access. Dev only."
+  default     = false
+}
+
+variable "base_ami_id" {
+  type        = string
+  description = "OCIO-approved base AMI ID. Defaults to Amazon Linux 2023 until OCIO image is shared."
+  default     = "ami-0102a36b3e9d5e4df"
+}
+
+variable "custom_endpoint" {
+  type        = string
+  description = "Custom hostname for the OpenSearch domain. Leave empty to disable."
+  default     = ""
+}
+
+variable "additional_allowed_cidr_blocks" {
+  type        = list(string)
+  description = "Extra CIDRs allowed to reach OpenSearch on 443 (e.g. Shared Services VPC access)."
+  default     = []
+}
+
+# SAML SSO (IMAC-1182)
+variable "saml_enabled" {
+  type        = bool
+  description = "Enable SAML SSO for OpenSearch Dashboards."
+  default     = false
+}
+
+variable "saml_idp_entity_id" {
+  type        = string
+  description = "IdP entity ID (Entra tenant issuer)."
+  default     = ""
+}
+
+variable "saml_master_backend_role" {
+  type        = string
+  description = "IdP group mapped to the OpenSearch all_access role."
+  default     = ""
+}
+
+variable "saml_roles_key" {
+  type        = string
+  description = "SAML attribute that carries group claims."
+  default     = "http://schemas.microsoft.com/ws/2008/06/identity/claims/groups"
+}
+
+variable "saml_idp_metadata_url" {
+  type        = string
+  description = "Entra federation metadata URL for the OpenSearch SAML app."
+  default     = ""
+}
+
+variable "lambda_version" {
+  description = "Git SHA of the log_router zip in S3 (passed in by the pipeline)"
+  type        = string
+}
+
+
+###########
+infrastructure/terraform/modules/kinesis
+main.tf
+locals {
+  stream_name      = "${var.prefix}-${var.project}-cw-log-ingestion"
+  destination_name = "${var.prefix}-${var.project}-log-destination"
+}
+
+# ---------------------------------------------------------------------------
+# Kinesis Data Stream
+# ---------------------------------------------------------------------------
+resource "aws_kinesis_stream" "this" {
+  name             = local.stream_name
+  shard_count      = var.shard_count
+  retention_period = var.retention_period
+
+  encryption_type = "KMS"
+  kms_key_id      = "alias/aws/kinesis"
+
+  stream_mode_details {
+    stream_mode = "PROVISIONED"
+  }
+
+  tags = var.tags
+}
+
+# ---------------------------------------------------------------------------
+# Lambda permission: allow Kinesis to invoke the log router
+# ---------------------------------------------------------------------------
+resource "aws_lambda_permission" "allow_kinesis" {
+  statement_id  = "AllowExecutionFromKinesis"
+  action        = "lambda:InvokeFunction"
+  function_name = var.lambda_ingestion_name
+  principal     = "kinesis.amazonaws.com"
+  source_arn    = aws_kinesis_stream.this.arn
+}
+
+# ---------------------------------------------------------------------------
+# Lambda event source mapping: Kinesis triggers log router
+# ---------------------------------------------------------------------------
+resource "aws_lambda_event_source_mapping" "kinesis_to_lambda" {
+  event_source_arn  = aws_kinesis_stream.this.arn
+  function_name     = var.lambda_ingestion_arn
+  starting_position = "LATEST"
+  batch_size        = var.batch_size
+  enabled           = true
+}
+
+# ---------------------------------------------------------------------------
+# IAM Role: allows CloudWatch Logs to put records into Kinesis
+# ---------------------------------------------------------------------------
+resource "aws_iam_role" "cloudwatch_destination_role" {
+  name = "${var.prefix}-${var.project}-cw-destination-role"
+
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Effect    = "Allow"
+      Principal = { Service = "logs.${var.region}.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+      Condition = {
+        StringLike = {
+          # Cross-account subscriptions arrive with the sending account's ARN,
+          # so trust this account plus every account allowed to subscribe
+          "aws:SourceArn" = concat(
+            ["arn:aws:logs:${var.region}:${var.account_id}:*"],
+            [for id in var.source_account_ids : "arn:aws:logs:${var.region}:${id}:*"]
+          )
+        }
+      }
+    }]
+  })
+
+  inline_policy {
+    name = "kinesis-put-records"
+    policy = jsonencode({
+      Version = "2012-10-17"
+      Statement = [{
+        Effect   = "Allow"
+        Action   = ["kinesis:PutRecord", "kinesis:PutRecords"]
+        Resource = aws_kinesis_stream.this.arn
+      }]
+    })
+  }
+
+  tags = var.tags
+}
+
+# ---------------------------------------------------------------------------
+# CloudWatch Log Destination: receives logs from source accounts
+# ---------------------------------------------------------------------------
+resource "aws_cloudwatch_log_destination" "this" {
+  name       = local.destination_name
+  role_arn   = aws_iam_role.cloudwatch_destination_role.arn
+  target_arn = aws_kinesis_stream.this.arn
+
+  depends_on = [aws_kinesis_stream.this]
+}
+
+# ---------------------------------------------------------------------------
+# CloudWatch Log Destination Policy: allows source accounts to subscribe
+# ---------------------------------------------------------------------------
+resource "aws_cloudwatch_log_destination_policy" "this" {
+  destination_name = aws_cloudwatch_log_destination.this.name
+
+  access_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [
+      {
+        Effect = "Allow"
+        Principal = {
+          AWS = concat(
+            [var.account_id],      # same-account (IMAC)
+            var.source_account_ids # cross-account product teams
+          )
+        }
+        Action   = "logs:PutSubscriptionFilter"
+        Resource = aws_cloudwatch_log_destination.this.arn
+      }
+    ]
+  })
+}
+
+##########
+outputs.tf
+############
+
+output "stream_arn" {
+  value       = aws_kinesis_stream.this.arn
+  description = "Kinesis stream ARN."
+}
+
+output "stream_name" {
+  value       = aws_kinesis_stream.this.name
+  description = "Kinesis stream name."
+}
+
+output "destination_arn" {
+  value       = aws_cloudwatch_log_destination.this.arn
+  description = "CloudWatch Destination ARN — share with product teams for subscription filters."
+}
+
+########
+variables.tf
+#############
+variable "prefix" {
+  type        = string
+  description = "Environment name (dev, qa, test, prod)."
+}
+
+variable "project" {
+  type        = string
+  description = "Project name."
+}
+
+variable "region" {
+  type        = string
+  description = "AWS region."
+  default     = "us-east-1"
+}
+
+variable "account_id" {
+  type        = string
+  description = "IMAC LZA AWS account ID."
+}
+
+variable "lambda_ingestion_arn" {
+  type        = string
+  description = "ARN of the log router Lambda function."
+}
+
+variable "lambda_ingestion_name" {
+  type        = string
+  description = "Name of the log router Lambda function."
+}
+
+variable "source_account_ids" {
+  type        = list(string)
+  description = "AWS account IDs allowed to push logs via CloudWatch Destination."
+  default     = []
+}
+
+variable "shard_count" {
+  type        = number
+  description = "Number of Kinesis shards."
+  default     = 1
+}
+
+variable "retention_period" {
+  type        = number
+  description = "Kinesis stream retention period in hours."
+  default     = 24
+}
+
+variable "batch_size" {
+  type        = number
+  description = "Max records per Lambda invocation from Kinesis."
+  default     = 100
+}
+
+variable "tags" {
+  type        = map(string)
+  description = "Tags to apply to all resources."
+  default     = {}
+}
