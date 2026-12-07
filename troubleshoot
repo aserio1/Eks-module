@@ -1,172 +1,123 @@
-There are too many summaries, we should have only summary for Jenkins EFS workspace cleanup
-with all the details and showing freed space
-
-Cleanup EFS/PR-37/1'
-13:36:28  ======================================
-13:36:28  JENKINS EFS WORKSPACE CLEANUP
-13:36:28  ======================================
-13:36:28  Root directory    : /home/jenkins/workspace
-13:36:28  Build retention   : 90 days
-13:36:28  Protected paths   : jobs, builds
-13:36:28  Numeric builds    : DRY RUN ONLY
-13:36:28  Main builds       : PROTECTED
-13:36:28  Terraform cleanup : DELETE
-13:36:28  Workspace cleanup : DRY RUN
-13:36:28  Protected workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1
-13:36:28  
-13:36:28  Calculating initial workspace size...
-13:36:28  Initial size: 0.00 GB
-13:36:28  PROTECTED - Main numeric directory: /home/jenkins/workspace/IMAC/IMAC Admin Cleanup Jenkins EFS/main/206
-13:36:28  PROTECTED - /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1
-13:36:28  
-13:36:28  ======================================
-13:36:28  SCAN SUMMARY
-13:36:28  ======================================
-13:36:28  Directories scanned         : 68
-13:36:28  Terraform directories found : 0
-13:36:28  Stale numeric directories   : 0
-13:36:28  
-13:36:28  ======================================
-13:36:28  STALE NUMERIC DIRECTORIES - DRY RUN
-13:36:28  ======================================
-13:36:28  --------------------------------------
-13:36:28  Stale numeric directories : 0
-13:36:28  Numeric directories deleted: 0 (DRY RUN)
-13:36:28  Potential storage saving   : 0.00 GB
-13:36:28  
-13:36:28  ======================================
-13:36:28  TERRAFORM CLEANUP
-13:36:28  ======================================
-13:36:28  Mode: DELETE
-13:36:28  
-13:36:28  Calculating size after Terraform cleanup...
-13:36:28  
-13:36:28  ======================================
-13:36:28  TERRAFORM CLEANUP SUMMARY
-13:36:28  ======================================
-13:36:28  Initial size : 0.00 GB
-13:36:28  Final size   : 0.00 GB
-13:36:28  Freed space  : -0.00 GB
-13:36:28  --------------------------------------
-13:36:28  Terraform directories found : 0
-13:36:28  Directories deleted : 0
-13:36:28  Dry-run candidates  : 0
-13:36:28  Directories skipped : 0
-13:36:28  Data deleted        : 0.00 GB
-13:36:28  Potential saving    : 0.00 GB
-13:36:28  Deletion failures   : 0
-13:36:28  PROTECTED PARENT - /home/jenkins/workspace/IMAC
-13:36:28  PROTECTED PARENT - /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS
-13:36:28  PROTECTED PARENT - /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37
-13:36:28  PROTECTED PARENT - /home/jenkins/workspace/IMAC/IMAC Admin Cleanup Jenkins EFS
-13:36:28  PROTECTED PARENT - /home/jenkins/workspace/IMAC/IMAC Admin Cleanup Jenkins EFS/main
-13:36:28  
-13:36:28  Workspace candidates found: 6
-13:36:28  
-13:36:28  ======================================
-13:36:28  IMAC WORKSPACE CLEANUP
-13:36:28  ======================================
-13:36:28  Mode: DRY RUN
-13:36:28  DRY RUN - Would delete IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1@tmp (0.00 GB)
-13:36:28  DRY RUN - Would delete IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Admin Cleanup Jenkins EFS/main/206@tmp (0.00 GB)
-13:36:28  
-13:36:28  ======================================
-13:36:28  PALACE WORKSPACE CLEANUP
-13:36:28  ======================================
-13:36:28  Mode: DRY RUN
-13:36:28  
-13:36:28  ======================================
-13:36:28  OTHER WORKSPACE CLEANUP
-13:36:28  ======================================
-13:36:28  Mode: DRY RUN
-13:36:28  DRY RUN - Would delete OTHER Workspace: /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-37@tmp (0.00 GB)
-13:36:28  DRY RUN - Would delete OTHER Workspace: /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-37 (0.00 GB)
-13:36:28  DRY RUN - Would delete OTHER Workspace: /home/jenkins/workspace/C_Admin_Cleanup_Jenkins_EFS_main@tmp (0.00 GB)
-13:36:28  DRY RUN - Would delete OTHER Workspace: /home/jenkins/workspace/C_Admin_Cleanup_Jenkins_EFS_main (0.00 GB)
-13:36:28  
-13:36:28  Calculating final workspace size...
-13:36:28  
-13:36:28  ======================================
-13:36:28  WORKSPACE CLEANUP SUMMARY
-13:36:28  ======================================
-13:36:28  
-13:36:28  IMAC
-13:36:28  Directories deleted : 0
-13:36:28  Dry-run candidates  : 2
-13:36:28  Directories skipped : 0
-13:36:28  Data deleted        : 0.00 GB
-13:36:28  Potential saving    : 0.00 GB
-13:36:28  Deletion failures   : 0
-13:36:28  
-13:36:28  PALACE
-13:36:28  Directories deleted : 0
-13:36:28  Dry-run candidates  : 0
-13:36:28  Directories skipped : 0
-13:36:28  Data deleted        : 0.00 GB
-13:36:28  Potential saving    : 0.00 GB
-13:36:28  Deletion failures   : 0
-13:36:28  
-13:36:28  OTHER
-13:36:28  Directories deleted : 0
-13:36:28  Dry-run candidates  : 4
-13:36:28  Directories skipped : 0
-13:36:28  Data deleted        : 0.00 GB
-13:36:28  Potential saving    : 0.00 GB
-13:36:28  Deletion failures   : 0
-13:36:28  
-13:36:28  ======================================
-13:36:28  FINAL EFS CLEANUP SUMMARY
-13:36:28  ======================================
-13:36:28  Initial size              : 0.00 GB
-13:36:28  Final size                : 0.00 GB
-13:36:28  Freed space               : -0.00 GB
-13:36:28  --------------------------------------
-13:36:28  Terraform space freed     : -0.00 GB
-13:36:28  Workspace space freed     : -0.00 GB
-13:36:28  IMAC data deleted         : 0.00 GB
-13:36:28  PALACE data deleted       : 0.00 GB
-13:36:28  Other data deleted        : 0.00 GB
-13:36:28  --------------------------------------
-13:36:28  Terraform directories found   : 0
-13:36:28  Terraform directories deleted : 0
-13:36:28  Terraform directories remaining: 0
-13:36:28  Terraform data deleted        : 0.00 GB
-13:36:28  --------------------------------------
-13:36:28  Terraform dry-run saving  : 0.00 GB
-13:36:28  Workspace dry-run saving  : 0.00 GB
-13:36:28  Total cleanup potential   : 0.00 GB
-13:36:28  Numeric dry-run saving    : 0.00 GB
-13:36:28  --------------------------------------
-13:36:28  Numeric builds deleted    : 0 (DRY RUN)
-13:36:28  Jenkins jobs              : PROTECTED
-13:36:28  Jenkins build history     : PROTECTED BY PATH
-13:36:28  Main numeric builds       : PROTECTED
-13:36:28  Cleanup job workspace     : EXCLUDED WHEN IDENTIFIED
-13:36:28  Deletion failures         : 0
-13:36:28  Execution time            : 0.02 seconds
-13:36:28  ======================================
-13:36:28  [Pipeline] }
-13:36:28  [Pipeline] // withEnv
-13:36:29  [Pipeline] }
-13:36:29  [Pipeline] // dir
-13:36:29  [Pipeline] }
-13:36:29  [Pipeline] // ws
-13:36:30  [Pipeline] }
-13:36:30  [Pipeline] // script
-13:36:30  [Pipeline] }
-13:36:30  [Pipeline] // stage
-13:36:30  [Pipeline] stage
-13:36:30  [Pipeline] { (Declarative: Post Actions)
-13:36:31  [Pipeline] echo
-13:36:31  EFS Cleanup completed successfully!
-13:36:31  [Pipeline] }
-13:36:31  [Pipeline] // stage
-13:36:31  [Pipeline] }
-13:36:31  [Pipeline] // withEnv
-13:36:31  [Pipeline] }
-13:36:32  [Pipeline] // node
-13:36:32  [Pipeline] End of Pipeline
-13:36:34  
-13:36:34  GitHub has been notified of this commit’s build result
-13:36:34  
-13:36:35  Finished: SUCCESS
+:28  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/228/admin/scripts
+20:01:29  [Pipeline] {
+20:01:29  [Pipeline] sh
+20:01:29  + /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
+02:02:00  Scanning: /home/jenkins/workspace
+02:02:00  
+02:02:00  Found 91 .terraform directories
+02:02:00  
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/4/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/feature/pia-3636-unrelated-trivy-warning/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/6/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/7/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/3/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/5/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/making-trigger-work/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/deleting-eventbridge-trigger/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/deleting-eventbridge-trigger/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/deleting-eventbridge-trigger/3/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/26/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/terraform-is-unhappy-and-i-will-attempt-to-fix-it/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/pia-3647-Fix-eventbridge-trigger/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/feature/adjusting-lifecycle-policy/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/17/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/27/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/22/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/19/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/20/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/24/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/18/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/23/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/21/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Infrastructure/main/25/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/31/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/26/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/22/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/27/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/23/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/30/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/29/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/21/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/OAMS/Risk Indicators - LZA/Risk Indicators Data Pipeline/main/25/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/206/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/208/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/211/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/210/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/213/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/209/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/212/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Utility/Seed Job/feature-no-auto-build-on-branch/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Opensearch/add-custom-endpoint/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Utility/Seed Job/PR-158/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Opensearch/PR-8/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/fix-in-user-data2/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/PR-281/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/fix-in-user-data/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/PR-280/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/fix-in-user-data/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/main/257/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/main/256/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/main/258/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Release/main/88/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/Deploy New IAM Roles/PR-439/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/IMAC/Deploy New IAM Roles/main/616/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Access - Scheduled/main/141/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Data/PR-654/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Access - Scheduled/main/140/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Data Acquisition/fix/trivy-hardening-data-acquisition/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/IDR Tasks Execute  Pipeline/main/226/infrastructure/terraform/.terraform
+02:02:00  Failed to delete /home/jenkins/workspace/CGAP/CGAP Infra - Apply - Viz-Tools/main/main/98/infrastructure/terraform/.terraform: [Errno 13] Permission denied: '/home/jenkins/workspace/CGAP/CGAP Infra - Apply - Viz-Tools/main/main/98/infrastructure/terraform/.terraform'
+02:02:00  Failed to delete /home/jenkins/workspace/CGAP/CGAP Infra - Data Acquisition - Apply/main/main/41/infrastructure/terraform/.terraform: [Errno 13] Permission denied: '/home/jenkins/workspace/CGAP/CGAP Infra - Data Acquisition - Apply/main/main/41/infrastructure/terraform/.terraform'
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend/PR-964/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend/main/615/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend/main/614/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/ML DME Anomaly Pipeline/PR-295/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/PR-845/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/22/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Viz-Tools/new/GA-3025-s3-encryption/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Viz-Tools/new/GA-3025-s3-encryption/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Viz-Tools/main/72/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/23/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/main/147/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/20/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/main/145/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Viz-Tools/fix/trivy-hardening-viz-tools/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/main/149/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Viz-Tools/fix/trivy-hardening-viz-tools/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/main/148/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/main/146/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-973/2/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/main/232/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Export Metadata/main/121/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-973/1/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/main/891/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-973/3/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/main/890/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-970/4/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/21/infrastructure/terraform/.terraform
+02:02:00  Deleted: /home/jenkins/workspace/ML Engineering/ML DME Anomaly Pipeline/PR-295/1/infrastructure/terraform/.terraform
+02:02:00  
+02:02:00  Initial size : 547.37 GB
+02:02:00  Final size   : 486.97 GB
+02:02:00  Freed space  : 60.40 GB
+02:02:00  [Pipeline] }
+02:02:00  [Pipeline] // ws
+02:02:00  [Pipeline] }
+02:02:00  [Pipeline] // script
+02:02:00  [Pipeline] }
+02:02:01  [Pipeline] // stage
+02:02:01  [Pipeline] stage
+02:02:01  [Pipeline] { (Declarative: Post Actions)
+02:02:01  [Pipeline] echo
+02:02:01  EFS Cleanup completed successfully!
+02:02:01  [Pipeline] }
+02:02:01  [Pipeline] // stage
+02:02:01  [Pipeline] }
+02:02:01  [Pipeline] // withEnv
+02:02:01  [Pipeline] }
+02:02:01  [Pipeline] // node
+02:02:02  [Pipeline] End of Pipeline
+02:02:03  
+02:02:03  GitHub has been notified of this commit’s build result
+02:02:03  
