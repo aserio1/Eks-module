@@ -1,63 +1,7 @@
-+ echo 'Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...'
-13:36:24  Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...
-13:36:24  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity CRITICAL,HIGH --exit-code 1 ./scan/requirements.txt
-13:36:25  2026-12-07T19:36:25Z	INFO	[vuln] Vulnerability scanning is enabled
-13:36:25  2026-12-07T19:36:25Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
-13:36:25  
-13:36:25  Report Summary
-13:36:25  
-13:36:25  ┌──────────────────┬──────┬─────────────────┐
-13:36:25  │      Target      │ Type │ Vulnerabilities │
-13:36:25  ├──────────────────┼──────┼─────────────────┤
-13:36:25  │ requirements.txt │ pip  │        0        │
-13:36:25  └──────────────────┴──────┴─────────────────┘
-13:36:25  Legend:
-13:36:25  - '-': Not scanned
-13:36:25  - '0': Clean (no security findings detected)
-13:36:25  
-13:36:25  + [[ PR-37 == \m\a\i\n ]]
-13:36:25  + rm -Rf ./scan
-13:36:25  [Pipeline] }
-13:36:25  [Pipeline] // withEnv
-13:36:25  [Pipeline] }
-13:36:25  [Pipeline] // stage
-13:36:25  [Pipeline] }
-13:36:25  [Pipeline] // ws
-13:36:26  [Pipeline] }
-13:36:26  [Pipeline] // node
-13:36:27  [Pipeline] echo
-13:36:27  ======================================
-13:36:27  [Pipeline] echo
-13:36:27  EFS CLEANUP CONFIGURATION
-13:36:27  [Pipeline] echo
-13:36:27  ======================================
-13:36:27  [Pipeline] echo
-13:36:27  Dry Run           : false
-13:36:27  [Pipeline] echo
-13:36:27  Delete Workspaces : false
-13:36:27  [Pipeline] echo
-13:36:27  Terraform Cleanup : DELETE
-13:36:27  [Pipeline] echo
-13:36:27  Workspace Cleanup : DRY RUN
-13:36:27  [Pipeline] echo
-13:36:27  Numeric Builds    : DRY RUN ONLY
-13:36:27  [Pipeline] echo
-13:36:27  Build History     : PROTECTED
-13:36:27  [Pipeline] echo
-13:36:27  ======================================
-13:36:27  [Pipeline] ws
-13:36:27  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1
-13:36:27  [Pipeline] {
-13:36:27  [Pipeline] pwd
-13:36:27  [Pipeline] echo
-13:36:27  Protected cleanup workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1
-13:36:27  [Pipeline] dir
-13:36:27  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1/admin/scripts
-13:36:27  [Pipeline] {
-13:36:27  [Pipeline] withEnv
-13:36:27  [Pipeline] {
-13:36:28  [Pipeline] sh
-13:36:28  + /home/jenkins/anaconda3/envs/python312/bin/python3 -u cleanup_jenkins_efs.py --exclude-workspace '/home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/1'
+There are too many summaries, we should have only summary for Jenkins EFS workspace cleanup
+with all the details and showing freed space
+
+Cleanup EFS/PR-37/1'
 13:36:28  ======================================
 13:36:28  JENKINS EFS WORKSPACE CLEANUP
 13:36:28  ======================================
