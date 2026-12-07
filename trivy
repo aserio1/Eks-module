@@ -1,25 +1,21 @@
-Summary
+hostname
 
-Updated the Jenkins EFS cleanup script and pipeline to reduce storage utilization by removing Terraform caches and eligible workspaces while preserving Jenkins build history.
+df -hT
 
-Changes
+findmnt -t nfs,nfs4
 
-Recursively delete .terraform directories and their entire contents, including providers, modules, cached binaries and hidden files, regardless of age.
+ls -lah /jenkins_jobs
 
-Add cleanup support for IMAC, PALACE and remaining eligible workspaces.
+ls -lah /home/jenkins/workspace
 
-Protect /jobs/ and /builds/ directories to prevent loss of Jenkins build history.
 
-Retain existing dry-run reporting for stale numeric directories older than 90 days.
+find /home/jenkins/workspace -type d -name ".terraform" -print
 
-Retain parallel processing with MAX_WORKERS = 8.
 
-Protect the cleanup job's current workspace from deletion.
+find /jenkins_jobs -type d -name ".terraform" -print
 
-Add configurable pipeline parameters for dry-run execution, workspace deletion and maintenance confirmation.
-
-Report initial storage size, final storage size and total space reclaimed, including a separate breakdown for Terraform cleanup.
-
-Verify directory removal and report deletion failures.
-
-Preserve the existing Jenkins schedule and JTE security scanning steps.
+find /jenkins_jobs \
+  -type d \
+  -name ".terraform" \
+  -prune \
+  -exec du -sh {} \;
