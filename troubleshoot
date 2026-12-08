@@ -1,35 +1,119 @@
-Name
-	
-State
-	
-Actions
-	
-Actions muted
-	
-Last state update (Local)
-	
-Conditions
+13:41:08  + set -eu
+13:41:08  + echo 'Jenkins agent:'
+13:41:08  Jenkins agent:
+13:41:08  + hostname
+13:41:08  /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/5/admin/scripts@tmp/durable-f0ff69c2/script.sh.copy: line 5: hostname: command not found
+script returned exit code 127
 
-Name
-	
-State
-	
-Actions
-	
-Actions muted
-	
-Last state update (Local)
-	
-Conditions
 
-dev-jenkins-cloudwatch-logs-missing
-In alarm
-Actions enabled
--
-2026-12-01 08:24:30
-JenkinsHeartbeat < 1 for 5 datapoints within 5 minutes
-efs-fs-02f59d5ae317cf9fe-storagebytes-150GiB-daily
-In alarm
-Actions enabled
--
-2026-01-05 16:29:42
+getting this error 
+
+
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+
+pipeline {
+
+    agent {
+        label jte.keywords.project
+    }
+
+    triggers {
+        cron('0 2 * * 1-5')
+    }
+
+    stages {
+
+        stage('Disable Concurrent Builds') {
+
+            steps {
+
+                echo 'Disabling Concurrent Builds'
+
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
+
+        stage('Checkout') {
+
+            steps {
+
+                script {
+                    git_checkout()
+                }
+            }
+        }
+
+        stage('Run EFS Cleanup') {
+
+            steps {
+
+                echo "Starting EFS Cleanup..."
+
+                script {
+
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
+
+                    def checkoutWorkspace = pwd()
+
+                    ws("${customPath}") {
+
+                        def cleanupWorkspace = pwd()
+
+                        dir('admin/scripts') {
+
+                            withEnv([
+                                "CLEANUP_WORKSPACE=${cleanupWorkspace}",
+                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}"
+                            ]) {
+
+                                sh '''
+                                    set -eu
+
+                                    echo "Jenkins agent:"
+                                    hostname
+
+                                    echo "Execution user:"
+                                    id
+
+                                    echo "EFS filesystem:"
+                                    df -hT /home/jenkins/workspace
+
+                                    echo "EFS mount information:"
+                                    findmnt -T /home/jenkins/workspace
+
+                                    /home/jenkins/anaconda3/envs/python312/bin/python3 \
+                                        -u cleanup_jenkins_efs.py \
+                                        --root /home/jenkins/workspace \
+                                        --execute \
+                                        --maintenance-confirmed \
+                                        --delete-imac-workspaces \
+                                        --approved-csv approved_imac_workspaces.csv \
+                                        --exclude-workspace "$CLEANUP_WORKSPACE" \
+                                        --exclude-workspace "$CHECKOUT_WORKSPACE" \
+                                        --report jenkins_efs_cleanup.csv
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+
+        success {
+            echo 'EFS Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'EFS Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
