@@ -20,10 +20,32 @@ ROOT_DIR = "/home/jenkins/workspace"
 MAX_WORKERS = 8
 STALE_DAYS = 90
 
-PROTECTED = {
+MAX_SCAN_SECONDS = 300
+MAX_SIZE_SECONDS = 120
+PROGRESS_INTERVAL = 5000
+
+PROTECTED_DIRS = {
     "jobs",
     "builds",
     ".jenkins-cwagent",
+}
+
+SKIP_DIRS = {
+    ".git",
+    ".svn",
+    ".hg",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".cache",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".tox",
+    ".gradle",
+    ".m2",
+    ".idea",
+    ".vscode",
 }
 
 print_lock = Lock()
@@ -38,22 +60,12 @@ def gb(size):
     return f"{size / (1024 ** 3):.2f} GiB"
 
 
-def raise_error(error):
-    raise error
-
-
-# ======================================================
-# Filesystem validation
-# ======================================================
-
 def get_mount_type(path):
+    """Identify filesystem without hostname or findmnt."""
 
     matches = []
 
-    with open(
-        "/proc/self/mountinfo",
-        encoding="utf-8",
-    ) as source:
+    with open("/proc/self/mountinfo", encoding="utf-8") as source:
 
         for line in source:
 
@@ -68,7 +80,6 @@ def get_mount_type(path):
             )
 
             mount_path = Path(mount_path)
-
             filesystem = after.split()[0]
 
             if path == mount_path or mount_path in path.parents:
@@ -77,28 +88,18 @@ def get_mount_type(path):
                     (len(mount_path.parts), filesystem)
                 )
 
-    if not matches:
-        raise RuntimeError("Unable to identify filesystem")
+    return max(matches)[1] if matches else "unknown"
 
-    return max(matches)[1]
-
-
-# ======================================================
-# Original CSV approval functionality
-# ======================================================
 
 def load_approved_paths(filename):
+    """Optional CSV approval for backward compatibility."""
+
+    if not filename:
+        return None
 
     approved = set()
 
-    if not filename:
-        return approved
-
-    with open(
-        filename,
-        newline="",
-        encoding="utf-8",
-    ) as source:
+    with open(filename, newline="", encoding="utf-8") as source:
 
         reader = csv.DictReader(source)
 
@@ -113,20 +114,15 @@ def load_approved_paths(filename):
 
             if row["approved"].strip().lower() == "yes":
 
-                path = Path(
-                    os.path.abspath(row["path"].strip())
+                approved.add(
+                    Path(os.path.abspath(row["path"].strip()))
                 )
-
-                approved.add(path)
 
     return approved
 
 
-# ======================================================
-# Jenkins API validation
-# ======================================================
-
 def get_jenkins_jobs():
+    """Retrieve Jenkins jobs and multibranch projects."""
 
     jenkins_url = os.environ.get(
         "JENKINS_URL", ""
@@ -162,7 +158,8 @@ def get_jenkins_jobs():
         parsed = urlparse(url)
 
         if (parsed.scheme, parsed.netloc) != (
-            origin.scheme, origin.netloc
+            origin.scheme,
+            origin.netloc,
         ):
             raise RuntimeError("Unexpected Jenkins API origin")
 
@@ -177,8 +174,7 @@ def get_jenkins_jobs():
 
         if response.status_code != 200:
             raise RuntimeError(
-                f"Jenkins API returned HTTP "
-                f"{response.status_code}"
+                f"Jenkins API returned HTTP {response.status_code}"
             )
 
         data = response.json()
@@ -195,8 +191,6 @@ def get_jenkins_jobs():
                 if parent else name
             )
 
-            jobs.add(full_name)
-
             job_class = job.get("_class", "").lower()
 
             if any(
@@ -211,10 +205,11 @@ def get_jenkins_jobs():
 
                 folders.add(full_name)
 
-                read_jobs(
-                    job["url"],
-                    full_name,
-                )
+                read_jobs(job["url"], full_name)
+
+            else:
+
+                jobs.add(full_name)
 
     try:
         read_jobs(jenkins_url)
@@ -228,9 +223,62 @@ def get_jenkins_jobs():
     return jobs, folders
 
 
-# ======================================================
-# Main cleanup
-# ======================================================
+def get_dir_size_fast(path, deadline):
+    """Calculate directory size without following symlinks."""
+
+    total = 0
+    stack = [path]
+    complete = True
+
+    device = path.stat().st_dev
+
+    while stack:
+
+        if time.monotonic() >= deadline:
+            complete = False
+            break
+
+        current = stack.pop()
+
+        try:
+
+            with os.scandir(current) as entries:
+
+                for entry in entries:
+
+                    if time.monotonic() >= deadline:
+                        complete = False
+                        break
+
+                    try:
+
+                        metadata = entry.stat(
+                            follow_symlinks=False
+                        )
+
+                        if metadata.st_dev != device:
+                            continue
+
+                        if stat.S_ISREG(metadata.st_mode):
+
+                            total += metadata.st_size
+
+                        elif stat.S_ISDIR(metadata.st_mode):
+
+                            if not os.path.ismount(entry.path):
+
+                                stack.append(Path(entry.path))
+
+                    except OSError:
+
+                        complete = False
+
+        except OSError:
+
+            complete = False
+
+    return total, complete
+
 
 def main():
 
@@ -263,7 +311,8 @@ def main():
 
     parser.add_argument(
         "--approved-csv",
-        help="CSV containing approved workspace paths",
+        default=None,
+        help="Optional CSV containing approved workspace paths",
     )
 
     parser.add_argument(
@@ -289,31 +338,29 @@ def main():
     if (
         root == Path("/")
         or not root.is_dir()
+        or root.is_symlink()
         or root.resolve() != root
     ):
-        parser.error("Invalid cleanup root")
+
+        parser.error(f"Invalid cleanup root: {root}")
 
     if not dry_run and not args.maintenance_confirmed:
+
         parser.error(
             "Execution requires confirmed maintenance"
         )
 
-    if not dry_run and not args.approved_csv:
-        parser.error(
-            "Workspace deletion requires --approved-csv"
-        )
-
-    # ==================================================
-    # FIX: Allow XFS during dry-run
-    # ==================================================
+    # --------------------------------------------------
+    # Filesystem validation
+    # --------------------------------------------------
 
     try:
 
         mount_type = get_mount_type(root)
 
-    except (OSError, RuntimeError, ValueError) as error:
+    except (OSError, ValueError):
 
-        parser.error(str(error))
+        mount_type = "unknown"
 
     log(f"Cleanup root: {root}")
     log(f"Workspace filesystem: {mount_type}")
@@ -323,20 +370,20 @@ def main():
         if dry_run:
 
             log(
-                f"WARNING: Workspace filesystem is "
-                f"{mount_type}. Continuing in dry-run mode."
+                f"WARNING: Filesystem is {mount_type}. "
+                "Continuing in dry-run mode."
             )
 
         else:
 
             parser.error(
-                "Cannot execute EFS cleanup until the "
-                "target filesystem is verified."
+                "Actual deletion requires a verified "
+                "NFS/EFS filesystem"
             )
 
-    # ==================================================
-    # Load approved workspace paths
-    # ==================================================
+    # --------------------------------------------------
+    # Optional CSV approval
+    # --------------------------------------------------
 
     try:
 
@@ -348,9 +395,17 @@ def main():
 
         parser.error(str(error))
 
-    log(f"Approved workspace paths: {len(approved)}")
+    if approved is None:
 
-    device = root.stat().st_dev
+        log("CSV approval: Not configured")
+
+    else:
+
+        log(f"Approved workspace paths: {len(approved)}")
+
+    # --------------------------------------------------
+    # Protect active cleanup workspaces
+    # --------------------------------------------------
 
     excluded = {
         Path(path).resolve()
@@ -389,20 +444,25 @@ def main():
 
             excluded.add(approval_file)
 
+    device = root.stat().st_dev
+
     cutoff = time.time() - (args.days * 86400)
 
     records = []
+    scan_errors = []
+    scan_timed_out = False
 
-    # ==================================================
-    # Protect Jenkins jobs and active workspaces
-    # ==================================================
+    # --------------------------------------------------
+    # Protected paths
+    # --------------------------------------------------
 
     def protected(path):
 
         if any(
-            part.lower() in PROTECTED
+            part.lower() in PROTECTED_DIRS
             for part in path.relative_to(root).parts
         ):
+
             return True
 
         return any(
@@ -417,64 +477,9 @@ def main():
             for item in excluded
         )
 
-    # ==================================================
-    # Recursive filesystem discovery
-    # ==================================================
-
-    def walk(path):
-
-        for current, dirs, files in os.walk(
-            path,
-            followlinks=False,
-            onerror=raise_error,
-        ):
-
-            current = Path(current)
-
-            dirs[:] = [
-                name for name in dirs
-                if not (current / name).is_symlink()
-                and (current / name).stat().st_dev == device
-                and not os.path.ismount(current / name)
-            ]
-
-            yield current, dirs, files
-
-    # ==================================================
-    # Calculate directory size
-    # ==================================================
-
-    def get_size(path, omit=None):
-
-        total = 0
-
-        omit = omit or set()
-
-        for current, dirs, files in walk(path):
-
-            dirs[:] = [
-                name for name in dirs
-                if current / name not in omit
-            ]
-
-            for name in files:
-
-                file_path = current / name
-
-                metadata = file_path.lstat()
-
-                if (
-                    stat.S_ISREG(metadata.st_mode)
-                    and metadata.st_dev == device
-                ):
-
-                    total += metadata.st_size
-
-        return total
-
-    # ==================================================
+    # --------------------------------------------------
     # Validate deletion targets
-    # ==================================================
+    # --------------------------------------------------
 
     def safe_target(path, workspace=False):
 
@@ -492,17 +497,22 @@ def main():
 
             return False
 
-        if workspace and (
-            path.name.isdigit()
-            or path.name.lower() == "main"
-        ):
+        if workspace:
 
-            return False
+            if any(
+                part.isdigit() or part.lower() == "main"
+                for part in path.relative_to(root).parts
+            ):
+
+                return False
+
+        def walk_error(error):
+            raise error
 
         for current, dirs, files in os.walk(
             path,
             followlinks=False,
-            onerror=raise_error,
+            onerror=walk_error,
         ):
 
             current = Path(current)
@@ -525,7 +535,11 @@ def main():
                 if protected(child):
                     return False
 
-                if workspace and name.lower() == "main":
+                if workspace and (
+                    name.isdigit()
+                    or name.lower() == "main"
+                ):
+
                     return False
 
                 if not child.is_symlink():
@@ -539,29 +553,47 @@ def main():
 
         return True
 
-    # ==================================================
-    # Jenkins workspace name validation
-    # ==================================================
+    # --------------------------------------------------
+    # Normalize Jenkins workspace names
+    # --------------------------------------------------
+
+    def normalize_name(name):
+
+        name = unquote(name)
+
+        name = re.sub(
+            r"@(?:tmp|script|libs|\d+)$",
+            "",
+            name,
+        )
+
+        return name
 
     def normalize_workspace(path):
 
-        parts = []
+        return "/".join(
+            normalize_name(part)
+            for part in path.relative_to(root).parts
+        )
 
-        for part in path.relative_to(root).parts:
+    def flatten_name(name):
 
-            part = re.sub(
-                r"@(?:tmp|script|libs|\d+)$",
-                "",
-                part,
-            )
-
-            parts.append(unquote(part))
-
-        return "/".join(parts)
+        return re.sub(
+            r"[^a-zA-Z0-9]+",
+            "_",
+            name,
+        ).strip("_").lower()
 
     def job_exists(path, jobs, folders):
 
         workspace_name = normalize_workspace(path)
+
+        # Existing Jenkins folders are protected.
+        for folder in folders:
+
+            if workspace_name == unquote(folder):
+
+                return True
 
         for job in jobs:
 
@@ -569,46 +601,37 @@ def main():
 
             if (
                 workspace_name == job_name
-                or job_name.startswith(
-                    workspace_name + "/"
-                )
+                or workspace_name.startswith(job_name + "/")
+                or job_name.startswith(workspace_name + "/")
             ):
 
                 return True
 
-            if job not in folders:
+            # Protect flattened Jenkins workspace names.
+            workspace_flat = flatten_name(workspace_name)
+            job_flat = flatten_name(job_name)
 
-                if workspace_name.startswith(
-                    job_name + "/"
-                ):
+            if workspace_flat == job_flat:
 
-                    return True
+                return True
 
-                # Conservatively protect equivalent job names
-                # in restructured Jenkins folders.
-                if (
-                    workspace_name.split("/")[-1]
-                    == job_name.split("/")[-1]
-                ):
+            if workspace_flat == f"c_{job_flat}":
 
-                    return True
+                return True
 
-            flattened = job_name.replace("/", "_")
-
+            # Protect equivalent job names in moved folders.
             if (
-                workspace_name == flattened
-                or workspace_name.startswith(
-                    flattened + "/"
-                )
+                workspace_name.split("/")[-1]
+                == job_name.split("/")[-1]
             ):
 
                 return True
 
         return False
 
-    # ==================================================
-    # 90-day workspace retention
-    # ==================================================
+    # --------------------------------------------------
+    # Verify 90-day retention
+    # --------------------------------------------------
 
     def stale_workspace(path):
 
@@ -616,7 +639,24 @@ def main():
 
             return False
 
-        for current, dirs, files in walk(path):
+        deadline = time.monotonic() + MAX_SIZE_SECONDS
+
+        def walk_error(error):
+            raise error
+
+        for current, dirs, files in os.walk(
+            path,
+            followlinks=False,
+            onerror=walk_error,
+        ):
+
+            if time.monotonic() >= deadline:
+
+                raise RuntimeError(
+                    f"Retention validation timed out: {path}"
+                )
+
+            current = Path(current)
 
             if current.stat().st_mtime >= cutoff:
 
@@ -624,18 +664,21 @@ def main():
 
             for name in files:
 
-                if (
-                    (current / name).lstat().st_mtime
-                    >= cutoff
-                ):
+                if time.monotonic() >= deadline:
+
+                    raise RuntimeError(
+                        f"Retention validation timed out: {path}"
+                    )
+
+                if (current / name).lstat().st_mtime >= cutoff:
 
                     return False
 
         return True
 
-    # ==================================================
-    # Classify workspaces
-    # ==================================================
+    # --------------------------------------------------
+    # Workspace classification
+    # --------------------------------------------------
 
     def category(path):
 
@@ -656,227 +699,328 @@ def main():
 
         return "Other"
 
-    # ==================================================
-    # Recursively discover .terraform directories
-    # ==================================================
+    # --------------------------------------------------
+    # Original recursive Terraform discovery
+    # --------------------------------------------------
 
     def find_terraform_dirs():
 
+        nonlocal scan_timed_out
+
         found = []
+        stack = [root]
+        scanned = 0
 
-        for current, dirs, _ in walk(root):
+        deadline = time.monotonic() + MAX_SCAN_SECONDS
 
-            for name in dirs[:]:
+        while stack:
 
-                path = current / name
+            if time.monotonic() >= deadline:
 
-                if protected(path):
+                scan_timed_out = True
+                break
 
-                    dirs.remove(name)
+            current = stack.pop()
+            scanned += 1
 
-                elif name == ".terraform":
+            if scanned % PROGRESS_INTERVAL == 0:
 
-                    found.append(path)
-
-                    dirs.remove(name)
-
-        return found
-
-    # ==================================================
-    # Discover stale workspaces
-    # ==================================================
-
-    def find_stale_workspaces(jobs, folders):
-
-        candidates = []
-
-        def inspect(path):
-
-            if (
-                path.is_symlink()
-                or protected(path)
-                or path.name == ".terraform"
-                or path.stat().st_dev != device
-                or os.path.ismount(path)
-            ):
-
-                return
-
-            if (
-                path.name.isdigit()
-                or path.name.lower() == "main"
-            ):
-
-                return
-
-            relative = path.relative_to(root)
-
-            known_workspace = (
-                path in approved
-                or len(relative.parts) == 1
-                or path.name.upper().startswith("PR-")
-                or path.name.endswith("@tmp")
-            )
-
-            has_approved_child = any(
-                path in item.parents
-                for item in approved
-            )
-
-            if (
-                known_workspace
-                and not has_approved_child
-                and not contains_excluded(path)
-                and not job_exists(path, jobs, folders)
-                and safe_target(path, workspace=True)
-                and stale_workspace(path)
-            ):
-
-                candidates.append(path)
-
-                return
-
-            for child in path.iterdir():
-
-                if (
-                    child.is_dir()
-                    and not child.is_symlink()
-                ):
-
-                    inspect(child)
-
-        for path in root.iterdir():
-
-            if path.is_dir() and not path.is_symlink():
-
-                inspect(path)
-
-        return candidates
-
-    # ==================================================
-    # Process deletion targets using 8 workers
-    # ==================================================
-
-    def process(targets, omit=None):
-
-        def worker(target):
-
-            path, label = target
-
-            result = {
-                "path": path,
-                "category": label,
-                "status": "SKIPPED",
-                "freed": 0,
-                "potential": 0,
-            }
+                log(
+                    f"Scanned: {scanned} | "
+                    f"Terraform directories: {len(found)}"
+                )
 
             try:
 
-                if not safe_target(
-                    path,
-                    workspace=(label != "Terraform"),
-                ):
+                with os.scandir(current) as entries:
 
-                    return result
+                    for entry in entries:
 
-                size = get_size(path, omit)
+                        if time.monotonic() >= deadline:
 
-                if dry_run:
+                            scan_timed_out = True
+                            break
 
-                    result["status"] = "DRY-RUN"
+                        if not entry.is_dir(
+                            follow_symlinks=False
+                        ):
 
-                    result["potential"] = size
+                            continue
 
-                    approval_status = ""
+                        path = Path(entry.path)
 
-                    if label != "Terraform":
+                        if protected(path):
 
-                        approval_status = (
-                            " [APPROVED]"
-                            if path in approved
-                            else " [APPROVAL REQUIRED]"
+                            continue
+
+                        if (
+                            path.stat().st_dev != device
+                            or os.path.ismount(path)
+                        ):
+
+                            continue
+
+                        if entry.name == ".terraform":
+
+                            found.append(path)
+                            continue
+
+                        if entry.name in SKIP_DIRS:
+
+                            continue
+
+                        stack.append(path)
+
+            except OSError as error:
+
+                scan_errors.append(str(error))
+
+                log(f"Cannot scan {current}: {error}")
+
+        return found
+
+    # --------------------------------------------------
+    # Discover stale workspace candidates
+    # --------------------------------------------------
+
+    def find_stale_workspaces(jobs, folders):
+
+        nonlocal scan_timed_out
+
+        candidates = []
+
+        deadline = time.monotonic() + MAX_SCAN_SECONDS
+
+        stack = [root]
+
+        while stack:
+
+            if time.monotonic() >= deadline:
+
+                scan_timed_out = True
+                break
+
+            current = stack.pop()
+
+            try:
+
+                with os.scandir(current) as entries:
+
+                    for entry in entries:
+
+                        if time.monotonic() >= deadline:
+
+                            scan_timed_out = True
+                            break
+
+                        if not entry.is_dir(
+                            follow_symlinks=False
+                        ):
+
+                            continue
+
+                        path = Path(entry.path)
+
+                        if (
+                            protected(path)
+                            or entry.name in SKIP_DIRS
+                            or entry.name == ".terraform"
+                            or entry.name.isdigit()
+                            or entry.name.lower() == "main"
+                            or path.stat().st_dev != device
+                            or os.path.ismount(path)
+                        ):
+
+                            continue
+
+                        relative = path.relative_to(root)
+
+                        # Do not treat arbitrary repository
+                        # subdirectories as Jenkins workspaces.
+                        top_level = len(relative.parts) == 1
+
+                        parent_name = normalize_workspace(
+                            path.parent
+                        ) if path.parent != root else ""
+
+                        branch_workspace = (
+                            entry.name.upper().startswith("PR-")
+                            and parent_name in folders
                         )
 
-                    log(
-                        f"DRY-RUN: {path} "
-                        f"({gb(size)})"
-                        f"{approval_status}"
-                    )
-
-                    return result
-
-                if label != "Terraform":
-
-                    if path not in approved:
-
-                        log(
-                            f"SKIPPED: {path} "
-                            "(not approved)"
+                        explicitly_approved = (
+                            approved is not None
+                            and path in approved
                         )
 
-                        return result
+                        known_workspace = (
+                            top_level
+                            or branch_workspace
+                            or explicitly_approved
+                        )
 
-                    if not stale_workspace(path):
+                        approval_valid = (
+                            approved is None
+                            or path in approved
+                        )
 
-                        return result
+                        has_approved_child = (
+                            approved is not None
+                            and any(
+                                path in item.parents
+                                for item in approved
+                            )
+                        )
 
-                    if job_exists(path, jobs, folders):
+                        if (
+                            known_workspace
+                            and approval_valid
+                            and not has_approved_child
+                            and not contains_excluded(path)
+                            and not job_exists(path, jobs, folders)
+                            and safe_target(path, workspace=True)
+                            and stale_workspace(path)
+                        ):
 
-                        return result
+                            candidates.append(path)
+                            continue
 
-                if not safe_target(
-                    path,
-                    workspace=(label != "Terraform"),
-                ):
+                        # Descend only into recognized Jenkins
+                        # folders or parents of approved paths.
+                        if (
+                            normalize_workspace(path) in folders
+                            or has_approved_child
+                            or contains_excluded(path)
+                        ):
 
-                    raise RuntimeError(
-                        "Target changed during validation"
-                    )
-
-                shutil.rmtree(path)
-
-                if os.path.lexists(path):
-
-                    raise RuntimeError(
-                        "Directory remains after deletion"
-                    )
-
-                result["status"] = "DELETED"
-
-                result["freed"] = size
-
-                log(
-                    f"DELETED: {path} ({gb(size)})"
-                )
+                            stack.append(path)
 
             except (OSError, RuntimeError) as error:
 
-                result["status"] = "FAILED"
+                scan_errors.append(str(error))
 
-                log(
-                    f"FAILED: {path}: {error}"
+                log(f"Cannot inspect {current}: {error}")
+
+        return candidates
+
+    # --------------------------------------------------
+    # Process cleanup candidates
+    # --------------------------------------------------
+
+    def process_candidate(target):
+
+        path, label = target
+
+        result = {
+            "path": path,
+            "category": label,
+            "status": "SKIPPED",
+            "freed": 0,
+            "potential": 0,
+        }
+
+        try:
+
+            workspace = label != "Terraform"
+
+            if not safe_target(path, workspace=workspace):
+
+                log(f"SKIPPED - Protected: {path}")
+
+                return result
+
+            if workspace:
+
+                if approved is not None and path not in approved:
+
+                    return result
+
+                if job_exists(path, jobs, folders):
+
+                    return result
+
+                if not stale_workspace(path):
+
+                    return result
+
+            size, complete = get_dir_size_fast(
+                path,
+                time.monotonic() + MAX_SIZE_SECONDS,
+            )
+
+            if not complete:
+
+                raise RuntimeError(
+                    "Directory size calculation incomplete"
                 )
 
-            return result
+            if dry_run:
+
+                result["status"] = "DRY-RUN"
+                result["potential"] = size
+
+                log(
+                    f"DRY-RUN - {label}: "
+                    f"{path} ({gb(size)})"
+                )
+
+                return result
+
+            if not safe_target(path, workspace=workspace):
+
+                raise RuntimeError(
+                    "Target changed during validation"
+                )
+
+            shutil.rmtree(path)
+
+            if os.path.lexists(path):
+
+                raise RuntimeError(
+                    "Directory remains after deletion"
+                )
+
+            result["status"] = "DELETED"
+            result["freed"] = size
+
+            log(
+                f"DELETED - {label}: "
+                f"{path} ({gb(size)})"
+            )
+
+        except (OSError, RuntimeError) as error:
+
+            result["status"] = "FAILED"
+
+            log(f"FAILED - {path}: {error}")
+
+        return result
+
+    def process(targets):
 
         with ThreadPoolExecutor(
             max_workers=MAX_WORKERS
         ) as executor:
 
             return list(
-                executor.map(worker, targets)
+                executor.map(
+                    process_candidate,
+                    targets,
+                )
             )
 
-    # ==================================================
-    # Initial workspace size
-    # ==================================================
+    # --------------------------------------------------
+    # Calculate initial size
+    # --------------------------------------------------
 
-    initial_size = get_size(root)
+    initial_size, initial_complete = get_dir_size_fast(
+        root,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
 
-    # ==================================================
-    # Validate Jenkins API
-    # ==================================================
+    # --------------------------------------------------
+    # Validate Jenkins jobs
+    # --------------------------------------------------
 
     jobs = set()
     folders = set()
@@ -889,9 +1033,7 @@ def main():
 
         api_valid = True
 
-        log(
-            f"Jenkins jobs validated: {len(jobs)}"
-        )
+        log(f"Jenkins jobs validated: {len(jobs)}")
 
     except (
         requests.RequestException,
@@ -900,20 +1042,20 @@ def main():
         KeyError,
     ) as error:
 
-        log(
-            f"WARNING: Jenkins API validation failed: "
-            f"{error}"
-        )
+        log(f"WARNING: Jenkins API validation failed: {error}")
 
-        log("Workspace deletion skipped.")
+        log("Full workspace deletion will be skipped.")
 
-    # Discover stale workspaces before modifying directories.
-    stale = (
+    # --------------------------------------------------
+    # Discover cleanup candidates
+    # --------------------------------------------------
+
+    terraform_dirs = find_terraform_dirs()
+
+    stale_workspaces = (
         find_stale_workspaces(jobs, folders)
         if api_valid else []
     )
-
-    terraform_dirs = find_terraform_dirs()
 
     log(
         f"Terraform directories found: "
@@ -921,61 +1063,83 @@ def main():
     )
 
     log(
-        f"Stale workspaces found: {len(stale)}"
+        f"Stale workspaces found: "
+        f"{len(stale_workspaces)}"
     )
 
-    # ==================================================
-    # Clean IMAC, PALACE and other stale workspaces
-    # ==================================================
+    # --------------------------------------------------
+    # Execute cleanup only after successful validation
+    # --------------------------------------------------
 
-    if api_valid:
+    cleanup_allowed = (
+        dry_run
+        or (
+            api_valid
+            and not scan_errors
+            and not scan_timed_out
+            and initial_complete
+        )
+    )
+
+    if cleanup_allowed:
+
+        # Delete complete stale workspaces first.
+        # This prevents counting their Terraform data twice.
 
         records.extend(
             process([
                 (path, category(path))
-                for path in stale
+                for path in stale_workspaces
             ])
         )
 
-    # Avoid counting Terraform contents twice.
-    removed_or_previewed = {
-        record["path"]
-        for record in records
-        if record["status"] in (
-            "DELETED",
-            "DRY-RUN",
-        )
-    }
+        processed_workspaces = {
+            record["path"]
+            for record in records
+            if record["status"] in (
+                "DELETED",
+                "DRY-RUN",
+            )
+        }
 
-    # ==================================================
-    # Clean .terraform directories
-    # ==================================================
+        terraform_targets = [
+            (path, "Terraform")
+            for path in terraform_dirs
+            if path.exists()
+            and not any(
+                workspace in path.parents
+                for workspace in processed_workspaces
+            )
+        ]
 
-    terraform_targets = [
-        (path, "Terraform")
-        for path in terraform_dirs
-        if path.exists()
-        and not any(
-            parent in path.parents
-            for parent in removed_or_previewed
-        )
-    ]
-
-    if dry_run or api_valid:
-
-        records.extend(
-            process(terraform_targets)
+        # Stop further deletion after a workspace failure.
+        workspace_failed = any(
+            record["status"] == "FAILED"
+            for record in records
         )
 
-    # ==================================================
-    # Final workspace size
-    # ==================================================
+        if dry_run or not workspace_failed:
 
-    final_size = get_size(root)
+            records.extend(
+                process(terraform_targets)
+            )
 
-    # ==================================================
-    # Single Jenkins EFS cleanup summary
-    # ==================================================
+    else:
+
+        log("Cleanup blocked because validation was incomplete.")
+
+    # --------------------------------------------------
+    # Calculate final size
+    # --------------------------------------------------
+
+    final_size, final_complete = get_dir_size_fast(
+        root,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
+
+    # --------------------------------------------------
+    # Single consolidated cleanup summary
+    # --------------------------------------------------
 
     def deleted_count(label):
 
@@ -987,11 +1151,6 @@ def main():
 
     failed = sum(
         record["status"] == "FAILED"
-        for record in records
-    )
-
-    skipped = sum(
-        record["status"] == "SKIPPED"
         for record in records
     )
 
@@ -1007,8 +1166,12 @@ def main():
 
     incomplete = bool(
         failed
+        or scan_errors
+        or scan_timed_out
         or not api_valid
-        or mount_type not in ("nfs", "nfs4")
+        or not initial_complete
+        or not final_complete
+        or not cleanup_allowed
     )
 
     if incomplete:
@@ -1023,10 +1186,22 @@ def main():
 
         status = "SUCCESS"
 
+    initial_display = gb(initial_size)
+
+    if not initial_complete:
+
+        initial_display += " (partial)"
+
+    final_display = gb(final_size)
+
+    if not final_complete:
+
+        final_display += " (partial)"
+
     print()
-    print("=" * 50)
+    print("=" * 44)
     print("JENKINS EFS WORKSPACE CLEANUP SUMMARY")
-    print("=" * 50)
+    print("=" * 44)
 
     print(
         f"Mode                    : "
@@ -1044,7 +1219,7 @@ def main():
     )
 
     print(
-        f"PALACE workspaces deleted: "
+        f"PALACE deleted          : "
         f"{deleted_count('PALACE')}"
     )
 
@@ -1053,12 +1228,11 @@ def main():
         f"{deleted_count('Other')}"
     )
 
-    print(f"Skipped                 : {skipped}")
-    print(f"Failed                  : {failed}")
+    print(f"Failed deletions        : {failed}")
 
     print()
-    print(f"Initial size            : {gb(initial_size)}")
-    print(f"Final size              : {gb(final_size)}")
+    print(f"Initial size            : {initial_display}")
+    print(f"Final size              : {final_display}")
     print(f"Total freed space       : {gb(freed_space)}")
 
     if dry_run:
@@ -1068,8 +1242,9 @@ def main():
             f"{gb(potential_space)}"
         )
 
+    print()
     print(f"Cleanup status          : {status}")
-    print("=" * 50)
+    print("=" * 44)
 
     return int(incomplete)
 
