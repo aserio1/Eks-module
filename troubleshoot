@@ -1,104 +1,25 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
-
-pipeline {
-
-    agent {
-        label jte.keywords.project
-    }
-
-    triggers {
-        cron('0 2 * * 1-5')
-    }
-
-    stages {
-
-        stage('Disable Concurrent Builds') {
-
-            steps {
-
-                echo 'Disabling Concurrent Builds'
-
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-
-            steps {
-
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-
-            steps {
-
-                echo "Starting EFS Cleanup..."
-
-                script {
-
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-
-                    def checkoutWorkspace = pwd()
-
-                    ws("${customPath}") {
-
-                        def cleanupWorkspace = pwd()
-
-                        dir('admin/scripts') {
-
-                            withEnv([
-                                "CLEANUP_WORKSPACE=${cleanupWorkspace}",
-                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}"
-                            ]) {
-
-                                sh '''
-                                    set -eu
-
-                                    echo "Jenkins agent: ${NODE_NAME:-unknown}"
-
-                                    echo "Execution user:"
-                                    id
-
-                                    echo "Workspace filesystem:"
-                                    df -hT /home/jenkins/workspace
-
-                                    echo "NFS/EFS mounts:"
-                                    grep -E ' - nfs4? ' /proc/self/mountinfo || true
-
-                                    /home/jenkins/anaconda3/envs/python312/bin/python3 \
-                                        -u cleanup_jenkins_efs.py \
-                                        --root /home/jenkins/workspace \
-                                        --dry-run \
-                                        --approved-csv approved_imac_workspaces.csv \
-                                        --exclude-workspace "$CLEANUP_WORKSPACE" \
-                                        --exclude-workspace "$CHECKOUT_WORKSPACE"
-                                '''
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
+15:51:57  + set -eu
+15:51:57  + echo 'Jenkins agent: utility'
+15:51:57  Jenkins agent: utility
+15:51:57  + echo 'Execution user:'
+15:51:57  Execution user:
+15:51:57  + id
+15:51:57  uid=2000(jenkins) gid=2000(jenkins) groups=2000(jenkins)
+15:51:57  + echo 'Workspace filesystem:'
+15:51:57  Workspace filesystem:
+15:51:57  + df -hT /home/jenkins/workspace
+15:51:57  Filesystem                    Type  Size  Used Avail Use% Mounted on
+15:51:57  /dev/mapper/VolGroup00-varVol xfs    40G  8.2G   32G  21% /home/jenkins/workspace
+15:51:57  + echo 'NFS/EFS mounts:'
+15:51:57  NFS/EFS mounts:
+15:51:57  + grep -E ' - nfs4? ' /proc/self/mountinfo
+15:51:57  + true
+15:51:57  + /home/jenkins/anaconda3/envs/python312/bin/python3 -u cleanup_jenkins_efs.py --root /home/jenkins/workspace --dry-run --approved-csv approved_imac_workspaces.csv --exclude-workspace '/home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/7' --exclude-workspace /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-37
+15:51:57  Cleanup root: /home/jenkins/workspace
+15:51:57  Workspace filesystem: xfs
+15:51:57  WARNING: Workspace filesystem is xfs. Continuing in dry-run mode.
+15:51:57  usage: cleanup_jenkins_efs.py [-h] [--root ROOT] [--dry-run | --execute]
+15:51:57                                [--days DAYS] [--approved-csv APPROVED_CSV]
+15:51:57                                [--maintenance-confirmed]
+15:51:57                                [--exclude-workspace EXCLUDE_WORKSPACE]
+15:51:57  cleanup_jenkins_efs.py: error: [Errno 2] No such file or directory: 'approved_imac_workspaces.csv'
