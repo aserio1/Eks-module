@@ -11,44 +11,13 @@ pipeline {
         cron('0 2 * * 1-5')
     }
 
-    parameters {
-
-        booleanParam(
-            name: 'DRY_RUN',
-            defaultValue: true,
-            description: 'Preview cleanup without deleting files'
-        )
-
-        booleanParam(
-            name: 'DELETE_WORKSPACES',
-            defaultValue: false,
-            description: 'Delete approved IMAC, PALACE and other workspaces'
-        )
-
-        booleanParam(
-            name: 'MAINTENANCE_CONFIRMED',
-            defaultValue: false,
-            description: 'Confirm other Jenkins builds are stopped'
-        )
-
-        string(
-            name: 'CLEANUP_ROOT',
-            defaultValue: '/home/jenkins/workspace',
-            description: 'Jenkins EFS workspace root'
-        )
-
-        string(
-            name: 'APPROVED_CSV',
-            defaultValue: '',
-            description: 'Path to approved workspace cleanup CSV'
-        )
-    }
-
     stages {
 
         stage('Disable Concurrent Builds') {
+
             steps {
-                echo "Disabling Concurrent Builds"
+
+                echo 'Disabling Concurrent Builds'
 
                 script {
                     disable_concurrent_builds()
@@ -57,7 +26,9 @@ pipeline {
         }
 
         stage('Checkout') {
+
             steps {
+
                 script {
                     git_checkout()
                 }
@@ -77,55 +48,17 @@ pipeline {
                     unit_test(false)
                     scan_dependencies()
 
-                    def cleanupArgs = []
-
-                    if (params.DRY_RUN) {
-                        cleanupArgs.add('--dry-run')
-                    } else {
-                        cleanupArgs.add('--execute')
-                    }
-
-                    if (params.DELETE_WORKSPACES) {
-                        cleanupArgs.add('--delete-workspaces')
-                    }
-
-                    if (params.MAINTENANCE_CONFIRMED) {
-                        cleanupArgs.add('--maintenance-confirmed')
-                    }
-
-                    if (!params.DRY_RUN &&
-                        !params.MAINTENANCE_CONFIRMED) {
-
-                        error(
-                            "Maintenance confirmation is required " +
-                            "before deleting EFS data."
-                        )
-                    }
-
-                    if (!params.DRY_RUN &&
-                        params.DELETE_WORKSPACES &&
-                        !params.APPROVED_CSV?.trim()) {
-
-                        error(
-                            "Approved CSV is required " +
-                            "for workspace deletion."
-                        )
-                    }
-
                     def checkoutWorkspace = pwd()
 
                     ws("${customPath}") {
 
                         def cleanupWorkspace = pwd()
 
-                        dir("admin/scripts") {
+                        dir('admin/scripts') {
 
                             withEnv([
-                                "EFS_ROOT=${params.CLEANUP_ROOT}",
                                 "CLEANUP_WORKSPACE=${cleanupWorkspace}",
-                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}",
-                                "APPROVAL_FILE=${params.APPROVED_CSV}",
-                                "CLEANUP_FLAGS=${cleanupArgs.join(' ')}"
+                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}"
                             ]) {
 
                                 sh '''
@@ -137,25 +70,22 @@ pipeline {
                                     echo "Execution user:"
                                     id
 
+                                    echo "EFS filesystem:"
+                                    df -hT /home/jenkins/workspace
+
                                     echo "EFS mount information:"
-                                    findmnt -T "$EFS_ROOT"
-
-                                    df -hT "$EFS_ROOT"
-
-                                    set -- $CLEANUP_FLAGS
-
-                                    if [ -n "$APPROVAL_FILE" ]; then
-                                        set -- "$@" \
-                                            --approved-csv "$APPROVAL_FILE"
-                                    fi
+                                    findmnt -T /home/jenkins/workspace
 
                                     /home/jenkins/anaconda3/envs/python312/bin/python3 \
                                         -u cleanup_jenkins_efs.py \
-                                        --root "$EFS_ROOT" \
+                                        --root /home/jenkins/workspace \
+                                        --execute \
+                                        --maintenance-confirmed \
+                                        --delete-imac-workspaces \
+                                        --approved-csv approved_imac_workspaces.csv \
                                         --exclude-workspace "$CLEANUP_WORKSPACE" \
                                         --exclude-workspace "$CHECKOUT_WORKSPACE" \
-                                        --report jenkins_efs_cleanup.csv \
-                                        "$@"
+                                        --report jenkins_efs_cleanup.csv
                                 '''
                             }
                         }
