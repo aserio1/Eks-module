@@ -16,7 +16,7 @@ pipeline {
 
             steps {
 
-                echo 'Disabling Concurrent Builds'
+                echo "Disabling Concurrent Builds"
 
                 script {
                     disable_concurrent_builds()
@@ -65,7 +65,6 @@ pipeline {
 
                                     /home/jenkins/anaconda3/envs/python312/bin/python3 \
                                         -u cleanup_jenkins_efs.py \
-                                        --root /home/jenkins/workspace \
                                         --dry-run \
                                         --exclude-workspace "$CLEANUP_WORKSPACE" \
                                         --exclude-workspace "$CHECKOUT_WORKSPACE"
