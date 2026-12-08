@@ -1,4 +1,3 @@
-
 def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
 
 pipeline {
@@ -64,8 +63,7 @@ pipeline {
                                 sh '''
                                     set -eu
 
-                                    echo "Jenkins agent:"
-                                    hostname
+                                    echo "Jenkins agent: ${NODE_NAME:-unknown}"
 
                                     echo "Execution user:"
                                     id
@@ -73,19 +71,13 @@ pipeline {
                                     echo "EFS filesystem:"
                                     df -hT /home/jenkins/workspace
 
-                                    echo "EFS mount information:"
-                                    findmnt -T /home/jenkins/workspace
-
                                     /home/jenkins/anaconda3/envs/python312/bin/python3 \
                                         -u cleanup_jenkins_efs.py \
                                         --root /home/jenkins/workspace \
-                                        --execute \
-                                        --maintenance-confirmed \
-                                        --delete-imac-workspaces \
+                                        --dry-run \
                                         --approved-csv approved_imac_workspaces.csv \
                                         --exclude-workspace "$CLEANUP_WORKSPACE" \
-                                        --exclude-workspace "$CHECKOUT_WORKSPACE" \
-                                        --report jenkins_efs_cleanup.csv
+                                        --exclude-workspace "$CHECKOUT_WORKSPACE"
                                 '''
                             }
                         }
