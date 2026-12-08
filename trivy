@@ -1,22 +1,29 @@
-got this error 
+sh '''
+    set -eu
 
-set -eu echo "Jenkins agent: ${NODE_NAME:-unknown}" echo "Execution user:" id echo "EFS filesystem:" df -hT /home/jenkins/workspace /home/jenkins/anaconda3/envs/python312/bin/python3 -u cleanup_jenkins_efs.py --root /home/jenkins/workspace --dry-run --approved-csv approved_imac_workspaces.csv --exclude-workspace "$CLEANUP_WORKSPACE" --exclude-workspace "$CHECKOUT_WORKSPACE"
-0.55s
-14:17:04  + set -eu
-14:17:04  + echo 'Jenkins agent: utility'
-14:17:04  Jenkins agent: utility
-14:17:04  + echo 'Execution user:'
-14:17:04  Execution user:
-14:17:04  + id
-14:17:04  uid=2000(jenkins) gid=2000(jenkins) groups=2000(jenkins)
-14:17:04  + echo 'EFS filesystem:'
-14:17:04  EFS filesystem:
-14:17:04  + df -hT /home/jenkins/workspace
-14:17:04  Filesystem                    Type  Size  Used Avail Use% Mounted on
-14:17:04  /dev/mapper/VolGroup00-varVol xfs    40G  8.2G   32G  21% /home/jenkins/workspace
-14:17:04  + /home/jenkins/anaconda3/envs/python312/bin/python3 -u cleanup_jenkins_efs.py --root /home/jenkins/workspace --dry-run --approved-csv approved_imac_workspaces.csv --exclude-workspace '/home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/6' --exclude-workspace /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-37
-14:17:04  usage: cleanup_jenkins_efs.py [-h] [--root ROOT] [--dry-run | --execute]
-14:17:04                                [--days DAYS] [--approved-csv APPROVED_CSV]
-14:17:04                                [--maintenance-confirmed]
-14:17:04                                [--exclude-workspace EXCLUDE_WORKSPACE]
-14:17:04  cleanup_jenkins_efs.py: error: Expected NFS/EFS filesystem, found xfs
+    echo "Jenkins agent: ${NODE_NAME:-unknown}"
+
+    echo "Execution user:"
+    id
+
+    echo "Available filesystems:"
+    df -hT
+
+    echo "NFS/EFS mounts:"
+    grep -E ' - nfs4? ' /proc/self/mountinfo || true
+
+    echo "Checking possible EFS paths:"
+
+    for path in \
+        /jenkins_jobs \
+        /home/jenkins/workspace \
+        /home/jenkins/jobs \
+        /mnt/efs \
+        /efs
+    do
+        if [ -d "$path" ]; then
+            echo "Checking: $path"
+            df -hT "$path"
+        fi
+    done
+'''
