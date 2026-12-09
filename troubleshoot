@@ -1,91 +1,340 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+# IMAC LZA Multi-Tenant OpenSearch Logging Platform
 
-pipeline {
+## Overview
+This platform provides centralized, multi-tenant log aggregation for the IMAC LZA environment. Log events are routed from CloudWatch via Kinesis into a managed OpenSearch domain, with each tenant's logs isolated in dedicated daily indices. Users reach OpenSearch Dashboards through a custom HHS OIG hostname and sign in with their Entra ID (SSO) account.
 
-    agent {
-        label jte.keywords.project
-    }
+## Architecture
 
-    triggers {
-        cron('0 2 * * 1-5')
-    }
+```mermaid
+flowchart LR
+    subgraph PROD["Product Account(s)"]
+        CWLG["CloudWatch Log Group<br/>+ subscription filter"]
+    end
 
-    stages {
+    subgraph USERS["HHS OIG Users"]
+        WS["Workstation<br/>(browser)"]
+        ZPA["Zscaler Private Access<br/>(ZPA)"]
+    end
 
-        stage('Disable Concurrent Builds') {
+    subgraph SS["Shared Services VPC (10.28.8.0/22)"]
+        APPC["ZPA App Connectors"]
+    end
 
-            steps {
+    ENTRA["Entra ID<br/>Enterprise App (SAML)<br/>groups: aws-opensearch-{env}-admin<br/>aws-opensearch-{env}-user"]
 
-                echo "Disabling Concurrent Builds"
+    subgraph LZA["IMAC LZA Account (055694273479) - VPC"]
+        DEST["CloudWatch Destination<br/>dev-imac-log-destination"]
+        KIN["Kinesis Data Stream<br/>dev-imac-cw-log-ingestion<br/>1 shard · KMS · 24h"]
+        LAMBDA["Lambda<br/>dev-imac-log-router<br/>decode · route by tenant · bulk write"]
+        SG["Security Group<br/>in: 443 from VPC + Shared Services<br/>out: 443 to VPC + S3"]
+        OS["Managed OpenSearch<br/>dev-imac-opensearch<br/>FGAC · index per tenant per day"]
+        DASH["OpenSearch Dashboards<br/>opensearch-imac-dev.aws.hhsoig.gov"]
+    end
 
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
+    CWLG -- "log events" --> DEST --> KIN --> LAMBDA
+    LAMBDA -- "SigV4 _bulk" --> OS
 
-        stage('Checkout') {
+    WS -- "HTTPS" --> ZPA --> APPC --> SG --> DASH
+    DASH --- OS
+    DASH <-. "SAML login<br/>(group claims)" .-> ENTRA
+    WS <-. "sign-in" .-> ENTRA
 
-            steps {
+    classDef ingest fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef store fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef access fill:#FFF3E0,stroke:#EF6C00,color:#E65100
+    classDef identity fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
+    classDef network fill:#ECEFF1,stroke:#455A64,color:#263238
 
-                script {
-                    git_checkout()
-                }
-            }
-        }
+    class CWLG,DEST,KIN,LAMBDA ingest
+    class OS,DASH store
+    class WS,ZPA,APPC access
+    class ENTRA identity
+    class SG network
+```
 
-        stage('Run EFS Cleanup') {
+| Color | Path |
+| :--- | :--- |
+| 🟦 Blue | Log ingestion (CloudWatch → Kinesis → Lambda) |
+| 🟩 Green | Storage and Dashboards (OpenSearch) |
+| 🟧 Orange | User access path (Workstation → ZPA → Shared Services) |
+| 🟪 Purple | Identity (Entra ID SAML) |
+| ⬜ Grey | Network controls (security group) |
 
-            steps {
+## Tenant Routing
+Tenant name is derived from the **first part of the CloudWatch log group name**.
 
-                echo "Starting EFS Cleanup..."
+Log group names must begin with `/<tenant>/` followed by one or more valid path components. Additional levels are supported.
 
-                script {
+| Log Group | Tenant | Index |
+| :--- | :--- | :--- |
+| `/imac/lambda/function` | imac | `logs-tenant-imac-YYYY.MM.DD` |
+| `/imac/jenkins/dev/builds` (Jenkins build logs) | imac | `logs-tenant-imac-YYYY.MM.DD` |
+| `/unknown/...` | unknown | `logs-tenant-unknown-YYYY.MM.DD` |
 
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
+The router accepts JSON log lines (Lambda output) and plain text (e.g. Jenkins console output). Each log line becomes one document:
 
-                    def checkoutWorkspace = pwd()
+| Field | Meaning |
+| :--- | :--- |
+| `message` | The log line (plain-text logs) |
+| `logGroup` / `logStream` | Where the line came from in CloudWatch |
+| `tenant` | Tenant the line was routed to |
+| `action_date` | When the router processed the line (index pattern time field) |
+| `timestamp` | Original CloudWatch event time, in epoch milliseconds |
+| `request_id` | Lambda request id when present, otherwise `no-request-id` |
 
-                    ws("${customPath}") {
+> If a JSON log line contains its own `tenant` field, that value is used instead of the log group prefix.
 
-                        def cleanupWorkspace = pwd()
+## Key Resources
 
-                        dir('admin/scripts') {
+| Resource | Name | Notes |
+| :--- | :--- | :--- |
+| **Kinesis Stream** | `dev-imac-cw-log-ingestion` | 1 shard, KMS, 24hr retention |
+| **CW Destination** | `dev-imac-log-destination` | Receives logs from source accounts |
+| **OpenSearch Domain** | `dev-imac-opensearch` | Managed, VPC-only, `t3.small.search`, FGAC |
+| **Dashboards URL** | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` | Custom endpoint, OCIO-issued cert (ACM) |
+| **Lambda** | `dev-imac-log-router` | Python 3.12, 512MB, 360s timeout |
+| **Lambda IAM Role** | `dev-imac-log-router-role` | OpenSearch IAM master user; S3 access derived from tenants |
+| **S3 Artifacts** | `imac-dev-imac-lza-artifacts-hhsoig` | Lambda zips (`lambdas/functions/log_router.<git sha>.zip`) |
+| **CW Log Group** | `/aws/lambda/dev-imac-log-router` | 30 day retention |
+| **Entra SAML App** | OpenSearch Dashboards-`<ENV>` (OCIO-managed) | Groups `aws-opensearch-<env>-admin`, `aws-opensearch-<env>-user` |
 
-                            withEnv([
-                                "CLEANUP_WORKSPACE=${cleanupWorkspace}",
-                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}"
-                            ]) {
+---
 
-                                sh '''
-                                    set -eu
+## Cross-Account Log Ingestion
+Product teams send logs to the platform with a CloudWatch subscription filter on their log group, pointing to the IMAC destination:
 
-                                    /home/jenkins/anaconda3/envs/python312/bin/python3 \
-                                        -u cleanup_jenkins_efs.py \
-                                        --dry-run \
-                                        --exclude-workspace "$CLEANUP_WORKSPACE" \
-                                        --exclude-workspace "$CHECKOUT_WORKSPACE"
-                                '''
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
+```
+arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination
+```
 
-    post {
+**1. Configure the tenant (IMAC side).** Add the tenant to the `tenants` map in `dev-imac-lza.tfvars`. This defines the ingestion types, source account, CloudWatch log groups and optional S3 ad-hoc ingestion configuration.
 
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
+```hcl
+tenants = {
+  imac = {
+    ingestion_type    = ["cross_account", "s3_adhoc"]
+    source_account_id = "213141505949"
 
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
+    log_groups = [
+      "/imac/jenkins/dev/builds"
+    ]
+
+    bucket = "dev-test-archive"
+    prefix = "logs/"
+  }
 }
+```
+
+The supported ingestion types are:
+
+| Ingestion Type | Description |
+| :--- | :--- |
+| `same_account` | CloudWatch log ingestion from the IMAC LZA account |
+| `cross_account` | CloudWatch log ingestion from a product account |
+| `s3_adhoc` | Historical log ingestion from an S3 bucket |
+
+A tenant can support multiple compatible ingestion types. The same tenant log group configuration cannot use both `same_account` and `cross_account`.
+
+The Kinesis module automatically derives cross-account source account IDs from the `tenants` map and configures the CloudWatch destination policy and destination role trust.
+
+The Lambda module derives the `S3_TENANTS` environment variable and S3 IAM permissions from tenants configured with `s3_adhoc` ingestion.
+
+CloudWatch log groups must begin with the tenant name. Additional path components are supported, for example:
+
+- `/imac/lambda/function`
+- `/imac/jenkins/dev/builds`
+
+**2. Subscribe the log group (product side).** In the product account's Terraform:
+
+```hcl
+resource "aws_cloudwatch_log_subscription_filter" "to_imac_opensearch" {
+  name            = "to-imac-opensearch"
+  log_group_name  = "/imac/jenkins/dev/builds"
+  filter_pattern  = ""
+  destination_arn = "arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination"
+}
+```
+
+No subscription delivery IAM role is needed on the product side for a cross-account logical destination. The deploying identity must have the required CloudWatch subscription permissions.
+
+Cross-account subscription filters are managed in the product account's Terraform.
+
+**Example: Jenkins build logs.** The dev Jenkins controller ships build logs to `/imac/jenkins/dev/builds` (CloudWatch agent, `imac-jenkins`), subscribed with `opensearch_log_destination_arn` in `dev.tfvars`. Prod Jenkins is not subscribed.
+
+---
+
+## Dashboard Access
+
+### Custom endpoint
+The domain is served on `opensearch-imac-dev.aws.hhsoig.gov` instead of the AWS-generated VPC endpoint.
+
+| Piece | Owner | Details |
+| :--- | :--- | :--- |
+| DNS | OCIO | CNAME → `vpc-dev-imac-opensearch-....us-east-1.es.amazonaws.com` (RITM0045459) |
+| Certificate | OCIO | Internal CA, RSA-4096, imported to ACM in `055694273479` |
+| Endpoint config | IMAC | `custom_endpoint` in tfvars; cert ARN looked up by domain in `data.tf` |
+| Network path | OCIO + IMAC | ZPA routes via the Shared Services VPC; SG allows `10.28.8.0/22` on 443 |
+
+```hcl
+custom_endpoint                = "opensearch-imac-dev.aws.hhsoig.gov"
+additional_allowed_cidr_blocks = ["10.28.8.0/22"] # Shared Services VPC (ZPA)
+```
+
+> The Jenkins provisioning role needs `acm:ListCertificates`, `acm:DescribeCertificate`, `acm:GetCertificate` and `acm:ListTagsForCertificate` for the cert lookup. These live in the IMAC `project_infrastructure` policy in `imac-iam-config`.
+
+### SSO (SAML with Entra ID)
+Users sign in to Dashboards at `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` with their HHS OIG Entra account. Access is limited to members of two Entra groups per environment, where `<env>` is the `prefix` (e.g. `dev`):
+
+| Entra group | OpenSearch roles | Access |
+| :--- | :--- | :--- |
+| `aws-opensearch-<env>-admin` | `all_access` (via `master_backend_role`) | Full admin, including security settings |
+| `aws-opensearch-<env>-user` | `readall` + `opensearch_dashboards_user` | Search and view logs, build their own visualizations |
+
+**How the login works**
+1. The browser opens the Dashboards URL and is redirected to Entra ID.
+2. The user signs in; Entra returns a SAML assertion with the user's UPN (NameID) and group names (groups claim).
+3. OpenSearch matches the group names to backend roles and applies FGAC permissions.
+
+**Entra app settings (configured by OCIO)**
+
+| Setting | Value |
+| :--- | :--- |
+| App | OpenSearch Dashboards-`<ENV>` (dev: OpenSearch Dashboards-DEV) |
+| Reply URL (ACS) | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards/_opendistro/_security/saml/acs` |
+| Identifier (Entity ID) | Service provider entity ID from the domain's SAML settings in the console |
+| NameID | `user.userprincipalname` |
+| Groups claim | `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`, groups assigned to the application, emitted as names |
+| User assignment | Required; only the two groups above can sign in |
+
+**Terraform settings**
+
+```hcl
+saml_enabled          = true
+saml_idp_entity_id    = "https://sts.windows.net/dad5f894-5309-4df6-9e48-232fdf1502ab/"
+saml_idp_metadata_url = "https://login.microsoftonline.com/dad5f894-5309-4df6-9e48-232fdf1502ab/federationmetadata/2007-06/federationmetadata.xml?appid=1f6aba4e-6832-49b8-9c6d-69f779d5686a"
+```
+
+- The admin group is built from `prefix` (`aws-opensearch-${prefix}-admin`), so each environment maps to its own group with no tfvars change.
+- The IdP metadata is downloaded from Entra at plan time (`data "http"`), so signing-certificate rotations are picked up on the next deploy. The parts that change on every download (a hidden first character, the document ID and signature) are stripped in `locals.tf` so plans stay clean.
+- When `saml_enabled = true`, the domain access policy also allows browser requests (`es:ESHttp*` from any principal) so users can reach the login page. Authentication and authorization are enforced by FGAC; the domain stays VPC-only and anonymous auth is disabled.
+
+**Read-only role mapping**
+
+The admin group is mapped in Terraform. The user group is currently mapped by hand in Dashboards (**Security → Roles → `readall` / `opensearch_dashboards_user` → Mapped users → Manage mapping**, backend role `aws-opensearch-<env>-user`). If the domain is ever rebuilt, re-add these mappings.
+
+**Adding a user**
+
+Ask OCIO to add the user to `aws-opensearch-<env>-admin` or `aws-opensearch-<env>-user`. Group changes can take up to an hour to replicate.
+
+> SSO must be added to the System Security Plan (SSP) before production rollout.
+
+### SSM tunnel (retired)
+Dashboards was originally reached through an SSM port-forwarding tunnel. It was removed once the custom endpoint and SSO were in place (`enable_dashboard_tunnel = false`). The `opensearch_tunnel` module is kept in case a fallback is ever needed.
+
+---
+
+## Log Router Build & Deploy
+The `log_router` Lambda is built and deployed by the pipeline. No manual zip, upload or version bump.
+
+1. The JTE `lambda` library (`jte.libraries.lambda.build()`) installs `requirements.txt` from the internal package mirror and zips the function. On `main` it uploads `log_router.<git sha>.zip` to the artifacts bucket.
+2. The Jenkinsfile passes the same commit SHA to `terraform plan` as `lambda_version`, so the Lambda points at that zip.
+3. The apply on `main` deploys it.
+
+Build order comes from `src/manifest.json`. Keep `requirements.txt` pinned, and don't commit build output (`package/`, `*.zip`) in the function folder: everything in it is copied into the zip.
+
+---
+
+## Operational Notes
+- **Storage:** the dev domain has 10 GB and no retention policy yet. Check free space with the `FreeStorageSpace` CloudWatch metric (`AWS/ES`); OpenSearch blocks writes near 95% used.
+- **Dashboards index pattern:** `logs-tenant-*`, time field `action_date`.
+- **Kinesis error handling:** the log router logs decoding, parsing and bulk-write failures and continues processing remaining records instead of raising exceptions for handled ingestion failures. This prevents an individual failed record from blocking the single Kinesis shard through repeated batch retries.
+- **Failed records:** ingestion uses a best-effort approach. Failed records are logged but are not automatically retried or sent to a failure destination. Review Lambda CloudWatch logs for ingestion failures. Recovery requires replaying available source logs.
+
+---
+
+## AOSS vs Managed OpenSearch
+The platform supports both **Amazon OpenSearch Serverless (AOSS)** and **Managed OpenSearch**. Currently, managed is active while AOSS SCP enablement is pending in this LZA environment.
+
+Switching is controlled via `dev-imac-lza.tfvars` — **no code changes needed**:
+
+```hcl
+# Managed OpenSearch active (current)
+use_managed  = true
+aoss_enabled = false
+
+# AOSS active (future)
+use_managed  = false
+aoss_enabled = true
+```
+
+### Why managed over AOSS for now:
+AOSS requires a minimum of 4 OCUs at **$0.24/hr**, running **~$700+/month** even at idle. A `t3.small.search` managed instance costs significantly less for dev and low-volume workloads. AOSS infrastructure is kept dormant in Terraform and can be reactivated by flipping the flags above.
+
+---
+
+## Testing & Verification
+
+### **1. Connectivity Test**
+Confirm the domain is reachable and the Lambda has master user permissions.
+
+```bash
+aws lambda invoke \
+  --function-name dev-imac-log-router \
+  --payload '{}' \
+  --cli-binary-format raw-in-base64-out \
+  response.json && cat response.json | jq .
+```
+
+### **2. Bulk Write Test**
+Verify full Kinesis decompression and tenant-based index routing using the smoke test payload.
+
+```bash
+aws lambda invoke \
+  --function-name dev-imac-log-router \
+  --payload file://tests/smoke/test_event.json \
+  --cli-binary-format raw-in-base64-out \
+  response.json && cat response.json | jq .
+```
+
+### **3. End-to-End Kinesis Test**
+Publish a test record directly to the Kinesis stream and confirm it flows through to OpenSearch.
+
+```bash
+# Encode and publish a test CloudWatch log payload
+PAYLOAD=$(cat tests/smoke/test_event.json | jq -r '.Records[0].kinesis.data')
+
+aws kinesis put-record \
+  --stream-name dev-imac-cw-log-ingestion \
+  --partition-key "imac" \
+  --data "$PAYLOAD"
+
+# Check logs after ~30 seconds
+aws logs tail /aws/lambda/dev-imac-log-router --since 2m
+```
+
+### **4. Check Logs**
+
+```bash
+aws logs tail /aws/lambda/dev-imac-log-router --since 5m
+```
+
+### **5. Dashboard and SSO Test**
+1. Open `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards`. You should be redirected to the Microsoft sign-in page.
+2. After signing in, click the user icon (top right) → **View roles and identities**.
+3. **Backend roles** should list your Entra group (e.g. `aws-opensearch-<env>-admin`). **Roles** should include `all_access` for admins, or `readall` and `opensearch_dashboards_user` for read-only users.
+
+### Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| :--- | :--- | :--- |
+| `ERR_CONNECTION_CLOSED` / timeout | ZPA or SG not allowing the path | Confirm the Shared Services CIDR is in `additional_allowed_cidr_blocks`; check ZPA app segment with OCIO |
+| `User: anonymous is not authorized` | SAML not enabled | Set `saml_enabled = true` and redeploy |
+| Login works but no permissions | Groups claim missing or sending Object IDs | Check **View roles and identities**; confirm the claim emits group names |
+| `AADSTS50105` on the Microsoft page | User isn't in either Entra group | Ask OCIO to add them; allow up to an hour |
+| "Missing Role" after login | Group not mapped to an OpenSearch role | Check the role mappings under **Security → Roles** |
+| SAML signature / invalid metadata error | Entra metadata could not be read or changed | Re-run the pipeline; check the `data.http.entra_metadata` read in the plan |
+| Logs reach CloudWatch but not OpenSearch | Subscription filter missing on the source log group | `aws logs describe-subscription-filters --log-group-name <group>` in the source account |
+| `DeliveryErrors` on the source log group | Destination role doesn't trust the source account | Verify the tenant has `cross_account` ingestion enabled and the correct `source_account_id` in the `tenants` map, then redeploy |
+| `Parse failed` / no `Bulk write` in router logs | Router running old code or malformed log data | Check the Lambda's `s3_key` matches the latest commit on `main` and review the log router errors |
+| `Kinesis ingestion completed with errors` | One or more Kinesis records or bulk writes failed | Review Lambda CloudWatch logs, verify OpenSearch connectivity and available storage, and replay available source logs if required |
+| Logs found in Discover but time looks off | `action_date` is processing time | Use the timestamp inside `message`, or `timestamp` (epoch ms) |
