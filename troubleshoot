@@ -23,7 +23,5 @@
 
 
 The older snowflake-sqlalchemy==1.11.0 required a Snowflake connector version below 5.0.0.
-
 However, the application required snowflake-connector-python==5.1.0.
-
 Upgrading snowflake-sqlalchemy to 2.1.0 resolved this incompatibility without downgrading the connector.
