@@ -1,12 +1,84 @@
-python -m pip install \
+sh-5.2$ sudo docker exec -it jenkins bash
+[root@78d3f6a43645 jenkins]# su jenkins
+bash-5.2$ pip install --ignore-installed --no-deps requests==2.34.2
+Collecting requests==2.34.2
+  Downloading requests-2.34.2-py3-none-any.whl.metadata (4.8 kB)
+Downloading requests-2.34.2-py3-none-any.whl (73 kB)
+Installing collected packages: requests
+Successfully installed requests-2.34.2
+
+[notice] A new release of pip is available: 26.2.1 -> 26.3
+[notice] To update, run: pip install --upgrade pip
+bash-5.2$ pip install --upgrade pip
+Requirement already satisfied: pip in /usr/local/lib/python3.14/site-packages (26.2.1)
+Collecting pip
+  Downloading pip-26.3-py3-none-any.whl.metadata (4.6 kB)
+Downloading pip-26.3-py3-none-any.whl (2.0 MB)
+   ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 40.2 MB/s  0:00:00
+Installing collected packages: pip
+  Attempting uninstall: pip
+    Found existing installation: pip 26.2.1
+    Uninstalling pip-26.2.1:
+      Successfully uninstalled pip-26.2.1
+Successfully installed pip-26.3
+bash-5.2$ Terminated
+sh-5.2$ sudo docker exec -it jenkins bash
+[root@78d3f6a43645 jenkins]# su jenkins
+bash-5.2$ python -m pip install \
   -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple \
   --trusted-host repo.platform.aws.hhsoig.gov \
   --no-cache-dir \
   --upgrade \
   "snowflake-sqlalchemy" \
   "snowflake-connector-python==5.1.0"
-
-
-python -m pip show snowflake-sqlalchemy snowflake-connector-python
+Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+Collecting snowflake-sqlalchemy
+  Downloading snowflake_sqlalchemy-2.1.0-py3-none-any.whl (168 kB)
+Collecting snowflake-connector-python==5.1.0
+  Downloading snowflake_connector_python-5.1.0-cp314-cp314-manylinux_2_28_x86_64.whl (18.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 18.9/18.9 MB 65.2 MB/s  0:00:00
+Collecting cryptography>=46.0.5 (from snowflake-connector-python==5.1.0)
+  Downloading cryptography-51.0.1-cp311-abi3-manylinux_2_34_x86_64.whl (4.9 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.9/4.9 MB 102.3 MB/s  0:00:00
+Collecting protobuf<7,>=6.32.1 (from snowflake-connector-python==5.1.0)
+  Downloading protobuf-6.33.6-cp39-abi3-manylinux2014_x86_64.whl (323 kB)
+Collecting pytz (from snowflake-connector-python==5.1.0)
+  Downloading pytz-2026.6-py2.py3-none-any.whl (506 kB)
+Collecting tomlkit>=0.13 (from snowflake-connector-python==5.1.0)
+  Downloading tomlkit-0.15.3-py3-none-any.whl (55 kB)
+Collecting sqlalchemy<2.2,>=2.0.44 (from snowflake-sqlalchemy)
+  Downloading sqlalchemy-2.1.10-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.manylinux_2_28_x86_64.whl (4.7 MB)
+     ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 4.7/4.7 MB 119.8 MB/s  0:00:00
+Collecting typing-extensions>=4.6.0 (from sqlalchemy<2.2,>=2.0.44->snowflake-sqlalchemy)
+  Downloading typing_extensions-4.16.0-py3-none-any.whl (45 kB)
+Collecting cffi>=2.0.0 (from cryptography>=46.0.5->snowflake-connector-python==5.1.0)
+  Downloading cffi-2.1.1-cp314-cp314-manylinux2014_x86_64.manylinux_2_17_x86_64.whl (221 kB)
+Collecting pycparser (from cffi>=2.0.0->cryptography>=46.0.5->snowflake-connector-python==5.1.0)
+  Downloading pycparser-3.12-py3-none-any.whl (62 kB)
+Installing collected packages: pytz, typing-extensions, tomlkit, pycparser, protobuf, sqlalchemy, cffi, cryptography, snowflake-connector-python, snowflake-sqlalchemy
+Successfully installed cffi-2.1.1 cryptography-51.0.1 protobuf-6.33.6 pycparser-3.12 pytz-2026.6 snowflake-connector-python-5.1.0 snowflake-sqlalchemy-2.1.0 sqlalchemy-2.1.10 tomlkit-0.15.3 typing-extensions-4.16.0
+bash-5.2$ python -m pip show snowflake-sqlalchemy snowflake-connector-python
 
 python -m pip check
+Name: snowflake-sqlalchemy
+Version: 2.1.0
+Summary: Snowflake SQLAlchemy Dialect
+Home-page: https://www.snowflake.com/
+Author: 
+Author-email: "Snowflake Inc." <triage-snowpark-python-api-dl@snowflake.com>
+License-Expression: Apache-2.0
+Location: /usr/local/lib/python3.14/site-packages
+Requires: snowflake-connector-python, sqlalchemy
+Required-by: 
+---
+Name: snowflake-connector-python
+Version: 5.1.0
+Summary: Snowflake DB driver for Python
+Home-page: https://github.com/snowflakedb/drivers
+Author: 
+Author-email: 
+License: Apache-2.0
+Location: /usr/local/lib/python3.14/site-packages
+Requires: cryptography, protobuf, pytz, tomlkit
+Required-by: snowflake-sqlalchemy
+No broken requirements found.
