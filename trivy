@@ -1,1247 +1,171 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+This is what i want 
+20:07:52  ======================================
+20:07:52  CLEANUP SUMMARY
+20:07:52  ======================================
+20:07:52  Directories scanned          : 23182
+20:07:52  Directories skipped          : 107
+20:07:52  Terraform directories found  : 0
+20:07:52  Terraform directories deleted: 0
+20:07:52  Terraform deletion failures  : 0
+20:07:52  Stale numeric directories    : 56
+20:07:52  Stale numeric deleted        : 0 (DRY RUN)
+20:07:52  Total cleanup candidates     : 56
+20:07:52  Sizes fully calculated       : 56
+20:07:52  Sizes incomplete             : 0
+20:07:52  Deleted Terraform data size  : 0.00 GB (estimated)
+20:07:52  Potential stale build saving : 14.92 GB
+20:07:52  Space estimate               : COMPLETE
+20:07:52  Scan errors                  : 0
+20:07:52  Execution time               : 331.64 seconds
+20:07:52  Scan status                  : PARTIAL
+02:43:57  Initial size : 530.59 GB
+02:43:57  Final size   : 487.14 GB
+02:43:57  Freed space  : 43.45 GB
+20:07:52  ======================================
+
+
+
+
+But this is what i am getting, i do not want this 
+ IMAC workspace cleanup: DRY RUN
+10:23:06  Numeric builds: DRY RUN only; main excluded
+10:23:06  Protected workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/11
+10:23:06  Protected workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/11@tmp
+10:23:06  
+10:23:06  Calculating initial workspace size...
+10:23:06  
+10:23:06  Found 0 Terraform directories
+10:23:06  
+10:23:06  Found 2 IMAC workspace candidates
+10:23:06  SKIPPED - Protected or unsafe IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS
+10:23:06  SKIPPED - Protected or unsafe IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Admin Cleanup Jenkins EFS
+10:23:06  
+10:23:06  Reporting 0 stale numeric directories
+10:23:06  
+10:23:06  Calculating final workspace size...
+10:23:06  
+10:23:06  ============================================================================
+10:23:06  JENKINS EFS WORKSPACE CLEANUP SUMMARY
+10:23:06  ============================================================================
+10:23:06  Root directory                : /home/jenkins/workspace
+10:23:06  Initial size                  : 0.00 GiB
+10:23:06  Final size                    : 0.00 GiB
+10:23:06  Terraform space freed         : 0.00 GiB
+10:23:06  IMAC workspace space freed    : 0.00 GiB
+10:23:06  Total freed space             : 0.00 GiB
+10:23:06  Observed size reduction       : -0.00 GiB
+10:23:06  ----------------------------------------------------------------------------
+10:23:06  Terraform directories found   : 0
+10:23:06  Terraform directories deleted : 0
+10:23:06  Terraform directories left    : 0
+10:23:06  Terraform deletion failures   : 0
+10:23:06  Terraform dry-run saving      : 0.00 GiB
+10:23:06  ----------------------------------------------------------------------------
+10:23:06  IMAC workspaces found         : 2
+10:23:06  IMAC workspaces deleted       : 0
+10:23:06  IMAC workspaces skipped       : 2
+10:23:06  IMAC deletion failures        : 0
+10:23:06  IMAC dry-run saving           : 0.00 GiB
+10:23:06  ----------------------------------------------------------------------------
+10:23:06  Stale numeric directories     : 0
+10:23:06  Stale numeric deleted         : 0 (DRY RUN)
+10:23:06  Potential stale build saving  : 0.00 GiB
+10:23:06  ----------------------------------------------------------------------------
+10:23:06  Directories scanned           : 92
+10:23:06  Directories skipped           : 8
+10:23:06  Incomplete size calculations  : 0
+10:23:06  Total deletion failures       : 0
+10:23:06  Scan errors                   : 0
+10:23:06  Jenkins jobs/builds           : PROTECTED BY PATH
+10:23:06  Current cleanup workspace     : PROTECTED
+10:23:06  Space estimate                : COMPLETE
+10:23:06  Execution time                : 0.04 seconds
+10:23:06  Cleanup status                : DRY RUN COMPLETE
+10:23:06  ============================================================================
+10:23:06  [Pipeline] }
+
+
+it is finding workspace in previous builds 
+
+8  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/230/admin/scripts
+20:01:18  [Pipeline] {
+20:01:18  [Pipeline] sh
+20:01:18  + /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
+02:06:05  Scanning: /home/jenkins/workspace
+02:06:05  
+02:06:05  Found 67 .terraform directories
+02:06:05  
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/feature/pia-3666-add-dast-to-tup/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/17/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/feature/pia-3666-add-dast-to-tup/2/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/PR-595/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/feature/pia-3666-add-dast-to-tup/4/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/18/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/feature/pia-3666-add-dast-to-tup/3/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/19/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/14/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/PR-596/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/OAMS/Tools Usage - Data Workbench (Legacy)/Tools Usage Data Pipeline/main/16/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/PR-285/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/feature-IMAC-1414-add-env-cgap/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/main/259/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/PR-284/5/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/main/260/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Infrastructure Scanning/PR-286/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/IMAC Jenkins Release/PR-284/6/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/Deploy New IAM Roles/main/617/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/Deploy New IAM Roles/main/618/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/Compile Config/PR-100/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/IMAC/Compile Config/main/157/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Access - Scheduled/main/143/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Data/PR-654/4/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Data/main/118/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/17/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/13/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Data Workbench/Data Workbench Platform/DWB Data/main/119/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/11/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/19/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/15/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/10/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/18/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/14/infrastructure/terraform/.terraform
+02:06:05  Failed to delete /home/jenkins/workspace/CGAP/CGAP Infra - Apply - Viz-Tools/main/main/98/infrastructure/terraform/.terraform: [Errno 13] Permission denied: '/home/jenkins/workspace/CGAP/CGAP Infra - Apply - Viz-Tools/main/main/98/infrastructure/terraform/.terraform'
+02:06:05  Failed to delete /home/jenkins/workspace/CGAP/CGAP Infra - Data Acquisition - Apply/main/main/41/infrastructure/terraform/.terraform: [Errno 13] Permission denied: '/home/jenkins/workspace/CGAP/CGAP Infra - Data Acquisition - Apply/main/main/41/infrastructure/terraform/.terraform'
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/12/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/CGAP/CGAP Infrastructure/CGAP Infra - Cloud-Analytics/main/16/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Authentication/main/66/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/26/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/tmp-override-alert-day/25/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Data Context Library/main/892/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Api Gateway/main/38/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/move-alert-processing-to-pubrun/8/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/move-alert-processing-to-pubrun/10/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/move-alert-processing-to-pubrun/9/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Alerts Publisher/move-alert-processing-to-pubrun/7/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Logs/main/12/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/PR-386/9/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/8/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/13/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/2/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/6/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/1/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/10/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/5/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/217/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/14/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/218/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/214/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/215/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/ML Engineering/Risky NPIs Data Pipeline/main/216/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/3/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/12/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/swap-dwbconnectors-for-export-storage-integration/7/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/main/236/infrastructure/terraform/.terraform
+02:06:05  Deleted: /home/jenkins/workspace/Swift Insights Explorer/Query Builder/main/237/infrastructure/terraform/.terraform
+02:06:05  
+02:06:05  Initial size : 522.33 GB
+02:06:05  Final size   : 479.95 GB
+02:06:05  Freed space  : 42.38 GB
 
-pipeline {
 
-    agent {
-        label jte.keywords.project
-    }
 
-    triggers {
-        cron('0 2 * * 1-5')
-    }
-
-    stages {
-
-        stage('Disable Concurrent Builds') {
-            steps {
-                echo "Disabling Concurrent Builds"
-
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-            steps {
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-            steps {
-
-                echo "Starting EFS Cleanup..."
-
-                script {
-
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-
-                    def checkoutWorkspace = pwd()
-
-                    ws("${customPath}") {
-
-                        def cleanupWorkspace = pwd()
-
-                        dir("admin/scripts") {
-
-                            withEnv([
-                                "CLEANUP_WORKSPACE=${cleanupWorkspace}",
-                                "CHECKOUT_WORKSPACE=${checkoutWorkspace}"
-                            ]) {
-
-                                sh '''
-                                    /home/jenkins/anaconda3/envs/python312/bin/python3 \
-                                        -u cleanup_jenkins_efs.py \
-                                        --root /home/jenkins/workspace \
-                                        --dry-run \
-                                        --exclude-workspace "$CLEANUP_WORKSPACE" \
-                                        --exclude-workspace "$CHECKOUT_WORKSPACE" \
-                                        --report jenkins_efs_cleanup.csv
-                                '''
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
-
-
-
-
-
-
-##############################
-
-
-#!/usr/bin/env python3
-
-# Recursively remove .terraform directories of any age.
-# Remove eligible IMAC workspaces.
-# Report stale numeric Jenkins build directories older than 90 days (DRY RUN).
-# Numeric directories under main branches remain protected.
-# Protect Jenkins jobs, build history and current cleanup workspace.
-# Report initial size, final size and total freed space.
-
-import os
-import shutil
-import time
-from datetime import datetime
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from threading import Lock
-
-ROOT_DIR = "/home/jenkins/workspace"
-MAX_WORKERS = 8
-STALE_DAYS = 90
-MAX_SCAN_SECONDS = 300
-MAX_SIZE_SECONDS = 120
-PROGRESS_INTERVAL = 5000
-
-# Keep True until the maintenance window is confirmed.
-# False enables actual Terraform and IMAC workspace deletion.
-DRY_RUN = True
-
-SKIP_DIRS = {
-    ".git", ".svn", ".hg", "node_modules", "__pycache__",
-    ".venv", "venv", ".cache", ".mypy_cache", ".pytest_cache",
-    ".tox", ".gradle", ".m2", ".idea", ".vscode"
-}
-
-PROTECTED_DIRS = {
-    "jobs",
-    "builds",
-    ".jenkins-cwagent"
-}
-
-PROTECTED_FILES = {
-    "config.xml",
-    "build.xml",
-    "nextBuildNumber"
-}
-
-print_lock = Lock()
-
-ROOT_DEVICE = None
-PROTECTED_WORKSPACES = set()
-
-
-def format_size(size):
-    """Format storage size in GiB."""
-    return f"{size / (1024 ** 3):.2f} GiB"
-
-
-def is_inside(path, parent):
-    """Check whether a path is inside another path."""
-    path = os.path.abspath(path)
-    parent = os.path.abspath(parent)
-
-    return os.path.commonpath([path, parent]) == parent
-
-
-def is_protected_path(path):
-    """Protect Jenkins jobs, builds and current workspace."""
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    if any(part.lower() in PROTECTED_DIRS for part in parts):
-        return True
-
-    for workspace in PROTECTED_WORKSPACES:
-        if is_inside(path, workspace):
-            return True
-
-    return False
-
-
-def contains_active_workspace(path):
-    """Prevent deletion of a parent of the current workspace."""
-    return any(
-        is_inside(workspace, path)
-        for workspace in PROTECTED_WORKSPACES
-    )
-
-
-def is_imac_workspace(path):
-    """Identify nested and flat IMAC workspace directories."""
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    if len(parts) >= 2 and parts[0].upper() == "IMAC":
-        return True
-
-    return parts[0].upper().startswith(
-        ("IMAC_", "IMAC-", "IMAC ", "IMAC@")
-    )
-
-
-def get_dir_size_fast(path, deadline, exclude_paths=None):
-    """Measure regular file sizes without following symbolic links."""
-    total = 0
-    stack = [path]
-    complete = True
-
-    exclude_paths = exclude_paths or set()
-
-    while stack:
-        if time.monotonic() >= deadline:
-            complete = False
-            break
-
-        current = stack.pop()
-
-        if current in exclude_paths:
-            continue
-
-        try:
-            with os.scandir(current) as entries:
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        complete = False
-                        break
-
-                    if entry.path in exclude_paths:
-                        continue
-
-                    try:
-                        metadata = entry.stat(
-                            follow_symlinks=False
-                        )
-
-                        if metadata.st_dev != ROOT_DEVICE:
-                            continue
-
-                        if entry.is_file(follow_symlinks=False):
-                            total += metadata.st_size
-
-                        elif entry.is_dir(follow_symlinks=False):
-
-                            if not os.path.ismount(entry.path):
-                                stack.append(entry.path)
-
-                    except OSError:
-                        complete = False
-
-        except OSError:
-            complete = False
-
-        if not complete:
-            break
-
-    return total, complete
-
-
-def safe_cleanup_path(path):
-    """Validate that a cleanup target is inside ROOT_DIR."""
-    root = os.path.realpath(ROOT_DIR)
-    candidate = os.path.abspath(path)
-
-    if os.path.islink(candidate):
-        return False
-
-    if (
-        os.path.commonpath([root, candidate]) != root
-        or candidate == root
-    ):
-        return False
-
-    if os.path.realpath(candidate) != candidate:
-        return False
-
-    if not os.path.isdir(candidate):
-        return False
-
-    if is_protected_path(candidate):
-        return False
-
-    if contains_active_workspace(candidate):
-        return False
-
-    if os.path.ismount(candidate):
-        return False
-
-    if os.stat(candidate).st_dev != ROOT_DEVICE:
-        return False
-
-    return True
-
-
-def contains_protected_content(path, protect_numeric=True):
-    """Prevent deletion of Jenkins history or protected directories."""
-    stack = [path]
-    deadline = time.monotonic() + MAX_SCAN_SECONDS
-
-    while stack:
-
-        if time.monotonic() >= deadline:
-            return True
-
-        current = stack.pop()
-
-        try:
-            with os.scandir(current) as entries:
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        return True
-
-                    if is_protected_path(entry.path):
-                        return True
-
-                    if entry.name in PROTECTED_FILES:
-                        return True
-
-                    if entry.is_dir(follow_symlinks=False):
-
-                        if protect_numeric and entry.name.isdigit():
-                            return True
-
-                        if os.path.ismount(entry.path):
-                            return True
-
-                        if (
-                            entry.stat(
-                                follow_symlinks=False
-                            ).st_dev != ROOT_DEVICE
-                        ):
-                            return True
-
-                        stack.append(entry.path)
-
-        except OSError:
-            # Do not delete a directory that cannot be validated.
-            return True
-
-    return False
-
-
-def safe_terraform_path(path):
-    """Only permit eligible .terraform directories inside ROOT_DIR."""
-
-    if os.path.basename(path) != ".terraform":
-        return False
-
-    if not safe_cleanup_path(path):
-        return False
-
-    # Numeric directories inside .terraform are allowed.
-    return not contains_protected_content(
-        path,
-        protect_numeric=False
-    )
-
-
-def safe_imac_path(path):
-    """Only permit eligible IMAC workspace directories."""
-
-    if not is_imac_workspace(path):
-        return False
-
-    if not safe_cleanup_path(path):
-        return False
-
-    relative = os.path.relpath(path, ROOT_DIR)
-
-    # Preserve numeric workspace directories.
-    if any(
-        part.isdigit()
-        for part in relative.split(os.sep)
-    ):
-        return False
-
-    return not contains_protected_content(path)
-
-
-def process_candidate(item, deadline, exclude_paths=None):
-    path = item["path"]
-    item_type = item["type"]
-
-    result = {
-        "type": item_type,
-        "path": path,
-        "deleted": False,
-        "dry_run": False,
-        "skipped": False,
-        "size": 0,
-        "complete": True,
-        "error": False
-    }
-
-    try:
-
-        # Numeric directories remain dry-run only.
-        if item_type == "Numeric Build":
-
-            if not safe_cleanup_path(path):
-                result["skipped"] = True
-                return result
-
-            size, complete = get_dir_size_fast(
-                path,
-                deadline,
-                exclude_paths
-            )
-
-            result.update({
-                "size": size,
-                "complete": complete,
-                "dry_run": True
-            })
-
-            with print_lock:
-                print(
-                    f"DRY RUN - Numeric Build: {path} "
-                    f"({format_size(size)})"
-                    f"{'' if complete else ' [PARTIAL SIZE]'}",
-                    flush=True
-                )
-
-            return result
-
-        # Validate actual deletion targets.
-        if item_type == "Terraform":
-            safe = safe_terraform_path(path)
-
-        elif item_type == "IMAC Workspace":
-            safe = safe_imac_path(path)
-
-        else:
-            safe = False
-
-        if not safe:
-
-            result["skipped"] = True
-
-            with print_lock:
-                print(
-                    f"SKIPPED - Protected or unsafe "
-                    f"{item_type}: {path}",
-                    flush=True
-                )
-
-            return result
-
-        size, complete = get_dir_size_fast(
-            path,
-            deadline,
-            exclude_paths
-        )
-
-        result["size"] = size
-        result["complete"] = complete
-
-        if DRY_RUN or item.get("dry_run", False):
-
-            result["dry_run"] = True
-
-            with print_lock:
-                print(
-                    f"DRY RUN - Would delete {item_type}: "
-                    f"{path} ({format_size(size)})"
-                    f"{'' if complete else ' [PARTIAL SIZE]'}",
-                    flush=True
-                )
-
-            return result
-
-        # Revalidate immediately before deletion.
-        if item_type == "Terraform":
-            safe = safe_terraform_path(path)
-        else:
-            safe = safe_imac_path(path)
-
-        if not safe:
-            result["skipped"] = True
-            return result
-
-        # Delete the entire directory and its contents.
-        shutil.rmtree(path)
-
-        # Confirm that the directory was removed.
-        if os.path.lexists(path):
-            raise OSError(
-                "Directory remains after deletion"
-            )
-
-        result["deleted"] = True
-
-        with print_lock:
-
-            if complete:
-                print(
-                    f"DELETED - {item_type}: {path} "
-                    f"({format_size(size)})",
-                    flush=True
-                )
-
-            else:
-                print(
-                    f"DELETED - {item_type}: {path} "
-                    f"(size incomplete; at least "
-                    f"{format_size(size)} measured)",
-                    flush=True
-                )
-
-        return result
-
-    except OSError as error:
-
-        result["error"] = True
-        result["complete"] = False
-
-        with print_lock:
-            print(
-                f"FAILED - {item_type}: {path} ({error})",
-                flush=True
-            )
-
-        return result
-
-
-def find_stale_dirs(root, cutoff):
-    """Find .terraform directories and stale numeric builds outside main."""
-
-    stack = [(root, False, False)]
-    stale_dirs = []
-
-    scanned = 0
-    skipped = 0
-    errors = 0
-    timed_out = False
-
-    start_time = time.monotonic()
-    now = time.time()
-
-    while stack:
-
-        if time.monotonic() - start_time >= MAX_SCAN_SECONDS:
-            timed_out = True
-            break
-
-        current, under_main, under_stale_numeric = stack.pop()
-        scanned += 1
-
-        if scanned % PROGRESS_INTERVAL == 0:
-            print(
-                f"Scanned: {scanned} | "
-                f"Cleanup candidates: {len(stale_dirs)}",
-                flush=True
-            )
-
-        try:
-            with os.scandir(current) as entries:
-                for entry in entries:
-
-                    if (
-                        time.monotonic() - start_time
-                        >= MAX_SCAN_SECONDS
-                    ):
-                        timed_out = True
-                        break
-
-                    try:
-
-                        if not entry.is_dir(
-                            follow_symlinks=False
-                        ):
-                            continue
-
-                        if (
-                            is_protected_path(entry.path)
-                            or os.path.ismount(entry.path)
-                            or entry.stat(
-                                follow_symlinks=False
-                            ).st_dev != ROOT_DEVICE
-                        ):
-                            skipped += 1
-                            continue
-
-                        # Retain the original scan exclusions.
-                        if entry.name in SKIP_DIRS:
-                            skipped += 1
-                            continue
-
-                        is_terraform = entry.name == ".terraform"
-
-                        is_main_branch = (
-                            under_main
-                            or entry.name == "main"
-                        )
-
-                        is_numeric = entry.name.isdigit()
-
-                        modified = entry.stat(
-                            follow_symlinks=False
-                        ).st_mtime
-
-                        age_days = int(
-                            (now - modified) / 86400
-                        )
-
-                        if is_terraform:
-
-                            stale_dirs.append({
-                                "path": entry.path,
-                                "type": "Terraform",
-                                "modified": modified,
-                                "age_days": age_days
-                            })
-
-                            print(
-                                f"CANDIDATE ({age_days} days) | "
-                                f"Type: Terraform | "
-                                f"{entry.path}",
-                                flush=True
-                            )
-
-                            # The entire .terraform directory
-                            # will be deleted.
-                            continue
-
-                        is_stale_numeric = (
-                            is_numeric
-                            and not is_main_branch
-                            and not under_stale_numeric
-                            and modified < cutoff
-                        )
-
-                        if is_stale_numeric:
-
-                            stale_dirs.append({
-                                "path": entry.path,
-                                "type": "Numeric Build",
-                                "modified": modified,
-                                "age_days": age_days
-                            })
-
-                            print(
-                                f"CANDIDATE ({age_days} days) | "
-                                f"Type: Numeric Build | "
-                                f"Last Modified: "
-                                f"{datetime.fromtimestamp(modified).strftime('%Y-%m-%d %H:%M:%S')} | "
-                                f"{entry.path}",
-                                flush=True
-                            )
-
-                        # Continue scanning numeric directories
-                        # to discover nested .terraform caches.
-                        # Avoid reporting nested numeric directories
-                        # twice in the dry-run totals.
-                        stack.append((
-                            entry.path,
-                            is_main_branch,
-                            under_stale_numeric or is_stale_numeric
-                        ))
-
-                    except OSError as error:
-                        errors += 1
-
-                        print(
-                            f"Cannot inspect {entry.path}: {error}",
-                            flush=True
-                        )
-
-        except OSError as error:
-            errors += 1
-
-            print(
-                f"Cannot access {current}: {error}",
-                flush=True
-            )
-
-    return stale_dirs, {
-        "scanned": scanned,
-        "skipped": skipped,
-        "errors": errors,
-        "timed_out": timed_out,
-        "elapsed": time.monotonic() - start_time
-    }
-
-
-def find_imac_workspaces(root):
-    """Find eligible nested and flat IMAC workspace directories."""
-
-    workspaces = []
-    errors = 0
-
-    try:
-        with os.scandir(root) as entries:
-            for entry in entries:
-
-                if not entry.is_dir(follow_symlinks=False):
-                    continue
-
-                if is_protected_path(entry.path):
-                    continue
-
-                if (
-                    os.path.ismount(entry.path)
-                    or entry.stat(
-                        follow_symlinks=False
-                    ).st_dev != ROOT_DEVICE
-                ):
-                    continue
-
-                # Nested IMAC workspaces:
-                # /home/jenkins/workspace/IMAC/WorkspaceName
-
-                if entry.name.upper() == "IMAC":
-
-                    try:
-                        with os.scandir(entry.path) as children:
-                            for child in children:
-
-                                if not child.is_dir(
-                                    follow_symlinks=False
-                                ):
-                                    continue
-
-                                if is_protected_path(child.path):
-                                    continue
-
-                                if child.name == ".terraform":
-                                    continue
-
-                                workspaces.append({
-                                    "path": child.path,
-                                    "type": "IMAC Workspace"
-                                })
-
-                    except OSError as error:
-                        errors += 1
-
-                        print(
-                            f"Cannot scan IMAC: {error}",
-                            flush=True
-                        )
-
-                # Flat IMAC workspace directories:
-                # IMAC_Deploy_New_IAM_Roles
-                # IMAC_Admin_Cleanup
-                # IMAC_Example_PR-123
-
-                elif entry.name.upper().startswith(
-                    ("IMAC_", "IMAC-", "IMAC ", "IMAC@")
-                ):
-
-                    workspaces.append({
-                        "path": entry.path,
-                        "type": "IMAC Workspace"
-                    })
-
-    except OSError as error:
-        errors += 1
-
-        print(
-            f"Cannot scan IMAC workspaces: {error}",
-            flush=True
-        )
-
-    return workspaces, errors
-
-
-def process_candidates(items, exclude_paths=None):
-    """Process cleanup candidates using the original eight workers."""
-
-    results = []
-
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-
-        futures = [
-            executor.submit(
-                process_candidate,
-                item,
-                time.monotonic() + MAX_SIZE_SECONDS,
-                exclude_paths
-            )
-            for item in items
-        ]
-
-        for future in as_completed(futures):
-            results.append(future.result())
-
-    return results
-
-
-def main():
-    global ROOT_DEVICE
-
-    start_time = time.monotonic()
-    cutoff = time.time() - STALE_DAYS * 86400
-
-    if (
-        not os.path.isdir(ROOT_DIR)
-        or os.path.islink(ROOT_DIR)
-        or os.path.realpath(ROOT_DIR) != ROOT_DIR
-    ):
-        print(
-            f"ERROR: Missing or unsafe root directory: {ROOT_DIR}"
-        )
-
-        raise SystemExit(1)
-
-    ROOT_DEVICE = os.stat(ROOT_DIR).st_dev
-
-    # Protect the current Jenkins workspace and script directory.
-    current_workspace = os.environ.get("WORKSPACE")
-
-    if current_workspace:
-
-        current_workspace = os.path.realpath(current_workspace)
-
-        if (
-            current_workspace != ROOT_DIR
-            and is_inside(current_workspace, ROOT_DIR)
-        ):
-            PROTECTED_WORKSPACES.add(current_workspace)
-
-            PROTECTED_WORKSPACES.add(
-                current_workspace + "@tmp"
-            )
-
-    script_workspace = os.path.realpath(
-        os.path.join(
-            os.path.dirname(__file__),
-            "..",
-            ".."
-        )
-    )
-
-    if (
-        script_workspace != ROOT_DIR
-        and is_inside(script_workspace, ROOT_DIR)
-    ):
-        PROTECTED_WORKSPACES.add(script_workspace)
-
-        PROTECTED_WORKSPACES.add(
-            script_workspace + "@tmp"
-        )
-
-    if not DRY_RUN and not PROTECTED_WORKSPACES:
-        print(
-            "ERROR: Unable to identify the active cleanup workspace"
-        )
-        raise SystemExit(1)
-
-    print(f"Scanning: {ROOT_DIR}")
-    print(f"Build retention: {STALE_DAYS} days")
-    print(f"Maximum workers: {MAX_WORKERS}")
-
-    print(
-        f"Terraform cleanup: "
-        f"{'DRY RUN' if DRY_RUN else 'DELETE'}"
-    )
-
-    print(
-        f"IMAC workspace cleanup: "
-        f"{'DRY RUN' if DRY_RUN else 'DELETE'}"
-    )
-
-    print("Numeric builds: DRY RUN only; main excluded")
-
-    for workspace in sorted(PROTECTED_WORKSPACES):
-        print(f"Protected workspace: {workspace}")
-
-    # --------------------------------------------------------
-    # INITIAL STORAGE SIZE
-    # --------------------------------------------------------
-
-    print("\nCalculating initial workspace size...", flush=True)
-
-    initial_size, initial_complete = get_dir_size_fast(
-        ROOT_DIR,
-        time.monotonic() + MAX_SIZE_SECONDS
-    )
-
-    # --------------------------------------------------------
-    # DISCOVER CLEANUP CANDIDATES
-    # --------------------------------------------------------
-
-    stale_dirs, stats = find_stale_dirs(ROOT_DIR, cutoff)
-
-    terraform_dirs = [
-        item for item in stale_dirs
-        if item["type"] == "Terraform"
-    ]
-
-    numeric_dirs = [
-        item for item in stale_dirs
-        if item["type"] == "Numeric Build"
-    ]
-
-    results = []
-
-    scan_incomplete = (
-        stats["timed_out"]
-        or stats["errors"] > 0
-    )
-
-    # --------------------------------------------------------
-    # TERRAFORM CLEANUP
-    # --------------------------------------------------------
-
-    print(
-        f"\nFound {len(terraform_dirs)} Terraform directories",
-        flush=True
-    )
-
-    # If discovery is incomplete, preview rather than delete.
-    if scan_incomplete:
-
-        for item in terraform_dirs:
-            item["dry_run"] = True
-
-    terraform_results = process_candidates(terraform_dirs)
-
-    results.extend(terraform_results)
-
-    # Avoid double counting Terraform data in dry-run reports.
-    terraform_preview_paths = {
-        result["path"]
-        for result in terraform_results
-        if result["dry_run"]
-    }
-
-    # --------------------------------------------------------
-    # IMAC WORKSPACE CLEANUP
-    # --------------------------------------------------------
-
-    imac_workspaces, imac_scan_errors = find_imac_workspaces(
-        ROOT_DIR
-    )
-
-    print(
-        f"\nFound {len(imac_workspaces)} IMAC workspace candidates",
-        flush=True
-    )
-
-    terraform_failed = any(
-        result["error"]
-        for result in terraform_results
-    )
-
-    # Do not delete IMAC workspaces if scanning or Terraform
-    # cleanup encountered errors.
-    if (
-        scan_incomplete
-        or terraform_failed
-        or imac_scan_errors
-    ):
-
-        for item in imac_workspaces:
-            item["dry_run"] = True
-
-    imac_results = process_candidates(
-        imac_workspaces,
-        terraform_preview_paths
-    )
-
-    results.extend(imac_results)
-
-    # --------------------------------------------------------
-    # STALE NUMERIC DIRECTORIES - DRY RUN ONLY
-    # --------------------------------------------------------
-
-    print(
-        f"\nReporting {len(numeric_dirs)} stale numeric directories",
-        flush=True
-    )
-
-    numeric_results = process_candidates(
-        [
-            item for item in numeric_dirs
-            if os.path.isdir(item["path"])
-        ],
-        terraform_preview_paths
-    )
-
-    results.extend(numeric_results)
-
-    # --------------------------------------------------------
-    # FINAL STORAGE SIZE
-    # --------------------------------------------------------
-
-    print(
-        "\nCalculating final workspace size...",
-        flush=True
-    )
-
-    final_size, final_complete = get_dir_size_fast(
-        ROOT_DIR,
-        time.monotonic() + MAX_SIZE_SECONDS
-    )
-
-    # --------------------------------------------------------
-    # VERIFY TERRAFORM CLEANUP
-    # --------------------------------------------------------
-
-    terraform_remaining = sum(
-        os.path.lexists(item["path"])
-        for item in terraform_dirs
-    )
-
-    # --------------------------------------------------------
-    # CALCULATE FREED SPACE
-    # --------------------------------------------------------
-
-    terraform_deleted = [
-        result for result in terraform_results
-        if result["deleted"]
-    ]
-
-    imac_deleted = [
-        result for result in imac_results
-        if result["deleted"]
-    ]
-
-    terraform_freed = sum(
-        result["size"]
-        for result in terraform_deleted
-    )
-
-    imac_freed = sum(
-        result["size"]
-        for result in imac_deleted
-    )
-
-    total_freed = terraform_freed + imac_freed
-
-    numeric_potential = sum(
-        result["size"]
-        for result in numeric_results
-        if result["dry_run"]
-    )
-
-    terraform_potential = sum(
-        result["size"]
-        for result in terraform_results
-        if result["dry_run"]
-    )
-
-    imac_potential = sum(
-        result["size"]
-        for result in imac_results
-        if result["dry_run"]
-    )
-
-    failed = sum(
-        result["error"]
-        for result in results
-    )
-
-    incomplete_sizes = sum(
-        not result["complete"]
-        for result in results
-    )
-
-    total_scan_errors = (
-        stats["errors"] + imac_scan_errors
-    )
-
-    incomplete_cleanup = (
-        failed > 0
-        or total_scan_errors > 0
-        or stats["timed_out"]
-        or (
-            not DRY_RUN
-            and terraform_remaining > 0
-        )
-    )
-
-    # --------------------------------------------------------
-    # SINGLE CONSOLIDATED CLEANUP SUMMARY
-    # --------------------------------------------------------
-
-    print("\n" + "=" * 76)
-    print("JENKINS EFS WORKSPACE CLEANUP SUMMARY")
-    print("=" * 76)
-
-    print(
-        f"Root directory                : {ROOT_DIR}"
-    )
-
-    print(
-        f"Initial size                  : "
-        f"{format_size(initial_size)}"
-        f"{'' if initial_complete else ' (PARTIAL)'}"
-    )
-
-    print(
-        f"Final size                    : "
-        f"{format_size(final_size)}"
-        f"{'' if final_complete else ' (PARTIAL)'}"
-    )
-
-    print(
-        f"Terraform space freed         : "
-        f"{format_size(terraform_freed)}"
-    )
-
-    print(
-        f"IMAC workspace space freed    : "
-        f"{format_size(imac_freed)}"
-    )
-
-    print(
-        f"Total freed space             : "
-        f"{format_size(total_freed)}"
-    )
-
-    if initial_complete and final_complete:
-
-        print(
-            f"Observed size reduction       : "
-            f"{format_size(initial_size - final_size)}"
-        )
-
-    else:
-
-        print(
-            "Observed size reduction       : "
-            "Unavailable - partial measurement"
-        )
-
-    print("-" * 76)
-
-    print(
-        f"Terraform directories found   : {len(terraform_dirs)}"
-    )
-
-    print(
-        f"Terraform directories deleted : {len(terraform_deleted)}"
-    )
-
-    print(
-        f"Terraform directories left    : {terraform_remaining}"
-    )
-
-    print(
-        f"Terraform deletion failures   : "
-        f"{sum(r['error'] for r in terraform_results)}"
-    )
-
-    print(
-        f"Terraform dry-run saving      : "
-        f"{format_size(terraform_potential)}"
-    )
-
-    print("-" * 76)
-
-    print(
-        f"IMAC workspaces found         : {len(imac_workspaces)}"
-    )
-
-    print(
-        f"IMAC workspaces deleted       : {len(imac_deleted)}"
-    )
-
-    print(
-        f"IMAC workspaces skipped       : "
-        f"{sum(r['skipped'] for r in imac_results)}"
-    )
-
-    print(
-        f"IMAC deletion failures        : "
-        f"{sum(r['error'] for r in imac_results)}"
-    )
-
-    print(
-        f"IMAC dry-run saving           : "
-        f"{format_size(imac_potential)}"
-    )
-
-    print("-" * 76)
-
-    print(
-        f"Stale numeric directories     : {len(numeric_dirs)}"
-    )
-
-    print(
-        "Stale numeric deleted         : 0 (DRY RUN)"
-    )
-
-    print(
-        f"Potential stale build saving  : "
-        f"{format_size(numeric_potential)}"
-    )
-
-    print("-" * 76)
-
-    print(
-        f"Directories scanned           : {stats['scanned']}"
-    )
-
-    print(
-        f"Directories skipped           : {stats['skipped']}"
-    )
-
-    print(
-        f"Incomplete size calculations  : {incomplete_sizes}"
-    )
-
-    print(
-        f"Total deletion failures       : {failed}"
-    )
-
-    print(
-        f"Scan errors                   : {total_scan_errors}"
-    )
-
-    print(
-        "Jenkins jobs/builds           : PROTECTED BY PATH"
-    )
-
-    print(
-        "Current cleanup workspace     : PROTECTED"
-    )
-
-    print(
-        f"Space estimate                : "
-        f"{'PARTIAL' if incomplete_sizes else 'COMPLETE'}"
-    )
-
-    print(
-        f"Execution time                : "
-        f"{time.monotonic() - start_time:.2f} seconds"
-    )
-
-    if incomplete_cleanup:
-        cleanup_status = "INCOMPLETE"
-
-    elif DRY_RUN:
-        cleanup_status = "DRY RUN COMPLETE"
-
-    else:
-        cleanup_status = "COMPLETE WITH EXCLUSIONS"
-
-    print(
-        f"Cleanup status                : {cleanup_status}"
-    )
-
-    print("=" * 76)
-
-    if incomplete_cleanup:
-        raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    main()
