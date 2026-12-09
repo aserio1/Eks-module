@@ -1,1308 +1,324 @@
-#!/usr/bin/env python3
+Got this pr comments
 
-import argparse
-import csv
-import json
-import os
-import re
-import shutil
-import stat
-import time
-
-from pathlib import Path
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from threading import Lock
-from urllib.parse import unquote, urlparse
+infrastructure/terraform/variables.tf
+    condition = alltrue(flatten([
+      for tenant, config in var.tenants : [
+        for log_group in config.log_groups :
+        can(regex("^/${tenant}/[A-Za-z0-9_.#-]+/[A-Za-z0-9_.#-]+$", log_group))
+Member
+@Claudio-SidiKemvo Claudio-SidiKemvo yesterday
+The real Jenkins log group is /imac/jenkins/dev/builds (4 parts), so this regex would reject it. Could we allow more levels, like ^/${tenant}(/[A-Za-z0-9_.#-]+)+$, and use the real name in the tfvars?
 
 
-ROOT_DIR = "/home/jenkins/workspace"
-MAX_WORKERS = 8
-STALE_DAYS = 90
+src/functions/log_router/log_router.py
+            )
 
-MAX_SCAN_SECONDS = 300
-MAX_SIZE_SECONDS = 120
-PROGRESS_INTERVAL = 5000
+            if total_success != total_chunks:
+                raise RuntimeError(
+Member
+@Claudio-SidiKemvo Claudio-SidiKemvo yesterday
+with one shard, raising here makes Lambda retry the same batch for up to 24h, so one bad record or a short OpenSearch hiccup stops all ingestion. Could we add bisect_batch_on_function_error, maximum_retry_attempts and a failure destination on the event source mapping, or keep logging and continue?
 
-JENKINS_USER = "SVC-Jenkins-Agent"
-AWS_REGION = "us-east-1"
 
-SKIP_DIRS = {
-    ".git", ".svn", ".hg", "node_modules",
-    "__pycache__", ".venv", "venv", ".cache",
-    ".mypy_cache", ".pytest_cache", ".tox",
-    ".gradle", ".m2", ".idea", ".vscode",
+Nice cleanup moving everything into tenants 👍 Two things before merge: the README still tells teams to add accounts to source_account_ids, which this PR removes, so the onboarding steps need an update. Also, #20 (retention) and #21 (role mappings) touch log_router.py and opensearch.tf too. Want to agree on a merge order so we only rebase once?
+
+# IMAC LZA Multi-Tenant OpenSearch Logging Platform
+
+## Overview
+This platform provides centralized, multi-tenant log aggregation for the IMAC LZA environment. Log events are routed from CloudWatch via Kinesis into a managed OpenSearch domain, with each tenant's logs isolated in dedicated daily indices. Users reach OpenSearch Dashboards through a custom HHS OIG hostname and sign in with their Entra ID (SSO) account.
+
+## Architecture
+
+```mermaid
+flowchart LR
+    subgraph PROD["Product Account(s)"]
+        CWLG["CloudWatch Log Group<br/>+ subscription filter"]
+    end
+
+    subgraph USERS["HHS OIG Users"]
+        WS["Workstation<br/>(browser)"]
+        ZPA["Zscaler Private Access<br/>(ZPA)"]
+    end
+
+    subgraph SS["Shared Services VPC (10.28.8.0/22)"]
+        APPC["ZPA App Connectors"]
+    end
+
+    ENTRA["Entra ID<br/>Enterprise App (SAML)<br/>groups: aws-opensearch-{env}-admin<br/>aws-opensearch-{env}-user"]
+
+    subgraph LZA["IMAC LZA Account (055694273479) - VPC"]
+        DEST["CloudWatch Destination<br/>dev-imac-log-destination"]
+        KIN["Kinesis Data Stream<br/>dev-imac-cw-log-ingestion<br/>1 shard · KMS · 24h"]
+        LAMBDA["Lambda<br/>dev-imac-log-router<br/>decode · route by tenant · bulk write"]
+        SG["Security Group<br/>in: 443 from VPC + Shared Services<br/>out: 443 to VPC + S3"]
+        OS["Managed OpenSearch<br/>dev-imac-opensearch<br/>FGAC · index per tenant per day"]
+        DASH["OpenSearch Dashboards<br/>opensearch-imac-dev.aws.hhsoig.gov"]
+    end
+
+    CWLG -- "log events" --> DEST --> KIN --> LAMBDA
+    LAMBDA -- "SigV4 _bulk" --> OS
+
+    WS -- "HTTPS" --> ZPA --> APPC --> SG --> DASH
+    DASH --- OS
+    DASH <-. "SAML login<br/>(group claims)" .-> ENTRA
+    WS <-. "sign-in" .-> ENTRA
+
+    classDef ingest fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
+    classDef store fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
+    classDef access fill:#FFF3E0,stroke:#EF6C00,color:#E65100
+    classDef identity fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
+    classDef network fill:#ECEFF1,stroke:#455A64,color:#263238
+
+    class CWLG,DEST,KIN,LAMBDA ingest
+    class OS,DASH store
+    class WS,ZPA,APPC access
+    class ENTRA identity
+    class SG network
+```
+
+| Color | Path |
+| :--- | :--- |
+| 🟦 Blue | Log ingestion (CloudWatch → Kinesis → Lambda) |
+| 🟩 Green | Storage and Dashboards (OpenSearch) |
+| 🟧 Orange | User access path (Workstation → ZPA → Shared Services) |
+| 🟪 Purple | Identity (Entra ID SAML) |
+| ⬜ Grey | Network controls (security group) |
+
+## Tenant Routing
+Tenant name is derived from the **first part of the CloudWatch log group name**:
+
+| Log Group | Tenant | Index |
+| :--- | :--- | :--- |
+| `/imac/lambda/function` | imac | `logs-tenant-imac-YYYY.MM.DD` |
+| `/imac/jenkins/dev/builds` (Jenkins build logs) | imac | `logs-tenant-imac-YYYY.MM.DD` |
+| `/oams/lambda/function` | oams | `logs-tenant-oams-YYYY.MM.DD` |
+| `/unknown/...` | unknown | `logs-tenant-unknown-YYYY.MM.DD` |
+
+The router accepts JSON log lines (Lambda output) and plain text (e.g. Jenkins console output). Each log line becomes one document:
+
+| Field | Meaning |
+| :--- | :--- |
+| `message` | The log line (plain-text logs) |
+| `logGroup` / `logStream` | Where the line came from in CloudWatch |
+| `tenant` | Tenant the line was routed to |
+| `action_date` | When the router processed the line (index pattern time field) |
+| `timestamp` | Original CloudWatch event time, in epoch milliseconds |
+| `request_id` | Lambda request id when present, otherwise `no-request-id` |
+
+> If a JSON log line contains its own `tenant` field, that value is used instead of the log group prefix.
+
+## Key Resources
+
+| Resource | Name | Notes |
+| :--- | :--- | :--- |
+| **Kinesis Stream** | `dev-imac-cw-log-ingestion` | 1 shard, KMS, 24hr retention |
+| **CW Destination** | `dev-imac-log-destination` | Receives logs from source accounts |
+| **OpenSearch Domain** | `dev-imac-opensearch` | Managed, VPC-only, `t3.small.search`, FGAC |
+| **Dashboards URL** | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` | Custom endpoint, OCIO-issued cert (ACM) |
+| **Lambda** | `dev-imac-log-router` | Python 3.12, 512MB, 360s timeout |
+| **Lambda IAM Role** | `dev-imac-log-router-role` | Scoped to *imac* resources; OpenSearch IAM master user |
+| **S3 Artifacts** | `imac-dev-imac-lza-artifacts-hhsoig` | Lambda zips (`lambdas/functions/log_router.<git sha>.zip`) |
+| **CW Log Group** | `/aws/lambda/dev-imac-log-router` | 30 day retention |
+| **Entra SAML App** | OpenSearch Dashboards-`<ENV>` (OCIO-managed) | Groups `aws-opensearch-<env>-admin`, `aws-opensearch-<env>-user` |
+
+---
+
+## Cross-Account Log Ingestion
+Product teams send logs to the platform with a CloudWatch subscription filter on their log group, pointing to the IMAC destination:
+
+```
+arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination
+```
+
+**1. Allow the account (IMAC side).** Add it to `source_account_ids` in `dev-imac-lza.tfvars`. This lets the account subscribe (destination policy) and lets CloudWatch deliver its logs (destination role trust):
+
+```hcl
+source_account_ids = [
+  "213141505949", # Jenkins
+  "123456789012", # Example: OAMS account
+]
+```
+
+**2. Subscribe the log group (product side).** In the product account's Terraform:
+
+```hcl
+resource "aws_cloudwatch_log_subscription_filter" "to_imac_opensearch" {
+  name            = "to-imac-opensearch"
+  log_group_name  = "/<tenant>/<app>/<env>"   # first part = tenant
+  filter_pattern  = ""
+  destination_arn = "arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination"
 }
+```
 
-PROTECTED_DIRS = {
-    "jobs",
-    "builds",
-    ".jenkins-cwagent",
-}
+No IAM role is needed on the product side for a cross-account destination.
 
-print_lock = Lock()
+**Example: Jenkins build logs.** The dev Jenkins controller ships build logs to `/imac/jenkins/dev/builds` (CloudWatch agent, `imac-jenkins`), subscribed with `opensearch_log_destination_arn` in `dev.tfvars`. Prod Jenkins is not subscribed.
 
+---
 
-def log(message):
-    with print_lock:
-        print(message, flush=True)
+## Dashboard Access
 
+### Custom endpoint
+The domain is served on `opensearch-imac-dev.aws.hhsoig.gov` instead of the AWS-generated VPC endpoint.
 
-def gb(size):
-    return f"{size / (1024 ** 3):.2f} GiB"
+| Piece | Owner | Details |
+| :--- | :--- | :--- |
+| DNS | OCIO | CNAME → `vpc-dev-imac-opensearch-....us-east-1.es.amazonaws.com` (RITM0045459) |
+| Certificate | OCIO | Internal CA, RSA-4096, imported to ACM in `055694273479` |
+| Endpoint config | IMAC | `custom_endpoint` in tfvars; cert ARN looked up by domain in `data.tf` |
+| Network path | OCIO + IMAC | ZPA routes via the Shared Services VPC; SG allows `10.28.8.0/22` on 443 |
 
+```hcl
+custom_endpoint                = "opensearch-imac-dev.aws.hhsoig.gov"
+additional_allowed_cidr_blocks = ["10.28.8.0/22"] # Shared Services VPC (ZPA)
+```
 
-def get_mounts():
+> The Jenkins provisioning role needs `acm:ListCertificates`, `acm:DescribeCertificate`, `acm:GetCertificate` and `acm:ListTagsForCertificate` for the cert lookup. These live in the IMAC `project_infrastructure` policy in `imac-iam-config`.
 
-    mounts = {}
+### SSO (SAML with Entra ID)
+Users sign in to Dashboards at `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` with their HHS OIG Entra account. Access is limited to members of two Entra groups per environment, where `<env>` is the `prefix` (e.g. `dev`):
 
-    with open("/proc/self/mountinfo", encoding="utf-8") as source:
+| Entra group | OpenSearch roles | Access |
+| :--- | :--- | :--- |
+| `aws-opensearch-<env>-admin` | `all_access` (via `master_backend_role`) | Full admin, including security settings |
+| `aws-opensearch-<env>-user` | `readall` + `opensearch_dashboards_user` | Search and view logs, build their own visualizations |
 
-        for line in source:
+**How the login works**
+1. The browser opens the Dashboards URL and is redirected to Entra ID.
+2. The user signs in; Entra returns a SAML assertion with the user's UPN (NameID) and group names (groups claim).
+3. OpenSearch matches the group names to backend roles and applies FGAC permissions.
 
-            before, after = line.rstrip().split(" - ", 1)
+**Entra app settings (configured by OCIO)**
 
-            mount = re.sub(
-                r"\\([0-7]{3})",
-                lambda match: chr(int(match.group(1), 8)),
-                before.split()[4],
-            )
+| Setting | Value |
+| :--- | :--- |
+| App | OpenSearch Dashboards-`<ENV>` (dev: OpenSearch Dashboards-DEV) |
+| Reply URL (ACS) | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards/_opendistro/_security/saml/acs` |
+| Identifier (Entity ID) | Service provider entity ID from the domain's SAML settings in the console |
+| NameID | `user.userprincipalname` |
+| Groups claim | `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`, groups assigned to the application, emitted as names |
+| User assignment | Required; only the two groups above can sign in |
 
-            mounts[Path(mount)] = after.split()[0]
+**Terraform settings**
 
-    return mounts
+```hcl
+saml_enabled          = true
+saml_idp_entity_id    = "https://sts.windows.net/dad5f894-5309-4df6-9e48-232fdf1502ab/"
+saml_idp_metadata_url = "https://login.microsoftonline.com/dad5f894-5309-4df6-9e48-232fdf1502ab/federationmetadata/2007-06/federationmetadata.xml?appid=1f6aba4e-6832-49b8-9c6d-69f779d5686a"
+```
 
+- The admin group is built from `prefix` (`aws-opensearch-${prefix}-admin`), so each environment maps to its own group with no tfvars change.
+- The IdP metadata is downloaded from Entra at plan time (`data "http"`), so signing-certificate rotations are picked up on the next deploy. The parts that change on every download (a hidden first character, the document ID and signature) are stripped in `locals.tf` so plans stay clean.
+- When `saml_enabled = true`, the domain access policy also allows browser requests (`es:ESHttp*` from any principal) so users can reach the login page. Authentication and authorization are enforced by FGAC; the domain stays VPC-only and anonymous auth is disabled.
 
-def filesystem_type(path, mounts):
+**Read-only role mapping**
+The admin group is mapped in Terraform. The user group is currently mapped by hand in Dashboards (**Security → Roles → `readall` / `opensearch_dashboards_user` → Mapped users → Manage mapping**, backend role `aws-opensearch-<env>-user`). If the domain is ever rebuilt, re-add these mappings.
 
-    matches = [
-        (len(mount.parts), filesystem)
-        for mount, filesystem in mounts.items()
-        if path == mount or mount in path.parents
-    ]
+**Adding a user**
+Ask OCIO to add the user to `aws-opensearch-<env>-admin` or `aws-opensearch-<env>-user`. Group changes can take up to an hour to replicate.
 
-    return max(matches)[1] if matches else "unknown"
+> SSO must be added to the System Security Plan (SSP) before production rollout.
 
-
-# ======================================================
-# Original recursive directory size calculation
-# ======================================================
-
-def get_dir_size_fast(path, deadline):
-
-    total = 0
-    stack = [path]
-    complete = True
-
-    while stack:
-
-        if time.monotonic() >= deadline:
-            complete = False
-            break
-
-        current = stack.pop()
-
-        try:
-
-            with os.scandir(current) as entries:
-
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        complete = False
-                        break
-
-                    try:
-
-                        metadata = entry.stat(
-                            follow_symlinks=False
-                        )
-
-                        if stat.S_ISREG(metadata.st_mode):
-
-                            total += metadata.st_size
-
-                        elif stat.S_ISDIR(metadata.st_mode):
-
-                            stack.append(Path(entry.path))
-
-                    except OSError:
-
-                        complete = False
-
-        except OSError:
-
-            complete = False
-
-    return total, complete
-
-
-# ======================================================
-# Optional original CSV approval argument
-# ======================================================
-
-def load_approved_paths(filename):
-
-    if not filename:
-        return None
-
-    approved = set()
-
-    with open(filename, newline="", encoding="utf-8") as source:
-
-        reader = csv.DictReader(source)
-
-        if not {"path", "approved"}.issubset(
-            reader.fieldnames or []
-        ):
-            raise ValueError(
-                "CSV requires path and approved columns"
-            )
-
-        for row in reader:
-
-            if row["approved"].strip().lower() == "yes":
-
-                approved.add(
-                    Path(os.path.abspath(row["path"].strip()))
-                )
-
-    return approved
-
-
-# ======================================================
-# Existing Jenkins Secrets Manager credentials
-# ======================================================
-
-def get_secret(secret_name):
-
-    import boto3
-
-    client = boto3.client(
-        "secretsmanager",
-        region_name=AWS_REGION,
-    )
-
-    response = client.get_secret_value(
-        SecretId=secret_name
-    )
-
-    value = (
-        response.get("SecretString")
-        or response["SecretBinary"].decode()
-    )
-
-    try:
-
-        data = json.loads(value)
-
-        if isinstance(data, dict):
-
-            return (
-                data.get("token")
-                or data.get("api_token")
-                or data.get("password")
-                or value
-            )
-
-    except json.JSONDecodeError:
-
-        pass
-
-    return value
-
-
-# ======================================================
-# Jenkins job validation
-# Only required for full workspace cleanup
-# ======================================================
-
-def get_jenkins_jobs():
-
-    import requests
-
-    from requests.auth import HTTPBasicAuth
-
-    jenkins_url = os.environ.get(
-        "JENKINS_URL", ""
-    ).rstrip("/")
-
-    if not jenkins_url:
-        raise RuntimeError("JENKINS_URL is not configured")
-
-    origin = urlparse(jenkins_url)
-
-    if origin.scheme != "https":
-        raise RuntimeError("Jenkins API requires HTTPS")
-
-    environment = os.environ.get("JENKINS_ENV")
-
-    if not environment:
-
-        if origin.hostname.startswith("dev."):
-            environment = "dev"
-
-        elif origin.hostname == "jenkins.aws.hhsoig.gov":
-            environment = "prod"
-
-        else:
-            raise RuntimeError(
-                "Unable to identify Jenkins environment"
-            )
-
-    if environment not in ("dev", "prod"):
-        raise RuntimeError("Invalid Jenkins environment")
-
-    token = (
-        os.environ.get("JENKINS_API_TOKEN")
-        or get_secret(
-            f"{environment}-svc-jenkins-agent-token"
-        )
-    )
-
-    if not token:
-        raise RuntimeError("Jenkins API token is missing")
-
-    session = requests.Session()
-
-    session.auth = HTTPBasicAuth(
-        JENKINS_USER,
-        token,
-    )
-
-    # Use the existing internal CA bundle when available.
-    session.verify = (
-        os.environ.get("REQUESTS_CA_BUNDLE")
-        or os.environ.get("SSL_CERT_FILE")
-        or True
-    )
-
-    jobs = set()
-    folders = set()
-    visited = set()
-
-    def discover(url, prefix=""):
-
-        url = url.rstrip("/")
-
-        if url in visited:
-            raise RuntimeError("Repeated Jenkins API URL")
-
-        visited.add(url)
-
-        parsed = urlparse(url)
-
-        if (parsed.scheme, parsed.netloc) != (
-            origin.scheme, origin.netloc
-        ):
-            raise RuntimeError("Unexpected Jenkins API origin")
-
-        response = session.get(
-            f"{url}/api/json",
-            params={
-                "tree": "jobs[name,url,_class]"
-            },
-            timeout=60,
-            allow_redirects=False,
-        )
-
-        if response.status_code != 200:
-            raise RuntimeError(
-                f"Jenkins API returned HTTP {response.status_code}"
-            )
-
-        data = response.json()
-
-        if "jobs" not in data:
-            raise RuntimeError("Invalid Jenkins API response")
-
-        for job in data["jobs"]:
-
-            name = job["name"]
-
-            full_name = (
-                f"{prefix}/{name}"
-                if prefix else name
-            )
-
-            kind = job.get("_class", "").lower()
-
-            if any(
-                item in kind
-                for item in (
-                    "folder",
-                    "multibranch",
-                    "computedfolder",
-                )
-            ):
-
-                folders.add(full_name)
-
-                discover(
-                    job["url"],
-                    full_name,
-                )
-
-            else:
-
-                jobs.add(full_name)
-
-    try:
-
-        discover(jenkins_url)
-
-    finally:
-
-        session.close()
-
-    if not jobs:
-        raise RuntimeError("Jenkins job inventory is empty")
-
-    return jobs, folders
-
-
-# ======================================================
-# Main cleanup
-# ======================================================
-
-def main():
-
-    parser = argparse.ArgumentParser(
-        description="Jenkins EFS Workspace Cleanup"
-    )
-
-    mode = parser.add_mutually_exclusive_group()
-
-    mode.add_argument(
-        "--dry-run",
-        action="store_true",
-    )
-
-    mode.add_argument(
-        "--execute",
-        action="store_true",
-    )
-
-    parser.add_argument(
-        "--root",
-        default=ROOT_DIR,
-    )
-
-    parser.add_argument(
-        "--days",
-        type=int,
-        default=STALE_DAYS,
-    )
-
-    parser.add_argument(
-        "--approved-csv",
-        default=None,
-    )
-
-    parser.add_argument(
-        "--maintenance-confirmed",
-        action="store_true",
-    )
-
-    parser.add_argument(
-        "--exclude-workspace",
-        action="append",
-        default=[],
-    )
-
-    args = parser.parse_args()
-
-    dry_run = not args.execute
-
-    root = Path(os.path.abspath(args.root))
-
-    if args.days < 1:
-        parser.error("Retention must be at least one day")
-
-    if (
-        root == Path("/")
-        or not root.is_dir()
-        or root.is_symlink()
-        or root.resolve() != root
-    ):
-        parser.error(f"Invalid cleanup root: {root}")
-
-    if not dry_run and not args.maintenance_confirmed:
-        parser.error("Maintenance confirmation is required")
-
-    try:
-
-        approved = load_approved_paths(
-            args.approved_csv
-        )
-
-        mounts = get_mounts()
-
-    except (OSError, ValueError, KeyError) as error:
-
-        parser.error(str(error))
-
-    mount_type = filesystem_type(root, mounts)
-
-    log(f"Cleanup root: {root}")
-    log(f"Workspace filesystem: {mount_type}")
-
-    if mount_type not in ("nfs", "nfs4"):
-
-        log(
-            "WARNING: Root is not a verified EFS/NFS mount."
-        )
-
-    excluded = {
-        Path(path).resolve()
-        for path in args.exclude_workspace
-    }
-
-    if os.environ.get("WORKSPACE"):
-
-        excluded.add(
-            Path(os.environ["WORKSPACE"]).resolve()
-        )
-
-    excluded = {
-        path for path in excluded
-        if root in path.parents
-    }
-
-    excluded |= {
-        Path(str(path) + "@tmp")
-        for path in excluded
-    }
-
-    if args.approved_csv:
-
-        approval_file = Path(args.approved_csv).resolve()
-
-        if root in approval_file.parents:
-
-            excluded.add(approval_file)
-
-    if not dry_run and not excluded:
-        parser.error("Active cleanup workspace must be excluded")
-
-    cutoff = time.time() - args.days * 86400
-
-    scan_errors = []
-    records = []
-
-    # --------------------------------------------------
-    # Protect active workspaces and Jenkins build history
-    # --------------------------------------------------
-
-    def protected(path):
-
-        if any(
-            part.lower() in PROTECTED_DIRS
-            for part in path.relative_to(root).parts
-        ):
-            return True
-
-        return any(
-            path == item or item in path.parents
-            for item in excluded
-        )
-
-    def contains_excluded(path):
-
-        return any(
-            path == item or path in item.parents
-            for item in excluded
-        )
-
-    # --------------------------------------------------
-    # Classify IMAC, PALACE and other workspaces
-    # --------------------------------------------------
-
-    def category(path):
-
-        relative = str(
-            path.relative_to(root)
-        ).upper()
-
-        for team in ("IMAC", "PALACE"):
-
-            if re.search(
-                r"(^|[/_\-\s])"
-                + team
-                + r"($|[/_\-\s@])",
-                relative,
-            ):
-
-                return team
-
-        return "Other"
-
-    # --------------------------------------------------
-    # Original recursive Terraform discovery
-    # --------------------------------------------------
-
-    def find_terraform_dirs():
-
-        found = []
-        stack = [root]
-
-        scanned = 0
-
-        deadline = (
-            time.monotonic() + MAX_SCAN_SECONDS
-        )
-
-        while stack:
-
-            if time.monotonic() >= deadline:
-
-                scan_errors.append(
-                    "Terraform discovery timed out"
-                )
-
-                break
-
-            current = stack.pop()
-
-            scanned += 1
-
-            if scanned % PROGRESS_INTERVAL == 0:
-
-                log(
-                    f"Scanned: {scanned} | "
-                    f"Terraform directories: {len(found)}"
-                )
-
-            try:
-
-                with os.scandir(current) as entries:
-
-                    for entry in entries:
-
-                        if time.monotonic() >= deadline:
-
-                            scan_errors.append(
-                                "Terraform discovery timed out"
-                            )
-
-                            return found
-
-                        if not entry.is_dir(
-                            follow_symlinks=False
-                        ):
-
-                            continue
-
-                        path = Path(entry.path)
-
-                        if protected(path):
-                            continue
-
-                        if entry.name == ".terraform":
-
-                            found.append(path)
-
-                            continue
-
-                        if entry.name in SKIP_DIRS:
-                            continue
-
-                        # Preserve the original recursive
-                        # discovery across nested filesystems.
-                        stack.append(path)
-
-            except OSError as error:
-
-                scan_errors.append(str(error))
-
-                log(f"Cannot access {current}: {error}")
-
-        return found
-
-    # --------------------------------------------------
-    # Jenkins job name matching
-    # --------------------------------------------------
-
-    def normalize(name):
-
-        return "/".join(
-            re.sub(
-                r"@(?:tmp|script|libs|\d+)$",
-                "",
-                unquote(part),
-            )
-            for part in name.split("/")
-        )
-
-    def flatten(name):
-
-        return re.sub(
-            r"[^a-zA-Z0-9]+",
-            "_",
-            name,
-        ).strip("_").lower()
-
-    def job_exists(path, jobs, folders):
-
-        name = normalize(
-            str(path.relative_to(root))
-        )
-
-        if name in folders:
-            return True
-
-        for job in jobs:
-
-            job_name = normalize(job)
-
-            if (
-                name == job_name
-                or name.startswith(job_name + "/")
-                or job_name.startswith(name + "/")
-            ):
-
-                return True
-
-            if flatten(name) in (
-                flatten(job_name),
-                f"c_{flatten(job_name)}",
-            ):
-
-                return True
-
-            # Protect equivalent jobs in restructured folders.
-            if name.split("/")[-1] == job_name.split("/")[-1]:
-
-                return True
-
-        return False
-
-    # --------------------------------------------------
-    # Validate directory age and contents
-    # --------------------------------------------------
-
-    def inspect_tree(path, workspace=False):
-
-        total = 0
-
-        stack = [path]
-
-        deadline = (
-            time.monotonic() + MAX_SIZE_SECONDS
-        )
-
-        device = path.stat().st_dev
-
-        while stack:
-
-            if time.monotonic() >= deadline:
-
-                raise RuntimeError(
-                    f"Directory validation timed out: {path}"
-                )
-
-            current = stack.pop()
-
-            metadata = current.lstat()
-
-            if metadata.st_dev != device:
-
-                raise RuntimeError(
-                    f"Nested filesystem detected: {current}"
-                )
-
-            if workspace and metadata.st_mtime >= cutoff:
-
-                return None
-
-            with os.scandir(current) as entries:
-
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-
-                        raise RuntimeError(
-                            f"Directory validation timed out: {path}"
-                        )
-
-                    child = Path(entry.path)
-
-                    metadata = entry.stat(
-                        follow_symlinks=False
-                    )
-
-                    if protected(child):
-
-                        return None
-
-                    if workspace and entry.name in (
-                        "config.xml",
-                        "build.xml",
-                        "nextBuildNumber",
-                    ):
-
-                        return None
-
-                    if workspace and metadata.st_mtime >= cutoff:
-
-                        return None
-
-                    if stat.S_ISREG(metadata.st_mode):
-
-                        if metadata.st_dev != device:
-
-                            return None
-
-                        total += metadata.st_size
-
-                    elif stat.S_ISDIR(metadata.st_mode):
-
-                        if (
-                            child in mounts
-                            or metadata.st_dev != device
-                        ):
-
-                            return None
-
-                        if workspace and (
-                            entry.name.isdigit()
-                            or entry.name.lower() == "main"
-                        ):
-
-                            return None
-
-                        stack.append(child)
-
-        return total
-
-    # --------------------------------------------------
-    # Validate deletion targets
-    # --------------------------------------------------
-
-    def safe_target(path, workspace=False):
-
-        if (
-            path == root
-            or root not in path.parents
-            or not path.is_dir()
-            or path.is_symlink()
-            or path.resolve() != path
-            or protected(path)
-            or contains_excluded(path)
-            or path in mounts
-        ):
-
-            return False
-
-        if workspace:
-
-            if any(
-                part.isdigit() or part.lower() == "main"
-                for part in path.relative_to(root).parts
-            ):
-
-                return False
-
-        elif path.name != ".terraform":
-
-            return False
-
-        return True
-
-    # --------------------------------------------------
-    # Discover stale Jenkins workspaces
-    # --------------------------------------------------
-
-    def find_stale_workspaces(jobs, folders):
-
-        found = []
-
-        stack = [root]
-
-        deadline = (
-            time.monotonic() + MAX_SCAN_SECONDS
-        )
-
-        while stack:
-
-            if time.monotonic() >= deadline:
-
-                scan_errors.append(
-                    "Workspace discovery timed out"
-                )
-
-                break
-
-            current = stack.pop()
-
-            try:
-
-                with os.scandir(current) as entries:
-
-                    for entry in entries:
-
-                        if time.monotonic() >= deadline:
-
-                            scan_errors.append(
-                                "Workspace discovery timed out"
-                            )
-
-                            return found
-
-                        if not entry.is_dir(
-                            follow_symlinks=False
-                        ):
-
-                            continue
-
-                        path = Path(entry.path)
-
-                        if (
-                            protected(path)
-                            or entry.name in SKIP_DIRS
-                            or entry.name == ".terraform"
-                            or entry.name.isdigit()
-                            or entry.name.lower() == "main"
-                        ):
-
-                            continue
-
-                        relative = path.relative_to(root)
-
-                        name = normalize(str(relative))
-
-                        parent = normalize(
-                            str(path.parent.relative_to(root))
-                        )
-
-                        top_level = len(relative.parts) == 1
-
-                        branch_workspace = (
-                            entry.name.upper().startswith("PR-")
-                            and parent in folders
-                        )
-
-                        explicitly_approved = (
-                            approved is not None
-                            and path in approved
-                        )
-
-                        has_approved_child = (
-                            approved is not None
-                            and any(
-                                path in item.parents
-                                for item in approved
-                            )
-                        )
-
-                        candidate = (
-                            top_level
-                            or branch_workspace
-                            or explicitly_approved
-                        )
-
-                        if (
-                            candidate
-                            and not has_approved_child
-                            and not job_exists(path, jobs, folders)
-                            and safe_target(path, workspace=True)
-                            and path.stat().st_mtime < cutoff
-                            and (
-                                approved is None
-                                or path in approved
-                            )
-                        ):
-
-                            size = inspect_tree(
-                                path,
-                                workspace=True,
-                            )
-
-                            if size is not None:
-
-                                found.append(path)
-
-                                continue
-
-                        if (
-                            name in folders
-                            or contains_excluded(path)
-                            or has_approved_child
-                        ):
-
-                            stack.append(path)
-
-            except (OSError, RuntimeError) as error:
-
-                scan_errors.append(str(error))
-
-                log(f"Cannot inspect {current}: {error}")
-
-        return found
-
-    # --------------------------------------------------
-    # Process cleanup candidate
-    # --------------------------------------------------
-
-    def process_candidate(item):
-
-        path, label = item
-
-        workspace = label != "Terraform"
-
-        result = {
-            "path": path,
-            "category": label,
-            "status": "SKIPPED",
-            "freed": 0,
-            "potential": 0,
-        }
-
-        try:
-
-            if not safe_target(path, workspace):
-
-                return result
-
-            if workspace:
-
-                if job_exists(path, jobs, folders):
-
-                    return result
-
-                if approved is not None and path not in approved:
-
-                    return result
-
-            size = inspect_tree(
-                path,
-                workspace=workspace,
-            )
-
-            if size is None:
-
-                return result
-
-            if dry_run:
-
-                result["status"] = "DRY-RUN"
-                result["potential"] = size
-
-                log(
-                    f"DRY-RUN - {label}: "
-                    f"{path} ({gb(size)})"
-                )
-
-                return result
-
-            # Never delete from an unverified local filesystem.
-            current_mounts = get_mounts()
-
-            if filesystem_type(
-                path, current_mounts
-            ) not in ("nfs", "nfs4"):
-
-                result["status"] = "BLOCKED"
-
-                log(f"BLOCKED - Unverified EFS target: {path}")
-
-                return result
-
-            if current_mounts != mounts:
-
-                raise RuntimeError(
-                    "Filesystem mounts changed during cleanup"
-                )
-
-            if not safe_target(path, workspace):
-
-                raise RuntimeError(
-                    "Deletion target changed"
-                )
-
-            shutil.rmtree(path)
-
-            if os.path.lexists(path):
-
-                raise RuntimeError(
-                    "Directory remains after deletion"
-                )
-
-            result["status"] = "DELETED"
-            result["freed"] = size
-
-            log(
-                f"DELETED - {label}: "
-                f"{path} ({gb(size)})"
-            )
-
-        except (OSError, RuntimeError) as error:
-
-            result["status"] = "FAILED"
-
-            log(f"FAILED - {path}: {error}")
-
-        return result
-
-    def process(items):
-
-        results = []
-
-        with ThreadPoolExecutor(
-            max_workers=MAX_WORKERS
-        ) as executor:
-
-            futures = [
-                executor.submit(
-                    process_candidate,
-                    item,
-                )
-                for item in items
-            ]
-
-            for future in as_completed(futures):
-
-                results.append(future.result())
-
-        return results
-
-    # --------------------------------------------------
-    # Initial workspace size
-    # --------------------------------------------------
-
-    initial_size, initial_complete = get_dir_size_fast(
-        root,
-        time.monotonic() + MAX_SIZE_SECONDS,
-    )
-
-    # --------------------------------------------------
-    # Discover Terraform directories FIRST
-    # No Jenkins API dependency
-    # --------------------------------------------------
-
-    terraform_dirs = find_terraform_dirs()
-
-    log(
-        f"Terraform directories found: "
-        f"{len(terraform_dirs)}"
-    )
-
-    # --------------------------------------------------
-    # Jenkins API validation for full workspace cleanup
-    # --------------------------------------------------
-
-    jobs = set()
-    folders = set()
-
-    api_valid = False
-
-    try:
-
-        jobs, folders = get_jenkins_jobs()
-
-        api_valid = True
-
-        log(f"Jenkins jobs validated: {len(jobs)}")
-
-    except Exception as error:
-
-        log(
-            f"WARNING: Jenkins API validation failed: "
-            f"{error}"
-        )
-
-        log("Full workspace cleanup skipped.")
-
-    stale_workspaces = (
-        find_stale_workspaces(jobs, folders)
-        if api_valid else []
-    )
-
-    log(
-        f"Stale workspaces found: "
-        f"{len(stale_workspaces)}"
-    )
-
-    # --------------------------------------------------
-    # Process full workspaces first to avoid double counting
-    # --------------------------------------------------
-
-    if dry_run or not scan_errors:
-
-        if api_valid:
-
-            records.extend(
-                process([
-                    (path, category(path))
-                    for path in stale_workspaces
-                ])
-            )
-
-        processed_workspaces = {
-            record["path"]
-            for record in records
-            if record["status"] in (
-                "DELETED",
-                "DRY-RUN",
-            )
-        }
-
-        terraform_targets = [
-            (path, "Terraform")
-            for path in terraform_dirs
-            if path.exists()
-            and not any(
-                workspace in path.parents
-                for workspace in processed_workspaces
-            )
-        ]
-
-        workspace_failed = any(
-            record["status"] == "FAILED"
-            for record in records
-        )
-
-        if dry_run or not workspace_failed:
-
-            records.extend(
-                process(terraform_targets)
-            )
-
-    else:
-
-        log("Deletion blocked because discovery was incomplete.")
-
-    # --------------------------------------------------
-    # Final workspace size
-    # --------------------------------------------------
-
-    final_size, final_complete = get_dir_size_fast(
-        root,
-        time.monotonic() + MAX_SIZE_SECONDS,
-    )
-
-    # --------------------------------------------------
-    # Single consolidated cleanup summary
-    # --------------------------------------------------
-
-    def deleted_count(label):
-
-        return sum(
-            record["category"] == label
-            and record["status"] == "DELETED"
-            for record in records
-        )
-
-    failed = sum(
-        record["status"] == "FAILED"
-        for record in records
-    )
-
-    blocked = sum(
-        record["status"] == "BLOCKED"
-        for record in records
-    )
-
-    freed_space = sum(
-        record["freed"]
-        for record in records
-    )
-
-    potential_space = sum(
-        record["potential"]
-        for record in records
-    )
-
-    incomplete = bool(
-        failed
-        or blocked
-        or scan_errors
-        or not api_valid
-        or not initial_complete
-        or not final_complete
-        or not any(
-            filesystem in ("nfs", "nfs4")
-            for mount, filesystem in mounts.items()
-            if mount == root
-            or root in mount.parents
-            or mount in root.parents
-        )
-    )
-
-    if incomplete:
-
-        status = "INCOMPLETE"
-
-    elif dry_run:
-
-        status = "DRY-RUN COMPLETE"
-
-    else:
-
-        status = "SUCCESS"
-
-    print()
-    print("=" * 44)
-    print("JENKINS EFS WORKSPACE CLEANUP SUMMARY")
-    print("=" * 44)
-
-    print(
-        f"Mode                    : "
-        f"{'DRY-RUN' if dry_run else 'EXECUTE'}"
-    )
-
-    print(
-        f".terraform deleted      : "
-        f"{deleted_count('Terraform')}"
-    )
-
-    print(
-        f"IMAC workspaces deleted : "
-        f"{deleted_count('IMAC')}"
-    )
-
-    print(
-        f"PALACE deleted          : "
-        f"{deleted_count('PALACE')}"
-    )
-
-    print(
-        f"Other workspaces deleted: "
-        f"{deleted_count('Other')}"
-    )
-
-    print(f"Failed deletions        : {failed}")
-
-    if blocked:
-        print(f"Blocked deletions       : {blocked}")
-
-    print()
-
-    print(
-        f"Initial size            : {gb(initial_size)}"
-        f"{'' if initial_complete else ' (partial)'}"
-    )
-
-    print(
-        f"Final size              : {gb(final_size)}"
-        f"{'' if final_complete else ' (partial)'}"
-    )
-
-    print(f"Total freed space       : {gb(freed_space)}")
-
-    if dry_run:
-
-        print(
-            f"Potential freed space   : "
-            f"{gb(potential_space)}"
-        )
-
-    print()
-    print(f"Cleanup status          : {status}")
-    print("=" * 44)
-
-    return int(incomplete)
-
-
-if __name__ == "__main__":
-
-    raise SystemExit(main())
+### SSM tunnel (retired)
+Dashboards was originally reached through an SSM port-forwarding tunnel. It was removed once the custom endpoint and SSO were in place (`enable_dashboard_tunnel = false`). The `opensearch_tunnel` module is kept in case a fallback is ever needed.
+
+---
+
+## Log Router Build & Deploy
+The `log_router` Lambda is built and deployed by the pipeline. No manual zip, upload or version bump.
+
+1. The JTE `lambda` library (`jte.libraries.lambda.build()`) installs `requirements.txt` from the internal package mirror and zips the function. On `main` it uploads `log_router.<git sha>.zip` to the artifacts bucket.
+2. The Jenkinsfile passes the same commit SHA to `terraform plan` as `lambda_version`, so the Lambda points at that zip.
+3. The apply on `main` deploys it.
+
+Build order comes from `src/manifest.json`. Keep `requirements.txt` pinned, and don't commit build output (`package/`, `*.zip`) in the function folder: everything in it is copied into the zip.
+
+---
+
+## Operational Notes
+- **Storage:** the dev domain has 10 GB and no retention policy yet. Check free space with the `FreeStorageSpace` CloudWatch metric (`AWS/ES`); OpenSearch blocks writes near 95% used.
+- **Dashboards index pattern:** `logs-tenant-*`, time field `action_date`.
+
+---
+
+## AOSS vs Managed OpenSearch
+The platform supports both **Amazon OpenSearch Serverless (AOSS)** and **Managed OpenSearch**. Currently, managed is active while AOSS SCP enablement is pending in this LZA environment.
+
+Switching is controlled via `dev-imac-lza.tfvars` — **no code changes needed**:
+
+```hcl
+# Managed OpenSearch active (current)
+use_managed  = true
+aoss_enabled = false
+
+# AOSS active (future)
+use_managed  = false
+aoss_enabled = true
+```
+
+### Why managed over AOSS for now:
+AOSS requires a minimum of 4 OCUs at **$0.24/hr**, running **~$700+/month** even at idle. A `t3.small.search` managed instance costs significantly less for dev and low-volume workloads. AOSS infrastructure is kept dormant in Terraform and can be reactivated by flipping the flags above.
+
+---
+
+## Testing & Verification
+
+### **1. Connectivity Test**
+Confirm the domain is reachable and the Lambda has master user permissions.
+```bash
+aws lambda invoke \
+  --function-name dev-imac-log-router \
+  --payload '{}' \
+  --cli-binary-format raw-in-base64-out \
+  response.json && cat response.json | jq .
+```
+
+### **2. Bulk Write Test**
+Verify full Kinesis decompression and tenant-based index routing using the smoke test payload.
+```bash
+aws lambda invoke \
+  --function-name dev-imac-log-router \
+  --payload file://tests/smoke/test_event.json \
+  --cli-binary-format raw-in-base64-out \
+  response.json && cat response.json | jq .
+```
+
+### **3. End-to-End Kinesis Test**
+Publish a test record directly to the Kinesis stream and confirm it flows through to OpenSearch.
+```bash
+# Encode and publish a test CloudWatch log payload
+PAYLOAD=$(cat tests/smoke/test_event.json | jq -r '.Records[0].kinesis.data')
+
+aws kinesis put-record \
+  --stream-name dev-imac-cw-log-ingestion \
+  --partition-key "imac" \
+  --data "$PAYLOAD"
+
+# Check logs after ~30 seconds
+aws logs tail /aws/lambda/dev-imac-log-router --since 2m
+```
+
+### **4. Check Logs**
+```bash
+aws logs tail /aws/lambda/dev-imac-log-router --since 5m
+```
+
+### **5. Dashboard and SSO Test**
+1. Open `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards`. You should be redirected to the Microsoft sign-in page.
+2. After signing in, click the user icon (top right) → **View roles and identities**.
+3. **Backend roles** should list your Entra group (e.g. `aws-opensearch-<env>-admin`). **Roles** should include `all_access` for admins, or `readall` and `opensearch_dashboards_user` for read-only users.
+
+### Troubleshooting
+
+| Symptom | Likely cause | Fix |
+| :--- | :--- | :--- |
+| `ERR_CONNECTION_CLOSED` / timeout | ZPA or SG not allowing the path | Confirm the Shared Services CIDR is in `additional_allowed_cidr_blocks`; check ZPA app segment with OCIO |
+| `User: anonymous is not authorized` | SAML not enabled | Set `saml_enabled = true` and redeploy |
+| Login works but no permissions | Groups claim missing or sending Object IDs | Check **View roles and identities**; confirm the claim emits group names |
+| `AADSTS50105` on the Microsoft page | User isn't in either Entra group | Ask OCIO to add them; allow up to an hour |
+| "Missing Role" after login | Group not mapped to an OpenSearch role | Check the role mappings under **Security → Roles** |
+| SAML signature / invalid metadata error | Entra metadata could not be read or changed | Re-run the pipeline; check the `data.http.entra_metadata` read in the plan |
+| Logs reach CloudWatch but not OpenSearch | Subscription filter missing on the source log group | `aws logs describe-subscription-filters --log-group-name <group>` in the source account |
+| `DeliveryErrors` on the source log group | Destination role doesn't trust the source account | Make sure the account is in `source_account_ids` and redeploy |
+| `Parse failed` / no `Bulk write` in router logs | Router running old code | Check the Lambda's `s3_key` matches the latest commit on `main` |
+| Logs found in Discover but time looks off | `action_date` is processing time | Use the timestamp inside `message`, or `timestamp` (epoch ms) |
