@@ -1,35 +1,35 @@
 Unit Test: Python
 3s
-Started 23m ago
+Started 45s ago
 utility
 More actions
 Running PyTest in block mode: SUCCESS
 3ms
 # Retrieve Redis container IP dynamically. Needed for running redis-mock in python echo "Exporting Redis container variables needed for executing redis-mock python tests" set +x REDIS_CONTAINER_IP=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' redis-container 2>/dev/null) >/dev/null # Export the environment variable. Needed for running redis-mock in python export REDIS_CONTAINER_IP set -x if command -v ~/anaconda3/bin/conda &> /dev/null then echo "Activating Conda $ENV_NAME" set +x source ~/anaconda3/bin/activate $ENV_NAME set -x fi python3 --version python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
-0.82s
-12:19:05  + echo 'Exporting Redis container variables needed for executing redis-mock python tests'
-12:19:05  Exporting Redis container variables needed for executing redis-mock python tests
-12:19:05  + set +x
-12:19:05  + command -v /home/jenkins/anaconda3/bin/conda
-12:19:05  + echo 'Activating Conda python312'
-12:19:05  Activating Conda python312
-12:19:05  + set +x
-12:19:05  + python3 --version
-12:19:05  Python 3.12.4
-12:19:05  + python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
-12:19:05  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
-12:19:05    self._warn("No data was collected.", slug="no-data-collected")
-12:19:05  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
-12:19:05  
-12:19:05    warnings.warn(CovReportWarning(message), stacklevel=1)
-12:19:05  ============================= test session starts ==============================
-12:19:05  platform linux -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0
-12:19:05  rootdir: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/12
-12:19:05  plugins: cov-7.1.0
-12:19:05  collected 0 items
-12:19:05  
-12:19:05  WARNING: Failed to generate report: No data to report.
-12:19:05  
-12:19:05  
-12:19:05  ============================ no tests ran in 0.08s =============================
+0.8s
+12:59:09  + echo 'Exporting Redis container variables needed for executing redis-mock python tests'
+12:59:09  Exporting Redis container variables needed for executing redis-mock python tests
+12:59:09  + set +x
+12:59:09  + command -v /home/jenkins/anaconda3/bin/conda
+12:59:09  + echo 'Activating Conda python312'
+12:59:09  Activating Conda python312
+12:59:09  + set +x
+12:59:09  + python3 --version
+12:59:09  Python 3.12.4
+12:59:09  + python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
+12:59:09  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+12:59:09    self._warn("No data was collected.", slug="no-data-collected")
+12:59:09  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+12:59:09  
+12:59:09    warnings.warn(CovReportWarning(message), stacklevel=1)
+12:59:09  ============================= test session starts ==============================
+12:59:09  platform linux -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0
+12:59:09  rootdir: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/15
+12:59:09  plugins: cov-7.1.0
+12:59:09  collected 0 items
+12:59:09  
+12:59:09  WARNING: Failed to generate report: No data to report.
+12:59:09  
+12:59:09  
+12:59:09  ============================ no tests ran in 0.08s =============================
 script returned exit code 5
