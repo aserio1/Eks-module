@@ -1,324 +1,756 @@
-Got this pr comments
+dev-imac-lza.tfvars
+#################################
+prefix          = "dev"
+project         = "imac"
+base_ami_id     = "ami-0102a36b3e9d5e4df"
+master_user_arn = "arn:aws:iam::055694273479:role/dev-imac-log-router-role"
 
-infrastructure/terraform/variables.tf
-    condition = alltrue(flatten([
-      for tenant, config in var.tenants : [
-        for log_group in config.log_groups :
-        can(regex("^/${tenant}/[A-Za-z0-9_.#-]+/[A-Za-z0-9_.#-]+$", log_group))
-Member
-@Claudio-SidiKemvo Claudio-SidiKemvo yesterday
-The real Jenkins log group is /imac/jenkins/dev/builds (4 parts), so this regex would reject it. Could we allow more levels, like ^/${tenant}(/[A-Za-z0-9_.#-]+)+$, and use the real name in the tfvars?
-
-
-src/functions/log_router/log_router.py
-            )
-
-            if total_success != total_chunks:
-                raise RuntimeError(
-Member
-@Claudio-SidiKemvo Claudio-SidiKemvo yesterday
-with one shard, raising here makes Lambda retry the same batch for up to 24h, so one bad record or a short OpenSearch hiccup stops all ingestion. Could we add bisect_batch_on_function_error, maximum_retry_attempts and a failure destination on the event source mapping, or keep logging and continue?
-
-
-Nice cleanup moving everything into tenants 👍 Two things before merge: the README still tells teams to add accounts to source_account_ids, which this PR removes, so the onboarding steps need an update. Also, #20 (retention) and #21 (role mappings) touch log_router.py and opensearch.tf too. Want to agree on a merge order so we only rebase once?
-
-# IMAC LZA Multi-Tenant OpenSearch Logging Platform
-
-## Overview
-This platform provides centralized, multi-tenant log aggregation for the IMAC LZA environment. Log events are routed from CloudWatch via Kinesis into a managed OpenSearch domain, with each tenant's logs isolated in dedicated daily indices. Users reach OpenSearch Dashboards through a custom HHS OIG hostname and sign in with their Entra ID (SSO) account.
-
-## Architecture
-
-```mermaid
-flowchart LR
-    subgraph PROD["Product Account(s)"]
-        CWLG["CloudWatch Log Group<br/>+ subscription filter"]
-    end
-
-    subgraph USERS["HHS OIG Users"]
-        WS["Workstation<br/>(browser)"]
-        ZPA["Zscaler Private Access<br/>(ZPA)"]
-    end
-
-    subgraph SS["Shared Services VPC (10.28.8.0/22)"]
-        APPC["ZPA App Connectors"]
-    end
-
-    ENTRA["Entra ID<br/>Enterprise App (SAML)<br/>groups: aws-opensearch-{env}-admin<br/>aws-opensearch-{env}-user"]
-
-    subgraph LZA["IMAC LZA Account (055694273479) - VPC"]
-        DEST["CloudWatch Destination<br/>dev-imac-log-destination"]
-        KIN["Kinesis Data Stream<br/>dev-imac-cw-log-ingestion<br/>1 shard · KMS · 24h"]
-        LAMBDA["Lambda<br/>dev-imac-log-router<br/>decode · route by tenant · bulk write"]
-        SG["Security Group<br/>in: 443 from VPC + Shared Services<br/>out: 443 to VPC + S3"]
-        OS["Managed OpenSearch<br/>dev-imac-opensearch<br/>FGAC · index per tenant per day"]
-        DASH["OpenSearch Dashboards<br/>opensearch-imac-dev.aws.hhsoig.gov"]
-    end
-
-    CWLG -- "log events" --> DEST --> KIN --> LAMBDA
-    LAMBDA -- "SigV4 _bulk" --> OS
-
-    WS -- "HTTPS" --> ZPA --> APPC --> SG --> DASH
-    DASH --- OS
-    DASH <-. "SAML login<br/>(group claims)" .-> ENTRA
-    WS <-. "sign-in" .-> ENTRA
-
-    classDef ingest fill:#E3F2FD,stroke:#1565C0,color:#0D47A1
-    classDef store fill:#E8F5E9,stroke:#2E7D32,color:#1B5E20
-    classDef access fill:#FFF3E0,stroke:#EF6C00,color:#E65100
-    classDef identity fill:#F3E5F5,stroke:#6A1B9A,color:#4A148C
-    classDef network fill:#ECEFF1,stroke:#455A64,color:#263238
-
-    class CWLG,DEST,KIN,LAMBDA ingest
-    class OS,DASH store
-    class WS,ZPA,APPC access
-    class ENTRA identity
-    class SG network
-```
-
-| Color | Path |
-| :--- | :--- |
-| 🟦 Blue | Log ingestion (CloudWatch → Kinesis → Lambda) |
-| 🟩 Green | Storage and Dashboards (OpenSearch) |
-| 🟧 Orange | User access path (Workstation → ZPA → Shared Services) |
-| 🟪 Purple | Identity (Entra ID SAML) |
-| ⬜ Grey | Network controls (security group) |
-
-## Tenant Routing
-Tenant name is derived from the **first part of the CloudWatch log group name**:
-
-| Log Group | Tenant | Index |
-| :--- | :--- | :--- |
-| `/imac/lambda/function` | imac | `logs-tenant-imac-YYYY.MM.DD` |
-| `/imac/jenkins/dev/builds` (Jenkins build logs) | imac | `logs-tenant-imac-YYYY.MM.DD` |
-| `/oams/lambda/function` | oams | `logs-tenant-oams-YYYY.MM.DD` |
-| `/unknown/...` | unknown | `logs-tenant-unknown-YYYY.MM.DD` |
-
-The router accepts JSON log lines (Lambda output) and plain text (e.g. Jenkins console output). Each log line becomes one document:
-
-| Field | Meaning |
-| :--- | :--- |
-| `message` | The log line (plain-text logs) |
-| `logGroup` / `logStream` | Where the line came from in CloudWatch |
-| `tenant` | Tenant the line was routed to |
-| `action_date` | When the router processed the line (index pattern time field) |
-| `timestamp` | Original CloudWatch event time, in epoch milliseconds |
-| `request_id` | Lambda request id when present, otherwise `no-request-id` |
-
-> If a JSON log line contains its own `tenant` field, that value is used instead of the log group prefix.
-
-## Key Resources
-
-| Resource | Name | Notes |
-| :--- | :--- | :--- |
-| **Kinesis Stream** | `dev-imac-cw-log-ingestion` | 1 shard, KMS, 24hr retention |
-| **CW Destination** | `dev-imac-log-destination` | Receives logs from source accounts |
-| **OpenSearch Domain** | `dev-imac-opensearch` | Managed, VPC-only, `t3.small.search`, FGAC |
-| **Dashboards URL** | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` | Custom endpoint, OCIO-issued cert (ACM) |
-| **Lambda** | `dev-imac-log-router` | Python 3.12, 512MB, 360s timeout |
-| **Lambda IAM Role** | `dev-imac-log-router-role` | Scoped to *imac* resources; OpenSearch IAM master user |
-| **S3 Artifacts** | `imac-dev-imac-lza-artifacts-hhsoig` | Lambda zips (`lambdas/functions/log_router.<git sha>.zip`) |
-| **CW Log Group** | `/aws/lambda/dev-imac-log-router` | 30 day retention |
-| **Entra SAML App** | OpenSearch Dashboards-`<ENV>` (OCIO-managed) | Groups `aws-opensearch-<env>-admin`, `aws-opensearch-<env>-user` |
-
----
-
-## Cross-Account Log Ingestion
-Product teams send logs to the platform with a CloudWatch subscription filter on their log group, pointing to the IMAC destination:
-
-```
-arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination
-```
-
-**1. Allow the account (IMAC side).** Add it to `source_account_ids` in `dev-imac-lza.tfvars`. This lets the account subscribe (destination policy) and lets CloudWatch deliver its logs (destination role trust):
-
-```hcl
-source_account_ids = [
-  "213141505949", # Jenkins
-  "123456789012", # Example: OAMS account
-]
-```
-
-**2. Subscribe the log group (product side).** In the product account's Terraform:
-
-```hcl
-resource "aws_cloudwatch_log_subscription_filter" "to_imac_opensearch" {
-  name            = "to-imac-opensearch"
-  log_group_name  = "/<tenant>/<app>/<env>"   # first part = tenant
-  filter_pattern  = ""
-  destination_arn = "arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination"
-}
-```
-
-No IAM role is needed on the product side for a cross-account destination.
-
-**Example: Jenkins build logs.** The dev Jenkins controller ships build logs to `/imac/jenkins/dev/builds` (CloudWatch agent, `imac-jenkins`), subscribed with `opensearch_log_destination_arn` in `dev.tfvars`. Prod Jenkins is not subscribed.
-
----
-
-## Dashboard Access
-
-### Custom endpoint
-The domain is served on `opensearch-imac-dev.aws.hhsoig.gov` instead of the AWS-generated VPC endpoint.
-
-| Piece | Owner | Details |
-| :--- | :--- | :--- |
-| DNS | OCIO | CNAME → `vpc-dev-imac-opensearch-....us-east-1.es.amazonaws.com` (RITM0045459) |
-| Certificate | OCIO | Internal CA, RSA-4096, imported to ACM in `055694273479` |
-| Endpoint config | IMAC | `custom_endpoint` in tfvars; cert ARN looked up by domain in `data.tf` |
-| Network path | OCIO + IMAC | ZPA routes via the Shared Services VPC; SG allows `10.28.8.0/22` on 443 |
-
-```hcl
-custom_endpoint                = "opensearch-imac-dev.aws.hhsoig.gov"
-additional_allowed_cidr_blocks = ["10.28.8.0/22"] # Shared Services VPC (ZPA)
-```
-
-> The Jenkins provisioning role needs `acm:ListCertificates`, `acm:DescribeCertificate`, `acm:GetCertificate` and `acm:ListTagsForCertificate` for the cert lookup. These live in the IMAC `project_infrastructure` policy in `imac-iam-config`.
-
-### SSO (SAML with Entra ID)
-Users sign in to Dashboards at `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards` with their HHS OIG Entra account. Access is limited to members of two Entra groups per environment, where `<env>` is the `prefix` (e.g. `dev`):
-
-| Entra group | OpenSearch roles | Access |
-| :--- | :--- | :--- |
-| `aws-opensearch-<env>-admin` | `all_access` (via `master_backend_role`) | Full admin, including security settings |
-| `aws-opensearch-<env>-user` | `readall` + `opensearch_dashboards_user` | Search and view logs, build their own visualizations |
-
-**How the login works**
-1. The browser opens the Dashboards URL and is redirected to Entra ID.
-2. The user signs in; Entra returns a SAML assertion with the user's UPN (NameID) and group names (groups claim).
-3. OpenSearch matches the group names to backend roles and applies FGAC permissions.
-
-**Entra app settings (configured by OCIO)**
-
-| Setting | Value |
-| :--- | :--- |
-| App | OpenSearch Dashboards-`<ENV>` (dev: OpenSearch Dashboards-DEV) |
-| Reply URL (ACS) | `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards/_opendistro/_security/saml/acs` |
-| Identifier (Entity ID) | Service provider entity ID from the domain's SAML settings in the console |
-| NameID | `user.userprincipalname` |
-| Groups claim | `http://schemas.microsoft.com/ws/2008/06/identity/claims/groups`, groups assigned to the application, emitted as names |
-| User assignment | Required; only the two groups above can sign in |
-
-**Terraform settings**
-
-```hcl
-saml_enabled          = true
-saml_idp_entity_id    = "https://sts.windows.net/dad5f894-5309-4df6-9e48-232fdf1502ab/"
-saml_idp_metadata_url = "https://login.microsoftonline.com/dad5f894-5309-4df6-9e48-232fdf1502ab/federationmetadata/2007-06/federationmetadata.xml?appid=1f6aba4e-6832-49b8-9c6d-69f779d5686a"
-```
-
-- The admin group is built from `prefix` (`aws-opensearch-${prefix}-admin`), so each environment maps to its own group with no tfvars change.
-- The IdP metadata is downloaded from Entra at plan time (`data "http"`), so signing-certificate rotations are picked up on the next deploy. The parts that change on every download (a hidden first character, the document ID and signature) are stripped in `locals.tf` so plans stay clean.
-- When `saml_enabled = true`, the domain access policy also allows browser requests (`es:ESHttp*` from any principal) so users can reach the login page. Authentication and authorization are enforced by FGAC; the domain stays VPC-only and anonymous auth is disabled.
-
-**Read-only role mapping**
-The admin group is mapped in Terraform. The user group is currently mapped by hand in Dashboards (**Security → Roles → `readall` / `opensearch_dashboards_user` → Mapped users → Manage mapping**, backend role `aws-opensearch-<env>-user`). If the domain is ever rebuilt, re-add these mappings.
-
-**Adding a user**
-Ask OCIO to add the user to `aws-opensearch-<env>-admin` or `aws-opensearch-<env>-user`. Group changes can take up to an hour to replicate.
-
-> SSO must be added to the System Security Plan (SSP) before production rollout.
-
-### SSM tunnel (retired)
-Dashboards was originally reached through an SSM port-forwarding tunnel. It was removed once the custom endpoint and SSO were in place (`enable_dashboard_tunnel = false`). The `opensearch_tunnel` module is kept in case a fallback is ever needed.
-
----
-
-## Log Router Build & Deploy
-The `log_router` Lambda is built and deployed by the pipeline. No manual zip, upload or version bump.
-
-1. The JTE `lambda` library (`jte.libraries.lambda.build()`) installs `requirements.txt` from the internal package mirror and zips the function. On `main` it uploads `log_router.<git sha>.zip` to the artifacts bucket.
-2. The Jenkinsfile passes the same commit SHA to `terraform plan` as `lambda_version`, so the Lambda points at that zip.
-3. The apply on `main` deploys it.
-
-Build order comes from `src/manifest.json`. Keep `requirements.txt` pinned, and don't commit build output (`package/`, `*.zip`) in the function folder: everything in it is copied into the zip.
-
----
-
-## Operational Notes
-- **Storage:** the dev domain has 10 GB and no retention policy yet. Check free space with the `FreeStorageSpace` CloudWatch metric (`AWS/ES`); OpenSearch blocks writes near 95% used.
-- **Dashboards index pattern:** `logs-tenant-*`, time field `action_date`.
-
----
-
-## AOSS vs Managed OpenSearch
-The platform supports both **Amazon OpenSearch Serverless (AOSS)** and **Managed OpenSearch**. Currently, managed is active while AOSS SCP enablement is pending in this LZA environment.
-
-Switching is controlled via `dev-imac-lza.tfvars` — **no code changes needed**:
-
-```hcl
-# Managed OpenSearch active (current)
 use_managed  = true
 aoss_enabled = false
 
-# AOSS active (future)
-use_managed  = false
-aoss_enabled = true
-```
+# Tenant Ingestion Configuration
+tenants = {
+  imac = {
+    ingestion_type    = ["cross_account", "s3_adhoc"]
+    source_account_id = "213141505949"
 
-### Why managed over AOSS for now:
-AOSS requires a minimum of 4 OCUs at **$0.24/hr**, running **~$700+/month** even at idle. A `t3.small.search` managed instance costs significantly less for dev and low-volume workloads. AOSS infrastructure is kept dormant in Terraform and can be reactivated by flipping the flags above.
+    log_groups = [
+      "/imac/jenkins/dev/builds"
+    ]
 
----
+    bucket = "dev-test-archive"
+    prefix = "logs/"
+  }
+}
 
-## Testing & Verification
+enable_dashboard_tunnel = false
 
-### **1. Connectivity Test**
-Confirm the domain is reachable and the Lambda has master user permissions.
-```bash
-aws lambda invoke \
-  --function-name dev-imac-log-router \
-  --payload '{}' \
-  --cli-binary-format raw-in-base64-out \
-  response.json && cat response.json | jq .
-```
+# Custom endpoint (IMAC-1399) - cert ARN is looked up by domain in data.tf
+custom_endpoint = "opensearch-imac-dev.aws.hhsoig.gov"
 
-### **2. Bulk Write Test**
-Verify full Kinesis decompression and tenant-based index routing using the smoke test payload.
-```bash
-aws lambda invoke \
-  --function-name dev-imac-log-router \
-  --payload file://tests/smoke/test_event.json \
-  --cli-binary-format raw-in-base64-out \
-  response.json && cat response.json | jq .
-```
+# Shared Services VPC CIDR - added by OCIO
+additional_allowed_cidr_blocks = ["10.28.8.0/22"]
 
-### **3. End-to-End Kinesis Test**
-Publish a test record directly to the Kinesis stream and confirm it flows through to OpenSearch.
-```bash
-# Encode and publish a test CloudWatch log payload
-PAYLOAD=$(cat tests/smoke/test_event.json | jq -r '.Records[0].kinesis.data')
+# SAML SSO (IMAC-1182) - Entra app configured by OCIO
+saml_enabled          = true
+saml_idp_entity_id    = "https://sts.windows.net/dad5f894-5309-4df6-9e48-232fdf1502ab/"
+saml_idp_metadata_url = "https://login.microsoftonline.com/dad5f894-5309-4df6-9e48-232fdf1502ab/federationmetadata/2007-06/federationmetadata.xml?appid=1f6aba4e-6832-49b8-9c6d-69f779d5686a"
 
-aws kinesis put-record \
-  --stream-name dev-imac-cw-log-ingestion \
-  --partition-key "imac" \
-  --data "$PAYLOAD"
 
-# Check logs after ~30 seconds
-aws logs tail /aws/lambda/dev-imac-log-router --since 2m
-```
 
-### **4. Check Logs**
-```bash
-aws logs tail /aws/lambda/dev-imac-log-router --since 5m
-```
 
-### **5. Dashboard and SSO Test**
-1. Open `https://opensearch-imac-dev.aws.hhsoig.gov/_dashboards`. You should be redirected to the Microsoft sign-in page.
-2. After signing in, click the user icon (top right) → **View roles and identities**.
-3. **Backend roles** should list your Entra group (e.g. `aws-opensearch-<env>-admin`). **Roles** should include `all_access` for admins, or `readall` and `opensearch_dashboards_user` for read-only users.
+terraform/variables.tf
+################################
+variable "prefix" {
+  type        = string
+  description = "The environment name like, dev, qa, test, prod."
+}
 
-### Troubleshooting
+variable "project" {
+  type        = string
+  description = "The project name."
+}
 
-| Symptom | Likely cause | Fix |
-| :--- | :--- | :--- |
-| `ERR_CONNECTION_CLOSED` / timeout | ZPA or SG not allowing the path | Confirm the Shared Services CIDR is in `additional_allowed_cidr_blocks`; check ZPA app segment with OCIO |
-| `User: anonymous is not authorized` | SAML not enabled | Set `saml_enabled = true` and redeploy |
-| Login works but no permissions | Groups claim missing or sending Object IDs | Check **View roles and identities**; confirm the claim emits group names |
-| `AADSTS50105` on the Microsoft page | User isn't in either Entra group | Ask OCIO to add them; allow up to an hour |
-| "Missing Role" after login | Group not mapped to an OpenSearch role | Check the role mappings under **Security → Roles** |
-| SAML signature / invalid metadata error | Entra metadata could not be read or changed | Re-run the pipeline; check the `data.http.entra_metadata` read in the plan |
-| Logs reach CloudWatch but not OpenSearch | Subscription filter missing on the source log group | `aws logs describe-subscription-filters --log-group-name <group>` in the source account |
-| `DeliveryErrors` on the source log group | Destination role doesn't trust the source account | Make sure the account is in `source_account_ids` and redeploy |
-| `Parse failed` / no `Bulk write` in router logs | Router running old code | Check the Lambda's `s3_key` matches the latest commit on `main` |
-| Logs found in Discover but time looks off | `action_date` is processing time | Use the timestamp inside `message`, or `timestamp` (epoch ms) |
+variable "tags" {
+  type        = map(string)
+  description = "maps of tags"
+  default     = {}
+}
+
+variable "ingestion_role_arns" {
+  type        = list(string)
+  description = "IAM role ARNs for Lambda ingestion functions needing write access."
+  default     = []
+}
+
+variable "kms_key_id" {
+  type        = string
+  description = "KMS key ARN for encryption at rest. Leave empty to use AWS-owned key."
+  default     = ""
+}
+
+variable "master_user_arn" {
+  type        = string
+  description = "IAM ARN granted admin data access (the role you assumed)."
+}
+
+variable "region" {
+  description = "AWS region"
+  type        = string
+  default     = "us-east-1"
+}
+
+variable "use_managed" {
+  type        = bool
+  description = "Deploy managed OpenSearch domain instead of AOSS. Set true while AOSS SCP is pending."
+  default     = false
+}
+
+variable "aoss_enabled" {
+  type        = bool
+  description = "Deploy AOSS collection. Set false to keep AOSS infrastructure dormant while using managed domain."
+  default     = true
+}
+
+variable "tenants" {
+  type = map(object({
+    ingestion_type    = list(string)
+    source_account_id = optional(string)
+    log_groups        = optional(list(string), [])
+    bucket            = optional(string, "")
+    prefix            = optional(string, "")
+  }))
+
+  description = "Tenant configuration for CloudWatch and S3 log ingestion."
+  default     = {}
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      length(config.ingestion_type) > 0 &&
+      alltrue([
+        for ingestion_type in config.ingestion_type :
+        contains(["same_account", "cross_account", "s3_adhoc"], ingestion_type)
+      ])
+    ])
+
+    error_message = "Ingestion type must be same_account, cross_account, or s3_adhoc."
+  }
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      can(regex("^[a-z0-9][a-z0-9_-]*$", tenant))
+    ])
+
+    error_message = "Tenant names must contain lowercase letters, numbers, underscores, or hyphens."
+  }
+
+  validation {
+    condition = alltrue(flatten([
+      for tenant, config in var.tenants : [
+        for log_group in config.log_groups :
+        can(regex("^/${tenant}(/[A-Za-z0-9_.#-]+)+$", log_group))
+      ]
+    ]))
+
+    error_message = "Log groups must start with /<tenant>/ followed by one or more valid path components."
+  }
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      !contains(config.ingestion_type, "cross_account") ||
+      can(regex("^[0-9]{12}$", config.source_account_id))
+    ])
+
+    error_message = "Cross-account tenants must provide a valid AWS source account ID."
+  }
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      !contains(config.ingestion_type, "s3_adhoc") ||
+      trimspace(config.bucket) != ""
+    ])
+
+    error_message = "S3 ad-hoc tenants must provide an S3 bucket."
+  }
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      !(contains(config.ingestion_type, "same_account") ||
+        contains(config.ingestion_type, "cross_account")) ||
+      length(config.log_groups) > 0
+    ])
+
+    error_message = "CloudWatch tenants must provide at least one log group."
+  }
+
+  validation {
+    condition = alltrue([
+      for tenant, config in var.tenants :
+      !(contains(config.ingestion_type, "same_account") &&
+        contains(config.ingestion_type, "cross_account"))
+    ])
+
+    error_message = "A tenant cannot configure the same log groups for both same-account and cross-account ingestion."
+  }
+}
+
+variable "enable_dashboard_tunnel" {
+  type        = bool
+  description = "Deploy a minimal EC2 instance for SSM-based OpenSearch dashboard access. Dev only."
+  default     = false
+}
+
+variable "base_ami_id" {
+  type        = string
+  description = "OCIO-approved base AMI ID. Defaults to Amazon Linux 2023 until OCIO image is shared."
+  default     = "ami-0102a36b3e9d5e4df"
+}
+
+variable "custom_endpoint" {
+  type        = string
+  description = "Custom hostname for the OpenSearch domain. Leave empty to disable."
+  default     = ""
+}
+
+variable "additional_allowed_cidr_blocks" {
+  type        = list(string)
+  description = "Extra CIDRs allowed to reach OpenSearch on 443 (e.g. Shared Services VPC access)."
+  default     = []
+}
+
+# SAML SSO (IMAC-1182)
+variable "saml_enabled" {
+  type        = bool
+  description = "Enable SAML SSO for OpenSearch Dashboards."
+  default     = false
+}
+
+variable "saml_idp_entity_id" {
+  type        = string
+  description = "IdP entity ID (Entra tenant issuer)."
+  default     = ""
+}
+
+variable "saml_master_backend_role" {
+  type        = string
+  description = "IdP group mapped to the OpenSearch all_access role."
+  default     = ""
+}
+
+variable "saml_roles_key" {
+  type        = string
+  description = "SAML attribute that carries group claims."
+  default     = "http://schemas.microsoft.com/ws/2008/06/identity/claims/groups"
+}
+
+variable "saml_idp_metadata_url" {
+  type        = string
+  description = "Entra federation metadata URL for the OpenSearch SAML app."
+  default     = ""
+}
+
+variable "lambda_version" {
+  description = "Git SHA of the log_router zip in S3 (passed in by the pipeline)"
+  type        = string
+}
+
+
+
+
+log_router/log_router.py
+############################
+import os
+import re
+import base64
+import gzip
+import json
+import logging
+from datetime import datetime, timezone
+from io import BytesIO
+
+import boto3
+import botocore.auth
+import botocore.awsrequest
+import requests
+
+# ---------------------------------------------------------------------------
+# Logging
+# ---------------------------------------------------------------------------
+logger = logging.getLogger()
+logger.setLevel(logging.INFO)
+
+# ---------------------------------------------------------------------------
+# Config
+# ---------------------------------------------------------------------------
+REGION = os.getenv("REGION", "us-east-1")
+SERVICE = os.getenv("OPENSEARCH_SERVICE", "aoss")
+OPENSEARCH_URL = os.getenv("OPENSEARCH_URL")
+BATCH_SIZE = int(os.getenv("BATCH_SIZE", "500"))
+
+# S3 ad-hoc config — JSON mapping of tenant → {bucket, prefix}
+# Example: {"imac": {"bucket": "dev-test-archive", "prefix": "logs/"}}
+S3_TENANTS_RAW = os.getenv("S3_TENANTS", "{}")
+try:
+    S3_TENANTS = json.loads(S3_TENANTS_RAW)
+except json.JSONDecodeError:
+    logger.warning(
+        "S3_TENANTS is not valid JSON — defaulting to empty dict."
+    )
+    S3_TENANTS = {}
+
+START_DATE = os.getenv("START_DATE")
+END_DATE = os.getenv("END_DATE")
+start_dt = (
+    datetime.strptime(START_DATE, "%Y-%m-%d").date() if START_DATE else None
+)
+end_dt = (
+    datetime.strptime(END_DATE, "%Y-%m-%d").date() if END_DATE else None
+)
+
+DATE_REGEX = re.compile(r"^(\d{4}-\d{2}-\d{2})")
+
+# ---------------------------------------------------------------------------
+# AWS clients
+# ---------------------------------------------------------------------------
+S3_CLIENT = boto3.client("s3", region_name=REGION)
+
+
+# ---------------------------------------------------------------------------
+# Auth — botocore native signing
+# ---------------------------------------------------------------------------
+def signed_post(
+    url: str, payload: str, service: str = None
+) -> requests.Response:
+    svc = service or SERVICE
+    session = boto3.Session()
+    credentials = session.get_credentials()
+
+    content_type = (
+        "application/x-ndjson"
+        if url.endswith("/_bulk")
+        else "application/json"
+    )
+
+    request = botocore.awsrequest.AWSRequest(
+        method="POST",
+        url=url,
+        data=payload.encode("utf-8"),
+        headers={"Content-Type": content_type}
+    )
+
+    botocore.auth.SigV4Auth(credentials, svc, REGION).add_auth(request)
+    prepped = request.prepare()
+
+    return requests.post(
+        url,
+        headers=dict(prepped.headers),
+        data=payload.encode("utf-8"),
+        timeout=(10, 60)
+    )
+
+
+# ---------------------------------------------------------------------------
+# Tenant routing
+# ---------------------------------------------------------------------------
+def extract_tenant(log_group: str) -> str:
+    parts = log_group.strip("/").split("/")
+    if parts and parts[0]:
+        return parts[0].lower()
+    logger.warning(f"No tenant in: {log_group}")
+    return "unknown"
+
+
+def build_index_name(tenant: str) -> str:
+    date_str = datetime.now(timezone.utc).strftime("%Y.%m.%d")
+    return f"logs-tenant-{tenant}-{date_str}"
+
+
+# ---------------------------------------------------------------------------
+# Log parsing
+# ---------------------------------------------------------------------------
+def parse_lambda_logs(message: str):
+    """
+    Supports three formats:
+    1. Tab-delimited Lambda log line with a JSON payload
+    2. A JSON object (testing/direct ingestion)
+    3. Plain text (e.g. Jenkins console output), stored as {"message": ...}
+    """
+    stripped = message.strip()
+    parts = stripped.split("\t")
+    now = datetime.now(timezone.utc).isoformat()
+
+    if len(parts) >= 4:
+        try:
+            json_message = json.loads(parts[3])
+            if isinstance(json_message, dict):
+                json_message["action_date"] = parts[1]
+                return json_message, parts[2]
+        except ValueError:
+            pass
+
+    try:
+        json_message = json.loads(stripped)
+        if isinstance(json_message, dict):
+            json_message["action_date"] = now
+            request_id = json_message.get("request_id", "no-request-id")
+            return json_message, request_id
+    except ValueError:
+        pass
+
+    return {"message": stripped, "action_date": now}, "no-request-id"
+
+
+# ---------------------------------------------------------------------------
+# Bulk write
+# ---------------------------------------------------------------------------
+def bulk_write(index_name: str, payload: str) -> bool:
+    url = f"{OPENSEARCH_URL}/_bulk"
+
+    try:
+        response = signed_post(url, payload)
+    except Exception as e:
+        logger.error(f"Bulk write request to {index_name} failed: {e}")
+        return False
+
+    if response.status_code != 200:
+        logger.error(
+            f"Bulk write to {index_name} failed: "
+            f"{response.status_code} {response.text}"
+        )
+        return False
+
+    try:
+        response_data = response.json()
+
+        if response_data.get("errors") is not False:
+            logger.error(
+                f"Bulk write to {index_name} contains failed items."
+            )
+            return False
+
+    except (ValueError, AttributeError):
+        logger.error(f"Invalid bulk response received from {index_name}.")
+        return False
+
+    logger.info(f"Bulk write to {index_name} succeeded")
+    return True
+
+
+# ---------------------------------------------------------------------------
+# S3 ingestion
+# ---------------------------------------------------------------------------
+def run_s3_ingestion(tenant: str) -> list:
+    """
+    Paginate through the S3 bucket configured for the given tenant.
+    Tenant config comes from S3_TENANTS env var JSON.
+    Optionally filter by START_DATE and END_DATE.
+    """
+    log_event_list = []
+
+    if not S3_TENANTS:
+        logger.error(
+            "S3_TENANTS env var not set or empty — cannot run S3 ingestion."
+        )
+        return log_event_list
+
+    tenant_config = S3_TENANTS.get(tenant)
+    if not tenant_config:
+        logger.error(
+            f"No S3 config found for tenant '{tenant}'. "
+            f"Available tenants: {list(S3_TENANTS.keys())}"
+        )
+        return log_event_list
+
+    bucket = tenant_config.get("bucket", "")
+    prefix = tenant_config.get("prefix", "")
+
+    if not bucket:
+        logger.error(f"No bucket configured for tenant '{tenant}'.")
+        return log_event_list
+
+    logger.info(
+        f"S3 ingestion | tenant: {tenant} | bucket: {bucket} "
+        f"| prefix: {prefix!r} | dates: {START_DATE} → {END_DATE}"
+    )
+
+    paginator = S3_CLIENT.get_paginator("list_objects_v2")
+    page_iterator = paginator.paginate(Bucket=bucket, Prefix=prefix)
+
+    for page in page_iterator:
+        for obj in page.get("Contents", []):
+            key = obj["Key"]
+            filename = key.split("/")[-1]
+
+            if start_dt or end_dt:
+                date_match = DATE_REGEX.match(filename)
+                if date_match:
+                    file_date = datetime.strptime(
+                        date_match.group(1), "%Y-%m-%d"
+                    ).date()
+                    if start_dt and file_date < start_dt:
+                        continue
+                    if end_dt and file_date > end_dt:
+                        continue
+
+            try:
+                logger.info(f"Processing S3 file: {key}")
+                body = S3_CLIENT.get_object(
+                    Bucket=bucket, Key=key
+                )["Body"].read()
+                data = json.loads(body)
+
+                if isinstance(data, list):
+                    log_event_list.append({
+                        "logGroup": f"/{tenant}/s3-adhoc",
+                        "logStream": key,
+                        "logEvents": [
+                            {"message": json.dumps(e), "timestamp": None}
+                            for e in data
+                        ],
+                    })
+                elif isinstance(data, dict) and "logEvents" in data:
+                    log_event_list.append(data)
+                else:
+                    logger.warning(
+                        f"Skipping {key} — unrecognised format "
+                        f"(expected list or dict with 'logEvents')."
+                    )
+
+                logger.info(f"Finished processing: {key}")
+            except json.JSONDecodeError as e:
+                logger.error(f"JSON decode error for {key}: {e}")
+                continue
+            except Exception as e:
+                logger.error(f"Failed to process {key}: {e}")
+                continue
+
+    return log_event_list
+
+
+# ---------------------------------------------------------------------------
+# Shared log-event processor (CloudWatch + Kinesis + S3 share this path)
+# ---------------------------------------------------------------------------
+def process_log_events(log_event_list: list) -> tuple[int, int]:
+    total_success = 0
+    total_chunks = 0
+
+    for log_event in log_event_list:
+        if log_event.get("messageType") == "CONTROL_MESSAGE":
+            logger.info("CloudWatch Logs control message received")
+            continue
+
+        log_group = log_event.get("logGroup", "").lower()
+        log_stream = log_event.get("logStream", "")
+        log_events = log_event.get("logEvents", [])
+
+        if not log_events:
+            continue
+
+        default_tenant = extract_tenant(log_group)
+        logger.info(f"Log group: {log_group} | Events: {len(log_events)}")
+
+        bulk_payload = ""
+        batch_doc_count = 0
+        current_index_name = None
+
+        for log in log_events:
+            try:
+                src_json, req_id = parse_lambda_logs(log.get("message", ""))
+                tenant = src_json.get("tenant", default_tenant).lower()
+                index_name = build_index_name(tenant)
+                current_index_name = index_name
+
+                src_json["timestamp"] = log.get("timestamp")
+                src_json["logGroup"] = log_group
+                src_json["logStream"] = log_stream
+                src_json["tenant"] = tenant
+
+                src_json["request_id"] = req_id
+
+                # One document per log line: use the CloudWatch event id,
+                # or let OpenSearch generate one (e.g. S3 ad-hoc)
+                index_meta = {"_index": index_name}
+                if log.get("id"):
+                    index_meta["_id"] = log["id"]
+
+                action = {"index": index_meta}
+                action_line = json.dumps(action)
+                document_line = json.dumps(src_json)
+
+                bulk_payload += action_line + "\n"
+                bulk_payload += document_line + "\n"
+                batch_doc_count += 1
+
+            except Exception as e:
+                logger.error(f"Parse entry failed: {e}")
+                continue
+
+            if batch_doc_count >= BATCH_SIZE:
+                total_chunks += 1
+                if bulk_write(index_name, bulk_payload):
+                    total_success += 1
+                bulk_payload = ""
+                batch_doc_count = 0
+
+        if bulk_payload and current_index_name:
+            total_chunks += 1
+            if bulk_write(current_index_name, bulk_payload):
+                total_success += 1
+
+    return total_success, total_chunks
+
+
+# ---------------------------------------------------------------------------
+# Lambda handler
+# ---------------------------------------------------------------------------
+def lambda_handler(event, context):
+    logger.info(f"OPENSEARCH_URL: {OPENSEARCH_URL}")
+    logger.info(f"SERVICE: {SERVICE}")
+    logger.info(f"Invoked by: {context.invoked_function_arn}")
+
+    # ── Direct CloudWatch Logs ingestion mode ───────────────────────────────
+    if "awslogs" in event:
+        logger.info("CloudWatch Logs subscription event received")
+
+        try:
+            compressed_data = base64.b64decode(event["awslogs"]["data"])
+            decompressed = gzip.decompress(compressed_data)
+            log_event = json.loads(decompressed)
+
+            if log_event.get("messageType") == "CONTROL_MESSAGE":
+                logger.info("CloudWatch Logs control message received")
+                return {
+                    "statusCode": 200,
+                    "body": "Control message acknowledged",
+                }
+
+            if log_event.get("messageType") != "DATA_MESSAGE":
+                logger.error("Unsupported CloudWatch Logs message type.")
+                return {
+                    "statusCode": 400,
+                    "body": "Unsupported CloudWatch Logs message type.",
+                }
+
+            total_success, total_chunks = process_log_events([log_event])
+
+            if total_success != total_chunks:
+                logger.error(
+                    f"CloudWatch ingestion failed: "
+                    f"{total_success}/{total_chunks} chunks succeeded."
+                )
+
+            final_status = 200 if total_success == total_chunks else 500
+
+            return {
+                "statusCode": final_status,
+                "chunks_total": total_chunks,
+                "chunks_success": total_success,
+            }
+
+        except Exception as e:
+            logger.exception("Failed to process CloudWatch Logs event.")
+            return {
+                "statusCode": 500,
+                "body": str(e),
+            }
+
+    # ── Connectivity test mode ─────────────────────────────────────────────
+    if not event.get("Records") and not event.get("s3_adhoc"):
+        test_url = f"{OPENSEARCH_URL}/connectivity-test/_doc/1"
+        test_payload = json.dumps({
+            "test": True,
+            "service": SERVICE,
+            "timestamp": datetime.now(timezone.utc).isoformat(),
+            "lambda_function": context.invoked_function_arn,
+            "opensearch_url": OPENSEARCH_URL,
+        })
+
+        resp = signed_post(test_url, test_payload)
+        logger.info(f"Test ({SERVICE}): {resp.status_code} {resp.text}")
+
+        return {
+            "statusCode": resp.status_code,
+            "body": resp.text,
+            "response_headers": dict(resp.headers),
+        }
+
+    # ── S3 ad-hoc ingestion mode ───────────────────────────────────────────
+    if event.get("s3_adhoc"):
+        tenant = event.get("tenant")
+        if not tenant:
+            logger.error(
+                "s3_adhoc mode requires 'tenant' in event payload."
+            )
+            return {
+                "statusCode": 400,
+                "body": "Missing 'tenant' in event payload.",
+            }
+
+        if tenant not in S3_TENANTS:
+            return {
+                "statusCode": 400,
+                "body": f"No S3 config found for tenant '{tenant}'.",
+            }
+
+        logger.info(f"S3 ad-hoc mode | tenant: {tenant}")
+        log_event_list = run_s3_ingestion(tenant)
+        total_success, total_chunks = process_log_events(log_event_list)
+
+        final_status = 200 if total_success == total_chunks else 500
+        return {
+            "statusCode": final_status,
+            "chunks_total": total_chunks,
+            "chunks_success": total_success,
+        }
+
+    # ── Normal Kinesis processing ──────────────────────────────────────────
+    logger.info(f"Record count: {len(event.get('Records', []))}")
+
+    total_success = 0
+    total_chunks = 0
+    failed_records = 0
+
+    for record in event.get("Records", []):
+        try:
+            kinesis_data = base64.b64decode(record["kinesis"]["data"])
+            decompressed = gzip.GzipFile(fileobj=BytesIO(kinesis_data)).read()
+            log_event = json.loads(decompressed)
+
+            if log_event.get("messageType") == "CONTROL_MESSAGE":
+                logger.info("CloudWatch Logs control message received")
+                continue
+
+        except Exception as e:
+            failed_records += 1
+            logger.error(f"Failed to decode record: {e}")
+            continue
+
+        try:
+            record_success, record_chunks = process_log_events([log_event])
+
+            total_success += record_success
+            total_chunks += record_chunks
+
+            if record_success != record_chunks:
+                failed_records += 1
+                logger.error(
+                    f"Kinesis record ingestion failed: "
+                    f"{record_success}/{record_chunks} chunks succeeded."
+                )
+
+        except Exception as e:
+            failed_records += 1
+            logger.error(f"Failed to process Kinesis record: {e}")
+            continue
+
+    if total_success != total_chunks or failed_records:
+        logger.error(
+            f"Kinesis ingestion completed with errors: "
+            f"{total_success}/{total_chunks} chunks succeeded. "
+            f"Failed records: {failed_records}"
+        )
+    else:
+        logger.info(
+            f"Kinesis ingestion completed: "
+            f"{total_success}/{total_chunks} chunks succeeded."
+        )
+
+    final_status = (
+        200 if total_success == total_chunks and not failed_records else 500
+    )
+
+    return {
+        "statusCode": final_status,
+        "chunks_total": total_chunks,
+        "chunks_success": total_success,
+        "records_failed": failed_records,
+    }
+
+
+
+
