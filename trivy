@@ -1,58 +1,37 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
-
-pipeline {
-    agent { label jte.keywords.project }
-
-    triggers {
-        cron('0 2 * * 1-5') // Every Monday-Friday at 9:00 pm EST.
-    }
-
-    stages {
-        stage('Disable Concurrent Builds') {
-            steps {
-                echo "Disabling Concurrent Builds"
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-            steps {
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-            steps {
-                echo "Starting EFS Cleanup..."
-                script {
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-                    ws("${customPath}") {
-                      dir("admin/scripts") {  
-                        sh """
-                            /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
-                        """
-                      }
-                    }
-                }
-            }
-        }
-
-    }
-
-    post {
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
+bash-5.2$ 
+bash-5.2$ /home/jenkins/anaconda3/envs/python314/bin/python -m pip show \
+  requests \
+  snowflake-sqlalchemy \
+  snowflake-connector-python
+Name: requests
+Version: 2.34.2
+Summary: Python HTTP for Humans.
+Home-page: 
+Author: 
+Author-email: Kenneth Reitz <me@kennethreitz.org>
+License: Apache-2.0
+Location: /home/jenkins/anaconda3/envs/python314/lib/python3.14/site-packages
+Requires: certifi, charset_normalizer, idna, urllib3
+Required-by: moto, requests-mock, responses
+---
+Name: snowflake-sqlalchemy
+Version: 2.1.0
+Summary: Snowflake SQLAlchemy Dialect
+Home-page: https://www.snowflake.com/
+Author: 
+Author-email: "Snowflake Inc." <triage-snowpark-python-api-dl@snowflake.com>
+License-Expression: Apache-2.0
+Location: /home/jenkins/anaconda3/envs/python314/lib/python3.14/site-packages
+Requires: snowflake-connector-python, sqlalchemy
+Required-by: 
+---
+Name: snowflake-connector-python
+Version: 5.1.0
+Summary: Snowflake DB driver for Python
+Home-page: https://github.com/snowflakedb/drivers
+Author: 
+Author-email: 
+License: Apache-2.0
+Location: /home/jenkins/anaconda3/envs/python314/lib/python3.14/site-packages
+Requires: cryptography, protobuf, pytz, tomlkit
+Required-by: cdopalace, snowflake-sqlalchemy
