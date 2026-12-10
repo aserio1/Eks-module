@@ -1,63 +1,139 @@
-
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
-
-pipeline {
-    agent {
-        label jte.keywords.project
-    }
-
-    triggers {
-        cron('0 2 * * 1-5')
-        // Every Monday-Friday at 9:00 pm EST.
-    }
-
-    stages {
-        stage('Disable Concurrent Builds') {
-            steps {
-                echo "Disabling Concurrent Builds"
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-            steps {
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-            steps {
-                echo "Starting EFS Cleanup..."
-                script {
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-
-                    ws("${customPath}") {
-                        dir("admin/scripts") {
-                            sh """
-                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
-                            """
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
+5  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-96/PR-96/1 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-96/PR-96/2 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-106/PR-106/1 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/7 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-106/PR-106/2 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/16 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/12 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/25 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/3 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/21 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/5 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/14 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/9 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/23 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/18 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/27 (0.00 GB)
+20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/10 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/1 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/6 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/15 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/11 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/24 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/19 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/28 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/2 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/20 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/13 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/4 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/17 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/8 (0.00 GB)
+20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/22 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/26 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/3 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/1 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/5 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/2 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/3 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/5 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/1 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/2 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/4 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/7 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/3 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/5 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/9 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/10 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/1 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/6 (0.00 GB)
+20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/2 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/4 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/8 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/7 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/12 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/5 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/3 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/14 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/9 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/1 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/10 (0.00 GB)
+20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/15 (0.00 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/Library_alert-event-order-change/alert-event-order-change/1 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/1 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/3 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/4 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/5 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/6 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/2 (0.09 GB)
+20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/8 (0.09 GB)
+20:15:10  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/7 (0.09 GB)
+20:15:11  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/cap-4115-biu-complaints-export/1 (0.05 GB)
+20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/exploratory-feature%2FCAP-3094-nh-toplist/exploratory-feature/CAP-3094-nh-toplist/1 (0.28 GB)
+20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-754/2 (0.28 GB)
+20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-736/2 (0.32 GB)
+20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-736/1 (0.32 GB)
+20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/cap-4092-top-list-tab-bugfix/1 (0.32 GB)
+20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-754/1 (0.28 GB)
+20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3332-medicare-part-C/2 (0.32 GB)
+20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-835/1 (0.33 GB)
+20:15:17  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3332-medicare-part-C/1 (0.07 GB)
+20:15:18  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-705/PR-705/2 (0.28 GB)
+20:15:18  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3782-hcpcs-landing-page/CAP-3782-hcpcs-landing-page/1 (0.28 GB)
+20:15:19  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-705/PR-705/1 (0.28 GB)
+20:15:19  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-804/1 (0.32 GB)
+20:15:20  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-857/2 (0.34 GB)
+20:15:22  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-857/1 (0.35 GB)
+20:15:22  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-866/1 (0.36 GB)
+20:15:23  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-743/2 (0.28 GB)
+20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-743/1 (0.28 GB)
+20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/4 (0.32 GB)
+20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/2 (0.32 GB)
+20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/1 (0.32 GB)
+20:15:27  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/3 (0.32 GB)
+20:15:27  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-716/PR-716/2 (0.28 GB)
+20:15:28  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-761/1 (0.28 GB)
+20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-716/PR-716/1 (0.28 GB)
+20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/4 (0.32 GB)
+20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/1 (0.32 GB)
+20:15:31  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/2 (0.32 GB)
+20:15:31  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/5 (0.32 GB)
+20:15:32  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/3 (0.32 GB)
+20:15:33  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/2 (0.33 GB)
+20:15:34  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/1 (0.33 GB)
+20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/targeted-feature%2Fcap-3105-find-an-hcc/targeted-feature/cap-3105-find-an-hcc/1 (0.28 GB)
+20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/3 (0.33 GB)
+20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-787/1 (0.32 GB)
+20:15:36  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-886/1 (0.36 GB)
+20:15:36  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-895/1 (0.36 GB)
+20:17:43  
+20:17:43  ======================================
+20:17:43  CLEANUP SUMMARY
+20:17:43  ======================================
+20:17:43  Directories scanned          : 29842
+20:17:43  Directories skipped          : 239
+20:17:43  Terraform directories found  : 0
+20:17:43  Terraform directories deleted: 0
+20:17:43  Terraform deletion failures  : 0
+20:17:43  IMAC workspaces found        : 568
+20:17:43  IMAC workspaces deleted      : 0
+20:17:43  IMAC directories skipped     : 542
+20:17:43  IMAC deletion failures       : 0
+20:17:43  Stale numeric directories    : 47
+20:17:43  Stale numeric deleted        : 0 (DRY RUN outside IMAC cleanup)
+20:17:43  Total cleanup candidates     : 615
+20:17:43  Sizes fully calculated       : 615
+20:17:43  Sizes incomplete             : 0
+20:17:43  Deleted Terraform data size  : 0.00 GB (estimated)
+20:17:43  Deleted IMAC workspace size  : 0.00 GB (estimated)
+20:17:43  Potential Terraform saving   : 0.00 GB
+20:17:43  Potential IMAC saving        : 7.78 GB
+20:17:43  Potential stale build saving : 12.16 GB
+20:17:43  Space estimate               : PARTIAL
+20:17:43  Scan errors                  : 0
+20:17:43  Execution time               : 899.22 seconds
+20:17:43  Scan status                  : PARTIAL
+20:17:43  Initial size : 7.20 GB (PARTIAL)
+20:17:43  Final size   : 7.24 GB (PARTIAL)
+20:17:43  Freed space  : 0.00 GB (estimated)
+20:17:43  ======================================
+script returned exit code 1
