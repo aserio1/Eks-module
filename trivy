@@ -1,139 +1,679 @@
-5  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-96/PR-96/1 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-96/PR-96/2 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-106/PR-106/1 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/7 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-106/PR-106/2 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/16 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/12 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/25 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/3 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/21 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/5 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/14 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/9 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/23 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/18 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/27 (0.00 GB)
-20:15:05  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/10 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/1 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/6 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/15 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/11 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/24 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/19 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/28 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/2 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/20 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/13 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/4 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/17 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/8 (0.00 GB)
-20:15:06  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/22 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-133/26 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/3 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/1 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/5 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-115/2 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/3 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/5 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/1 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/2 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-137/4 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/7 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/3 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/5 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/9 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/10 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/1 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/6 (0.00 GB)
-20:15:07  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/2 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/4 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-92/PR-92/8 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/7 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/12 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/5 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/3 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/14 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/9 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/1 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/10 (0.00 GB)
-20:15:08  DRY RUN: IMAC Workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Main and Jenkins Agent - Docker Builds/PR-120/15 (0.00 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/Library_alert-event-order-change/alert-event-order-change/1 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/1 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/3 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/4 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/5 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/6 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/2 (0.09 GB)
-20:15:09  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/8 (0.09 GB)
-20:15:10  DRY RUN: Numeric Build: /home/jenkins/workspace/ata_Context_Library_lkr_regex_ph/lkr_regex_ph/7 (0.09 GB)
-20:15:11  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/cap-4115-biu-complaints-export/1 (0.05 GB)
-20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/exploratory-feature%2FCAP-3094-nh-toplist/exploratory-feature/CAP-3094-nh-toplist/1 (0.28 GB)
-20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-754/2 (0.28 GB)
-20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-736/2 (0.32 GB)
-20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-736/1 (0.32 GB)
-20:15:14  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/cap-4092-top-list-tab-bugfix/1 (0.32 GB)
-20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-754/1 (0.28 GB)
-20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3332-medicare-part-C/2 (0.32 GB)
-20:15:15  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-835/1 (0.33 GB)
-20:15:17  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3332-medicare-part-C/1 (0.07 GB)
-20:15:18  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-705/PR-705/2 (0.28 GB)
-20:15:18  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/CAP-3782-hcpcs-landing-page/CAP-3782-hcpcs-landing-page/1 (0.28 GB)
-20:15:19  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-705/PR-705/1 (0.28 GB)
-20:15:19  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-804/1 (0.32 GB)
-20:15:20  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-857/2 (0.34 GB)
-20:15:22  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-857/1 (0.35 GB)
-20:15:22  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-866/1 (0.36 GB)
-20:15:23  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-743/2 (0.28 GB)
-20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-743/1 (0.28 GB)
-20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/4 (0.32 GB)
-20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/2 (0.32 GB)
-20:15:25  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/1 (0.32 GB)
-20:15:27  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-806/3 (0.32 GB)
-20:15:27  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-716/PR-716/2 (0.28 GB)
-20:15:28  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-761/1 (0.28 GB)
-20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-716/PR-716/1 (0.28 GB)
-20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/4 (0.32 GB)
-20:15:30  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/1 (0.32 GB)
-20:15:31  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/2 (0.32 GB)
-20:15:31  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/5 (0.32 GB)
-20:15:32  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-752/3 (0.32 GB)
-20:15:33  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/2 (0.33 GB)
-20:15:34  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/1 (0.33 GB)
-20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/targeted-feature%2Fcap-3105-find-an-hcc/targeted-feature/cap-3105-find-an-hcc/1 (0.28 GB)
-20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-833/3 (0.33 GB)
-20:15:35  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-787/1 (0.32 GB)
-20:15:36  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-886/1 (0.36 GB)
-20:15:36  DRY RUN: Numeric Build: /home/jenkins/workspace/Swift Insights Explorer/Frontend - Feature Branches/PR-895/1 (0.36 GB)
-20:17:43  
-20:17:43  ======================================
-20:17:43  CLEANUP SUMMARY
-20:17:43  ======================================
-20:17:43  Directories scanned          : 29842
-20:17:43  Directories skipped          : 239
-20:17:43  Terraform directories found  : 0
-20:17:43  Terraform directories deleted: 0
-20:17:43  Terraform deletion failures  : 0
-20:17:43  IMAC workspaces found        : 568
-20:17:43  IMAC workspaces deleted      : 0
-20:17:43  IMAC directories skipped     : 542
-20:17:43  IMAC deletion failures       : 0
-20:17:43  Stale numeric directories    : 47
-20:17:43  Stale numeric deleted        : 0 (DRY RUN outside IMAC cleanup)
-20:17:43  Total cleanup candidates     : 615
-20:17:43  Sizes fully calculated       : 615
-20:17:43  Sizes incomplete             : 0
-20:17:43  Deleted Terraform data size  : 0.00 GB (estimated)
-20:17:43  Deleted IMAC workspace size  : 0.00 GB (estimated)
-20:17:43  Potential Terraform saving   : 0.00 GB
-20:17:43  Potential IMAC saving        : 7.78 GB
-20:17:43  Potential stale build saving : 12.16 GB
-20:17:43  Space estimate               : PARTIAL
-20:17:43  Scan errors                  : 0
-20:17:43  Execution time               : 899.22 seconds
-20:17:43  Scan status                  : PARTIAL
-20:17:43  Initial size : 7.20 GB (PARTIAL)
-20:17:43  Final size   : 7.24 GB (PARTIAL)
-20:17:43  Freed space  : 0.00 GB (estimated)
-20:17:43  ======================================
-script returned exit code 1
+
+#!/usr/bin/env python3
+
+# Recursively remove .terraform directories of any age.
+# Identify IMAC workspaces for cleanup.
+# Report stale numeric Jenkins directories older than 90 days.
+# Protect Jenkins build history and current workspaces.
+
+import os
+import shutil
+import time
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
+
+
+ROOT_DIR = "/home/jenkins/workspace"
+MAX_WORKERS = 8
+STALE_DAYS = 90
+PROGRESS_INTERVAL = 5000
+
+TERRAFORM_DRY_RUN = False
+IMAC_DRY_RUN = True
+
+SKIP_DIRS = {
+    ".git", ".svn", ".hg", "node_modules", "__pycache__",
+    ".venv", "venv", ".cache", ".mypy_cache", ".pytest_cache",
+    ".tox", ".gradle", ".m2", ".idea", ".vscode"
+}
+
+PROTECTED_DIRS = {
+    "jobs",
+    "builds",
+    ".jenkins-cwagent"
+}
+
+PROTECTED_FILES = {
+    "config.xml",
+    "build.xml",
+    "nextBuildNumber"
+}
+
+PROTECTED_WORKSPACES = set()
+
+print_lock = Lock()
+
+
+def log(message):
+    with print_lock:
+        print(message, flush=True)
+
+
+def format_size(size):
+    return f"{size / (1024 ** 3):.2f} GB"
+
+
+def is_inside(path, parent):
+    path = os.path.abspath(path)
+    parent = os.path.abspath(parent)
+
+    return os.path.commonpath([path, parent]) == parent
+
+
+def is_protected(path):
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    if any(part.lower() in PROTECTED_DIRS for part in parts):
+        return True
+
+    return any(
+        is_inside(path, workspace)
+        for workspace in PROTECTED_WORKSPACES
+    )
+
+
+def contains_current_workspace(path):
+    return any(
+        is_inside(workspace, path)
+        for workspace in PROTECTED_WORKSPACES
+    )
+
+
+def get_dir_size_fast(path):
+    """Calculate directory size without following symbolic links."""
+
+    total = 0
+    complete = True
+    stack = [path]
+
+    while stack:
+        current = stack.pop()
+
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    try:
+                        if entry.is_symlink():
+                            continue
+
+                        if entry.is_file(follow_symlinks=False):
+                            total += entry.stat(
+                                follow_symlinks=False
+                            ).st_size
+
+                        elif entry.is_dir(follow_symlinks=False):
+                            stack.append(entry.path)
+
+                    except OSError:
+                        complete = False
+
+        except OSError:
+            complete = False
+
+    return total, complete
+
+
+def safe_cleanup_path(path):
+    """Validate that the directory is safe to process."""
+
+    root = os.path.realpath(ROOT_DIR)
+    candidate = os.path.abspath(path)
+
+    if candidate == root:
+        return False
+
+    if not is_inside(candidate, root):
+        return False
+
+    if os.path.islink(candidate):
+        return False
+
+    if os.path.realpath(candidate) != candidate:
+        return False
+
+    if not os.path.isdir(candidate):
+        return False
+
+    if os.path.ismount(candidate):
+        return False
+
+    if is_protected(candidate):
+        return False
+
+    if contains_current_workspace(candidate):
+        return False
+
+    return True
+
+
+def safe_terraform_path(path):
+    """Only allow .terraform directories inside ROOT_DIR."""
+
+    if os.path.basename(path) != ".terraform":
+        return False
+
+    return safe_cleanup_path(path)
+
+
+def is_imac_workspace(path):
+    """Identify IMAC workspace directories."""
+
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    if not parts:
+        return False
+
+    first = parts[0].upper()
+
+    # Flat IMAC workspace directories.
+    if len(parts) == 1:
+        return first.startswith(
+            ("IMAC_", "IMAC-", "IMAC ", "IMAC@", "C_IMAC_")
+        )
+
+    # IMAC/job/PR-number/build-number
+    # Also support duplicated PR directory names.
+    if first == "IMAC" and len(parts) in (4, 5):
+        if not parts[-1].isdigit():
+            return False
+
+        if not parts[2].startswith("PR-"):
+            return False
+
+        if len(parts) == 5 and parts[2] != parts[3]:
+            return False
+
+        return True
+
+    return False
+
+
+def contains_protected_content(path):
+    """Prevent deletion of Jenkins history or nested mounts."""
+
+    stack = [path]
+
+    while stack:
+        current = stack.pop()
+
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    if entry.is_symlink():
+                        continue
+
+                    if entry.name in PROTECTED_FILES:
+                        return True
+
+                    if entry.is_dir(follow_symlinks=False):
+                        if entry.name.lower() in PROTECTED_DIRS:
+                            return True
+
+                        if os.path.ismount(entry.path):
+                            return True
+
+                        stack.append(entry.path)
+
+        except OSError:
+            return True
+
+    return False
+
+
+def safe_imac_path(path):
+    """Protect current workspaces and Jenkins build history."""
+
+    if not is_imac_workspace(path):
+        return False
+
+    if not safe_cleanup_path(path):
+        return False
+
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    if "main" in parts:
+        return False
+
+    if parts[0].lower().endswith("_main"):
+        return False
+
+    if parts[0].lower().endswith("_main@tmp"):
+        return False
+
+    if contains_protected_content(path):
+        return False
+
+    return True
+
+
+def find_stale_dirs(root, cutoff):
+    """Discover Terraform, IMAC and stale numeric directories."""
+
+    terraform_dirs = []
+    imac_workspaces = []
+    numeric_dirs = []
+
+    stack = [root]
+
+    scanned = 0
+    errors = 0
+
+    while stack:
+        current = stack.pop()
+        scanned += 1
+
+        if scanned % PROGRESS_INTERVAL == 0:
+            log(f"Directories scanned: {scanned}")
+
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+                    try:
+                        if not entry.is_dir(
+                            follow_symlinks=False
+                        ):
+                            continue
+
+                        path = entry.path
+                        name = entry.name
+
+                        if is_protected(path):
+                            continue
+
+                        if name.lower() in PROTECTED_DIRS:
+                            continue
+
+                        if name in SKIP_DIRS:
+                            continue
+
+                        # Always discover Terraform directories,
+                        # including directories under main and PR builds.
+                        if name == ".terraform":
+                            terraform_dirs.append(path)
+                            continue
+
+                        relative = os.path.relpath(
+                            path, ROOT_DIR
+                        )
+
+                        parts = relative.split(os.sep)
+
+                        if is_imac_workspace(path):
+                            imac_workspaces.append(path)
+
+                        # Numeric directories remain dry run only.
+                        if name.isdigit() and "main" not in parts:
+                            modified = entry.stat(
+                                follow_symlinks=False
+                            ).st_mtime
+
+                            if modified < cutoff:
+                                numeric_dirs.append(path)
+
+                        # Continue scanning numeric and IMAC
+                        # directories for nested .terraform folders.
+                        stack.append(path)
+
+                    except OSError as error:
+                        errors += 1
+                        log(f"Scan warning: {entry.path}: {error}")
+
+        except OSError as error:
+            errors += 1
+            log(f"Scan warning: {current}: {error}")
+
+    return terraform_dirs, imac_workspaces, numeric_dirs, errors
+
+
+def process_candidate(path, cleanup_type, dry_run):
+    """Process an individual cleanup candidate."""
+
+    result = {
+        "type": cleanup_type,
+        "deleted": False,
+        "size": 0,
+        "complete": True,
+        "error": False
+    }
+
+    if cleanup_type == "Terraform":
+        safe = (
+            safe_terraform_path(path)
+            and not contains_protected_content(path)
+        )
+
+    elif cleanup_type == "IMAC":
+        safe = safe_imac_path(path)
+
+    else:
+        safe = safe_cleanup_path(path)
+
+    if not safe:
+        return result
+
+    # Do not calculate every dry-run candidate's size.
+    # This avoids unnecessary EFS operations and console output.
+    if dry_run:
+        return result
+
+    size, complete = get_dir_size_fast(path)
+
+    result["size"] = size
+    result["complete"] = complete
+
+    try:
+        # Revalidate immediately before deletion.
+        if cleanup_type == "Terraform":
+            safe = (
+                safe_terraform_path(path)
+                and not contains_protected_content(path)
+            )
+        else:
+            safe = safe_imac_path(path)
+
+        if not safe:
+            raise RuntimeError(
+                "Directory failed cleanup safety validation"
+            )
+
+        shutil.rmtree(path)
+
+        if os.path.lexists(path):
+            raise RuntimeError(
+                "Directory still exists after deletion"
+            )
+
+        result["deleted"] = True
+
+        log(
+            f"Deleted {cleanup_type}: {path} "
+            f"({format_size(size)})"
+        )
+
+    except (OSError, RuntimeError) as error:
+        result["error"] = True
+
+        log(
+            f"Failed to delete {cleanup_type}: "
+            f"{path}: {error}"
+        )
+
+    return result
+
+
+def process_candidates(paths, cleanup_type, dry_run):
+    """Process cleanup candidates using parallel workers."""
+
+    results = []
+
+    with ThreadPoolExecutor(
+        max_workers=MAX_WORKERS
+    ) as executor:
+
+        futures = [
+            executor.submit(
+                process_candidate,
+                path,
+                cleanup_type,
+                dry_run
+            )
+            for path in paths
+        ]
+
+        for future in as_completed(futures):
+            results.append(future.result())
+
+    return results
+
+
+def main():
+    cutoff = time.time() - STALE_DAYS * 86400
+
+    if not os.path.isdir(ROOT_DIR):
+        log(f"ERROR: Workspace directory not found: {ROOT_DIR}")
+        raise SystemExit(1)
+
+    if os.path.realpath(ROOT_DIR) != ROOT_DIR:
+        log(f"ERROR: Invalid workspace directory: {ROOT_DIR}")
+        raise SystemExit(1)
+
+    # Protect the current Jenkins workspace.
+    current_workspace = os.environ.get("WORKSPACE")
+
+    if current_workspace:
+        current_workspace = os.path.realpath(
+            current_workspace
+        )
+
+        if is_inside(current_workspace, ROOT_DIR):
+            PROTECTED_WORKSPACES.add(current_workspace)
+            PROTECTED_WORKSPACES.add(
+                current_workspace + "@tmp"
+            )
+
+    # Protect the custom workspace running this script.
+    script_workspace = os.path.realpath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            ".."
+        )
+    )
+
+    if is_inside(script_workspace, ROOT_DIR):
+        PROTECTED_WORKSPACES.add(script_workspace)
+        PROTECTED_WORKSPACES.add(
+            script_workspace + "@tmp"
+        )
+
+    if not PROTECTED_WORKSPACES:
+        log("ERROR: Unable to identify current workspace")
+        raise SystemExit(1)
+
+    log("======================================")
+    log("JENKINS EFS CLEANUP")
+    log("======================================")
+    log(f"Scanning: {ROOT_DIR}")
+
+    log(
+        "Terraform cleanup: "
+        + ("DRY RUN" if TERRAFORM_DRY_RUN else "DELETE")
+    )
+
+    log(
+        "IMAC cleanup     : "
+        + ("DRY RUN" if IMAC_DRY_RUN else "DELETE")
+    )
+
+    log("Stale directories: DRY RUN")
+    log("Calculating initial size...")
+
+    initial_size, initial_complete = get_dir_size_fast(
+        ROOT_DIR
+    )
+
+    # Discover all cleanup candidates.
+    terraform_dirs, imac_workspaces, numeric_dirs, scan_errors = (
+        find_stale_dirs(ROOT_DIR, cutoff)
+    )
+
+    log(
+        f"Found {len(terraform_dirs)} .terraform directories"
+    )
+
+    # Delete Terraform directories first.
+    terraform_results = process_candidates(
+        terraform_dirs,
+        "Terraform",
+        TERRAFORM_DRY_RUN
+    )
+
+    terraform_deleted = sum(
+        result["deleted"]
+        for result in terraform_results
+    )
+
+    terraform_freed = sum(
+        result["size"]
+        for result in terraform_results
+        if result["deleted"]
+    )
+
+    terraform_failures = sum(
+        result["error"]
+        for result in terraform_results
+    )
+
+    # Process IMAC workspaces after Terraform cleanup.
+    # Only use non-overlapping, verified workspace paths.
+    eligible_imac = []
+
+    for path in sorted(
+        imac_workspaces,
+        key=lambda value: value.count(os.sep)
+    ):
+        if any(
+            is_inside(path, parent)
+            for parent in eligible_imac
+        ):
+            continue
+
+        if safe_imac_path(path):
+            eligible_imac.append(path)
+
+    imac_results = process_candidates(
+        eligible_imac,
+        "IMAC",
+        IMAC_DRY_RUN or bool(scan_errors)
+    )
+
+    imac_deleted = sum(
+        result["deleted"]
+        for result in imac_results
+    )
+
+    imac_freed = sum(
+        result["size"]
+        for result in imac_results
+        if result["deleted"]
+    )
+
+    imac_failures = sum(
+        result["error"]
+        for result in imac_results
+    )
+
+    # Numeric directories are reported only.
+    stale_numeric_count = len(numeric_dirs)
+
+    log("Calculating final size...")
+
+    final_size, final_complete = get_dir_size_fast(
+        ROOT_DIR
+    )
+
+    total_freed = terraform_freed + imac_freed
+
+    failed_deletions = (
+        terraform_failures + imac_failures
+    )
+
+    results = terraform_results + imac_results
+
+    space_complete = (
+        initial_complete
+        and final_complete
+        and all(result["complete"] for result in results)
+        and scan_errors == 0
+        and failed_deletions == 0
+    )
+
+    cleanup_status = (
+        "SUCCESS"
+        if space_complete
+        else "INCOMPLETE"
+    )
+
+    # Final cleanup summary.
+    print("\n======================================")
+    print("CLEANUP SUMMARY")
+    print("======================================")
+
+    print(
+        f"Terraform directories found   : "
+        f"{len(terraform_dirs)}"
+    )
+
+    print(
+        f"Terraform directories deleted : "
+        f"{terraform_deleted}"
+    )
+
+    print(
+        f"Terraform space freed         : "
+        f"{format_size(terraform_freed)}"
+    )
+
+    print(
+        f"IMAC workspaces found         : "
+        f"{len(eligible_imac)}"
+    )
+
+    print(
+        f"IMAC workspaces deleted       : "
+        f"{imac_deleted}"
+        f"{' (DRY RUN)' if IMAC_DRY_RUN or scan_errors else ''}"
+    )
+
+    print(
+        f"Stale numeric directories     : "
+        f"{stale_numeric_count} (DRY RUN)"
+    )
+
+    print(
+        f"Failed deletions              : "
+        f"{failed_deletions}"
+    )
+
+    print(
+        f"Initial size                  : "
+        f"{format_size(initial_size)}"
+        f"{'' if initial_complete else ' (PARTIAL)'}"
+    )
+
+    print(
+        f"Final size                    : "
+        f"{format_size(final_size)}"
+        f"{'' if final_complete else ' (PARTIAL)'}"
+    )
+
+    print(
+        f"Freed space                   : "
+        f"{format_size(total_freed)} (estimated)"
+    )
+
+    print(
+        f"Cleanup status                : "
+        f"{cleanup_status}"
+    )
+
+    print("======================================")
+
+    if failed_deletions or scan_errors:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+
+
+
+############
