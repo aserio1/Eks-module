@@ -1,16 +1,4 @@
-5:24  Calculating final size...
-08:47:31  
-08:47:31  ======================================
-08:47:31  CLEANUP SUMMARY
-08:47:31  ======================================
-08:47:31  Terraform directories found   : 109
-08:47:31  Terraform directories deleted : 109
-08:47:31  IMAC workspaces found         : 584
-08:47:31  IMAC workspaces deleted       : 584
-08:47:31  Failed deletions              : 0
-08:47:31  Initial size                  : 9.40 GB (PARTIAL)
-08:47:31  Final size                    : 11.11 GB (PARTIAL)
-08:47:31  Freed space                   : 81.58 GB
-08:47:31  Cleanup status                : PARTIAL
-08:47:31  ======================================
-08:47:31  [Pipeline] }
+delete workspace but keep the jobs and here is the comment 
+What I meant by do IMAC and then PALACE is not to hardcode them, 
+rather being able to target a folder and ensure it deletes correctly the workspaces, .terraform and nothing else
+and keep the dry runs.
