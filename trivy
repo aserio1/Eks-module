@@ -1,28 +1,91 @@
-29 14:03:29  Connecting to https://git.aws.hhsoig.gov/api/v3 using aws_github_svc/****** (GitHub service account for Jenkins with token)
-08:03:30 [2026-12-11T14:03:30.080Z] [JTE] Obtained Template Configuration File (show)
-08:03:30 [2026-12-11T14:03:30.190Z] [JTE] Pipeline Configuration Modifications (show)
-08:03:30 [2026-12-11T14:03:30.576Z] [JTE] Obtained Repository Jenkinsfile (show)
-08:03:31 [2026-12-11T14:03:31.352Z] [JTE] 1: hudson.plugins.git.GitException: Command "git fetch --tags --force --progress --prune -- libraries +refs/heads/main:refs/remotes/libraries/main" returned status code 128: (show)
-08:03:31  org.boozallen.plugins.jte.util.AggregateException: JTE Pipeline Initialization failed during validateConfiguration
-08:03:31  	at java.base/jdk.internal.reflect.DirectConstructorHandleAccessor.newInstance(DirectConstructorHandleAccessor.java:62)
-08:03:31  	at java.base/java.lang.reflect.Constructor.newInstanceWithCaller(Constructor.java:502)
-08:03:31  	at java.base/java.lang.reflect.Constructor.newInstance(Constructor.java:486)
-08:03:31  	at org.codehaus.groovy.reflection.CachedConstructor.invoke(CachedConstructor.java:83)
-08:03:31  	at org.codehaus.groovy.runtime.callsite.ConstructorSite$ConstructorSiteNoUnwrapNoCoerce.callConstructor(ConstructorSite.java:105)
-08:03:31  	at org.codehaus.groovy.runtime.callsite.AbstractCallSite.callConstructor(AbstractCallSite.java:242)
-08:03:31  	at PluginClassLoader for templating-engine//org.boozallen.plugins.jte.init.primitives.TemplatePrimitiveInjector.invoke(TemplatePrimitiveInjector.groovy:143)
-08:03:31  	at PluginClassLoader for templating-engine//org.boozallen.plugins.jte.init.primitives.TemplatePrimitiveInjector.invoke(TemplatePrimitiveInjector.groovy)
-08:03:31  	at java.base/jdk.internal.reflect.DirectMethodHandleAccessor.invoke(DirectMethodHandleAccessor.java:103)
-08:03:31  	at java.base/java.lang.reflect.Method.invoke(Method.java:580)
-08:03:31  	at org.codehaus.groovy.reflection.CachedMethod.invoke(CachedMethod.java:98)
-08:03:31  	at groovy.lang.MetaMethod.doMethodInvoke(MetaMethod.java:325)
-08:03:31  	at org.codehaus.groovy.runtime.callsite.StaticMetaMethodSite.invoke(StaticMetaMethodSite.java:46)
-08:03:31  	at org.codehaus.groovy.runtime.callsite.StaticMetaMethodSite.callStatic(StaticMetaMethodSite.java:102)
-08:03:31  	at org.codehaus.groovy.runtime.callsite.AbstractCallSite.callStatic(AbstractCallSite.java:225)
-08:03:31  	at PluginClassLoader for templating-engine//org.boozallen.plugins.jte.init.primitives.TemplatePrimitiveInjector.orchestrate(TemplatePrimitiveInjector.groovy:87)
-08:03:31  	at org.boozallen.plugins.jte.init.primitives.TemplatePrimitiveInjector$orchestrate.call(Unknown Source)
-08:03:31  	at PluginClassLoader for templating-engine//org.boozallen.plugins.jte.job.TemplateFlowDefinition.create(TemplateFlowDefinition.groovy:85)
-08:03:31  	at PluginClassLoader for workflow-job//org.jenkinsci.plugins.workflow.job.WorkflowRun.run(WorkflowRun.java:333)
-08:03:31  	at hudson.model.ResourceController.execute(ResourceController.java:97)
-08:03:31  	at hudson.model.Executor.run(Executor.java:456)
-08:03:31  Finished: FAILURE
+3  + echo 'Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...'
+07:59:13  Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...
+07:59:13  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity CRITICAL,HIGH --exit-code 1 ./scan/requirements.txt
+07:59:13  2026-12-11T13:59:12Z	INFO	[vuln] Vulnerability scanning is enabled
+07:59:13  2026-12-11T13:59:12Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
+07:59:13  
+07:59:13  Report Summary
+07:59:13  
+07:59:13  ┌──────────────────┬──────┬─────────────────┐
+07:59:13  │      Target      │ Type │ Vulnerabilities │
+07:59:13  ├──────────────────┼──────┼─────────────────┤
+07:59:13  │ requirements.txt │ pip  │        0        │
+07:59:13  └──────────────────┴──────┴─────────────────┘
+07:59:13  Legend:
+07:59:13  - '-': Not scanned
+07:59:13  - '0': Clean (no security findings detected)
+07:59:13  
+07:59:13  + [[ PR-37 == \m\a\i\n ]]
+07:59:13  + rm -Rf ./scan
+07:59:13  [Pipeline] }
+07:59:13  [Pipeline] // withEnv
+07:59:13  [Pipeline] }
+07:59:13  [Pipeline] // stage
+07:59:13  [Pipeline] }
+07:59:14  [Pipeline] // ws
+07:59:14  [Pipeline] }
+07:59:14  [Pipeline] // node
+07:59:14  [Pipeline] ws
+07:59:14  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/9
+07:59:14  [Pipeline] {
+07:59:14  [Pipeline] dir
+07:59:14  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-37/9/admin/scripts
+07:59:14  [Pipeline] {
+07:59:14  [Pipeline] sh
+07:59:15  + /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
+07:59:15  ======================================
+07:59:15  JENKINS EFS CLEANUP
+07:59:15  ======================================
+07:59:15  Scanning: /home/jenkins/workspace
+07:59:15  Terraform cleanup: DELETE
+07:59:15  IMAC cleanup: DRY RUN
+07:59:15  
+07:59:15  Calculating initial size...
+08:01:36  Scanned: 5000 | Terraform directories found: 0
+08:01:36  Scanned: 10000 | Terraform directories found: 0
+08:02:03  Scanned: 15000 | Terraform directories found: 0
+08:02:50  Scanned: 20000 | Terraform directories found: 0
+08:03:22  Scanned: 25000 | Terraform directories found: 0
+08:04:09  Scanned: 30000 | Terraform directories found: 0
+08:04:48  Scanned: 35000 | Terraform directories found: 0
+08:05:35  Scanned: 40000 | Terraform directories found: 0
+08:06:21  Found 0 .terraform directories
+08:06:21  WARNING: Scan time limit reached. Cleaning discovered Terraform directories.
+08:06:21  Calculating final size...
+08:08:28  
+08:08:28  ======================================
+08:08:28  CLEANUP SUMMARY
+08:08:28  ======================================
+08:08:28  Terraform directories found   : 0
+08:08:28  Terraform directories deleted : 0
+08:08:28  IMAC workspaces found         : 363
+08:08:28  IMAC workspaces deleted       : 0 (DRY RUN)
+08:08:28  Failed deletions              : 0
+08:08:28  Initial size                  : 9.44 GB (PARTIAL)
+08:08:28  Final size                    : 10.11 GB (PARTIAL)
+08:08:28  Freed space                   : 0.00 GB
+08:08:28  Cleanup status                : PARTIAL
+08:08:28  ======================================
+08:08:28  [Pipeline] }
+08:08:28  [Pipeline] // dir
+08:08:28  [Pipeline] }
+08:08:29  [Pipeline] // ws
+08:08:29  [Pipeline] }
+08:08:29  [Pipeline] // script
+08:08:29  [Pipeline] }
+08:08:29  [Pipeline] // stage
+08:08:29  [Pipeline] stage
+08:08:29  [Pipeline] { (Declarative: Post Actions)
+08:08:30  [Pipeline] echo
+08:08:30  EFS Cleanup completed successfully!
+08:08:30  [Pipeline] }
+08:08:30  [Pipeline] // stage
+08:08:30  [Pipeline] }
+08:08:30  [Pipeline] // withEnv
+08:08:30  [Pipeline] }
+08:08:31  [Pipeline] // node
+08:08:31  [Pipeline] End of Pipeline
+08:08:33  
+08:08:33  GitHub has been notified of this commit’s build result
+08:08:33  
+08:08:33  Finished: SUCCESS
