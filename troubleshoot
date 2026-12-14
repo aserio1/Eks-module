@@ -1,50 +1,90 @@
-"folders": [
-        {
-            "name": "CGAP",
-            "ad_group": "Users",
-            "pipelines": [
 
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
 
-                {
-                    "name": "Data Workbench Platform",
-                    "pipelines": [
+pipeline {
+    agent {
+        label jte.keywords.project
+    }
 
-            "name": "GIS",
-            "ad_group": "Users",
-            "pipelines": [
+    parameters {
+        choice(
+            name: 'TARGET_WORKSPACE',
+            choices: [
+                'IMAC',
+                'CGAP',
+                'Data Workbench Platform',
+                'GIS',
+                'IDES',
+                'ML Engineering',
+                'OAMS',
+                'SALT',
+                'Swift Insights Explorer',
+                'Utility'
+            ],
+            description: 'Select one workspace to clean. Terraform cleanup is automatically included.'
+        )
+    }
 
+    triggers {
+        cron('0 2 * * 1-5')
+        // Every Monday-Friday at 9:00 pm EST.
+    }
 
-            "name": "IDES",
-            "ad_group": "Users",
-            "pipelines": [
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
 
-            "name": "IMAC",
-            "ad_group": "Users",
-            "pipelines": [
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
 
-            "name": "ML Engineering",
-            "ad_group": "Users",
-            "pipelines": [
+        stage('Run EFS Cleanup') {
+            steps {
+                echo "Starting EFS Cleanup..."
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
 
-            "name": "OAMS",
-            "ad_group": "Users",
-            "subfolders": [
+                    ws("${customPath}") {
+                        dir("admin/scripts") {
 
-            "name": "SALT",
-            "ad_group": "Users",
-            "pipelines": [
+                            echo "Selected workspace: ${params.TARGET_WORKSPACE}"
+                            echo "Terraform cleanup: Enabled"
 
-            "name": "Swift Insights Explorer",
-            "ad_group": "Users",
-            "pipelines": [
+                            withEnv([
+                                "TARGET_WORKSPACE=${params.TARGET_WORKSPACE}"
+                            ]) {
+                                sh '''
+                                    /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "$TARGET_WORKSPACE" .terraform
+                                '''
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
 
-            "name": "IMAC",
-            "ad_group": "Users",
-            "create_folder": false,
-            "pipelines": [
+    post {
+        success {
+            echo 'EFS Cleanup completed successfully!'
+        }
 
-
-            "name": "Utility",
-            "ad_group": "Users",
-            "create_folder": false,
-            "pipelines": [
+        failure {
+            echo 'EFS Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
