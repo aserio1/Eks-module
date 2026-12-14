@@ -1,1 +1,38 @@
-added comments - the parameter is required at the python level only - since we schedule this to run at night - with parameter at job level the scheduled run would pick the first in the dropdown - and also we cannot run this on-demand so running builds don't get their workspace wiped-out while running - so I recommend calling the python script w the param once per folder inside the Jenkinsfile
+admin/pipelines/Jenkinsfile.cleanup_efs
+
+    triggers {
+        cron('0 2 * * 1-5') // Every Monday-Friday at 9:00 pm EST.
+        cron('0 2 * * 1-5')
+Contributor
+@Cosmina-Chindris Cosmina-Chindris 34 minutes ago
+with the parameters in place only IMAC (first in the dropdown becomes the default) will be cleaned up on a schedule
+
+
+
+admin/pipelines/Jenkinsfile.cleanup_efs
+        label jte.keywords.project
+    }
+
+    parameters {
+Contributor
+@Cosmina-Chindris Cosmina-Chindris 33 minutes ago
+This job cannot be run on-demand because it will delete all the workspaces in the EFS, potentially wiping a workspace for a build in progress.
+Remove the parameters for the job. Instead we will add a line per folder in the Jenkinsfile below.
+
+admin/pipelines/Jenkinsfile.cleanup_efs
+                            echo "Selected workspace: ${params.TARGET_WORKSPACE}"
+                            echo "Terraform cleanup: Enabled"
+
+                            withEnv([
+Contributor
+@Cosmina-Chindris Cosmina-Chindris 25 minutes ago
+remove withEnv()
+instead keep the --target "IMAC" .terraform
+/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform
+we let this run on schedule and confirm all workspaces for IMAC removed and Jenkins UI still shows build history
+then we add the other folders:
+
+/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "SALT" .terraform
+/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "GIS" .terraform
+
+
