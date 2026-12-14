@@ -1,13 +1,50 @@
-Name
-dev-jenkins-cloudwatch-logs-missing
-
-State
-In alarm
-Threshold
-JenkinsHeartbeat < 1 for 5 datapoints within 5 minutes
+"folders": [
+        {
+            "name": "CGAP",
+            "ad_group": "Users",
+            "pipelines": [
 
 
-Namespace
-IMAC/Jenkins
-Metric name
-JenkinsHeartbeat
+                {
+                    "name": "Data Workbench Platform",
+                    "pipelines": [
+
+            "name": "GIS",
+            "ad_group": "Users",
+            "pipelines": [
+
+
+            "name": "IDES",
+            "ad_group": "Users",
+            "pipelines": [
+
+            "name": "IMAC",
+            "ad_group": "Users",
+            "pipelines": [
+
+            "name": "ML Engineering",
+            "ad_group": "Users",
+            "pipelines": [
+
+            "name": "OAMS",
+            "ad_group": "Users",
+            "subfolders": [
+
+            "name": "SALT",
+            "ad_group": "Users",
+            "pipelines": [
+
+            "name": "Swift Insights Explorer",
+            "ad_group": "Users",
+            "pipelines": [
+
+            "name": "IMAC",
+            "ad_group": "Users",
+            "create_folder": false,
+            "pipelines": [
+
+
+            "name": "Utility",
+            "ad_group": "Users",
+            "create_folder": false,
+            "pipelines": [
