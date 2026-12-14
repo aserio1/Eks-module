@@ -1,27 +1,62 @@
-/home/jenkins/anaconda3/envs/python314/bin/python -m pip install \
-  -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple \
-  --trusted-host repo.platform.aws.hhsoig.gov \
-  --no-cache-dir \
-  --ignore-installed \
-  --no-deps \
-  requests==2.34.2
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
 
+pipeline {
+    agent {
+        label jte.keywords.project
+    }
 
-/home/jenkins/anaconda3/envs/python314/bin/python -m pip install \
-  -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple \
-  --trusted-host repo.platform.aws.hhsoig.gov \
-  --no-cache-dir \
-  --upgrade \
-  "snowflake-sqlalchemy==2.1.0" \
-  "snowflake-connector-python==5.1.0"
+    triggers {
+        cron('0 2 * * 1-5')
+        // Every Monday-Friday at 9:00 pm EST.
+    }
 
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
 
-/home/jenkins/anaconda3/envs/python314/bin/python -m pip show \
-  requests \
-  snowflake-sqlalchemy \
-  snowflake-connector-python
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
 
+        stage('Run EFS Cleanup') {
+            steps {
+                echo "Starting EFS Cleanup..."
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
 
-The older snowflake-sqlalchemy==1.11.0 required a Snowflake connector version below 5.0.0.
-However, the application required snowflake-connector-python==5.1.0.
-Upgrading snowflake-sqlalchemy to 2.1.0 resolved this incompatibility without downgrading the connector.
+                    ws("${customPath}") {
+                        dir("admin/scripts") {
+                            sh """
+                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'EFS Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'EFS Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
