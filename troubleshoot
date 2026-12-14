@@ -1,62 +1,11 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+admin/scripts/cleanup_jenkins_efs.py
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
 
-pipeline {
-    agent {
-        label jte.keywords.project
-    }
 
-    triggers {
-        cron('0 2 * * 1-5')
-        // Every Monday-Friday at 9:00 pm EST.
-    }
-
-    stages {
-        stage('Disable Concurrent Builds') {
-            steps {
-                echo "Disabling Concurrent Builds"
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-            steps {
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-            steps {
-                echo "Starting EFS Cleanup..."
-                script {
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-
-                    ws("${customPath}") {
-                        dir("admin/scripts") {
-                            sh """
-                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform
-                            """
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
+ROOT_DIR = "/home/jenkins/workspace"
+MAX_WORKERS = 8
+STALE_DAYS = 90
+Member
+@Cosmina-Chindris Cosmina-Chindris 21 minutes ago
+we can be aggressive with the retention of days for workspaces. We can go with keep 1 day worth of workspaces.
