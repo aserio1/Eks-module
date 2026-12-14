@@ -1,38 +1,62 @@
-admin/pipelines/Jenkinsfile.cleanup_efs
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
 
-    triggers {
-        cron('0 2 * * 1-5') // Every Monday-Friday at 9:00 pm EST.
-        cron('0 2 * * 1-5')
-Contributor
-@Cosmina-Chindris Cosmina-Chindris 34 minutes ago
-with the parameters in place only IMAC (first in the dropdown becomes the default) will be cleaned up on a schedule
-
-
-
-admin/pipelines/Jenkinsfile.cleanup_efs
+pipeline {
+    agent {
         label jte.keywords.project
     }
 
-    parameters {
-Contributor
-@Cosmina-Chindris Cosmina-Chindris 33 minutes ago
-This job cannot be run on-demand because it will delete all the workspaces in the EFS, potentially wiping a workspace for a build in progress.
-Remove the parameters for the job. Instead we will add a line per folder in the Jenkinsfile below.
+    triggers {
+        cron('0 2 * * 1-5')
+        // Every Monday-Friday at 9:00 pm EST.
+    }
 
-admin/pipelines/Jenkinsfile.cleanup_efs
-                            echo "Selected workspace: ${params.TARGET_WORKSPACE}"
-                            echo "Terraform cleanup: Enabled"
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
 
-                            withEnv([
-Contributor
-@Cosmina-Chindris Cosmina-Chindris 25 minutes ago
-remove withEnv()
-instead keep the --target "IMAC" .terraform
-/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform
-we let this run on schedule and confirm all workspaces for IMAC removed and Jenkins UI still shows build history
-then we add the other folders:
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
 
-/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "SALT" .terraform
-/home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "GIS" .terraform
+        stage('Run EFS Cleanup') {
+            steps {
+                echo "Starting EFS Cleanup..."
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
 
+                    ws("${customPath}") {
+                        dir("admin/scripts") {
+                            sh """
+                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
 
+    post {
+        success {
+            echo 'EFS Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'EFS Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
