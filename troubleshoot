@@ -1,210 +1,223 @@
-# ------------------------------------------------------------------------
-# Keep monitored agents up and running during off-hours
-# When instance scheduler brings the monitored agents down,
-# the alarm on the asg capacity kicks off and runs an action through
-# a lambda to bring the agent back online
-# ------------------------------------------------------------------------
+I noticed in dev env for Jenkins we have 2 jobs 
+IMAC Admin Cleanup Jenkins EFS (seems this was the original - not maintained via Seed - hence the Governance failure in the pipeline - this is the one that seems to be running every night)
+IMAC Jenkins Cleanup EFS (this should be the official one)
+also noticed that in the imac-jenkins-jobs we define the job "IMAC Jenkins Cleanup EFS" in both imac.json and utility.json 
+the rule is jobs are defined in the json corresponding to the agent where the job runs
+in this case the job needs to run on the "utility" jenkins agent - so the job needs to be defined in the utility.json only (it is already there) - needs to be removed from the imac.json
+job still needs to be created under the IMAC folder
 
-# Data source to find the agent ASG
-data "aws_autoscaling_groups" "monitored_agent" {
-  filter {
-    name   = "tag:Name"
-    values = ["${var.prefix}-Jenkins Agent - ${var.monitored_agent}"]
-  }
-}
-
-# utility lambda
-data "aws_lambda_function" "utility_lambda" {
-  function_name = "${var.prefix}-imac-scale-up-utility-agent-asg"
-}
-
-# EC2 Instance Status Check Alarm for Utility Agent
-resource "aws_cloudwatch_metric_alarm" "asg_capacity_alarm" {
-  alarm_name          = "${var.prefix}-${var.monitored_agent}-jenkins-agent-asg-zero-capacity-alarm"
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = "3"
-  metric_name         = "GroupDesiredCapacity"
-  namespace           = "AWS/AutoScaling"
-  period              = "60"
-  statistic           = "Minimum"
-  threshold           = "1"
-  alarm_description   = "Alert when the ASG desired capacity is 0"
-  alarm_actions       = [aws_sns_topic.jenkins_alerts.arn, data.aws_lambda_function.utility_lambda.arn]
-  ok_actions          = [aws_sns_topic.jenkins_alerts.arn]
-  treat_missing_data  = "breaching"
-
-  dimensions = {
-    AutoScalingGroupName = length(data.aws_autoscaling_groups.monitored_agent.names) == 1 ? data.aws_autoscaling_groups.monitored_agent.names[0] : "No unique ASG found"
-  }
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins agent monitoring"
-  })
-
-  lifecycle {
-    ignore_changes = [dimensions]
-  }
-}
-
-# ------------------------------------------------------------------------
-# EFS storage utilization alarm
-# Monitor total EFS storage across all storage classes
-# DEV threshold: 15 GiB
-# PROD threshold: 150 GiB
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
-  alarm_name          = "efs-${module.base_infrastructure.efs_file_system_id}-storagebytes-${var.efs_threshold_gib}GiB-daily"
-  alarm_description   = "Alarm when EFS total storage reaches or exceeds ${var.efs_threshold_gib} GiB"
-  namespace           = "AWS/EFS"
-  metric_name         = "StorageBytes"
-  comparison_operator = "GreaterThanOrEqualToThreshold"
-  threshold           = local.efs_threshold_bytes
-
-  # EFS publishes storage metrics every 15 minutes
-  period              = 900
-  statistic           = "Maximum"
-  evaluation_periods  = 1
-  datapoints_to_alarm = 1
-
-  dimensions = {
-    FileSystemId = module.base_infrastructure.efs_file_system_id
-    StorageClass = "Total"
-  }
-
-  actions_enabled    = true
-  treat_missing_data = "ignore"
-
-  alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins EFS storage monitoring"
-  })
-}
-
-# ------------------------------------------------------------------------
-# Jenkins CloudWatch heartbeat monitoring
-# Track heartbeat log events received by CloudWatch
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  name           = "${var.prefix}-jenkins-heartbeat"
-  log_group_name = "/imac/jenkins/${var.prefix}/heartbeat"
-
-  pattern = "JENKINS_CW_HEARTBEAT"
-
-  metric_transformation {
-    name      = "JenkinsHeartbeat"
-    namespace = "IMAC/Jenkins"
-    value     = "1"
-  }
-}
-
-# ------------------------------------------------------------------------
-# Jenkins CloudWatch missing logs alarm
-# Alert when heartbeat logs stop arriving for 5 minutes
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  alarm_name = "${var.prefix}-jenkins-cloudwatch-logs-missing"
-
-  alarm_description = "No Jenkins heartbeat logs received in CloudWatch for 5 consecutive minutes. Check Jenkins controller, CloudWatch Agent container, IAM permissions and log delivery."
-
-  namespace           = "IMAC/Jenkins"
-  metric_name         = "JenkinsHeartbeat"
-  statistic           = "Sum"
-  period              = 60
-  evaluation_periods  = 5
-  datapoints_to_alarm = 5
-
-  comparison_operator = "LessThanThreshold"
-  threshold           = 1
-
-  treat_missing_data = "breaching"
-
-  alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  insufficient_data_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins CloudWatch log delivery monitoring"
-  })
-}
-
-# ==============================================================================
-# 2. ECR PULL-THROUGH CACHE FAILURE ALERTS (Deployed once via dev state)
-# ==============================================================================
-
-resource "aws_cloudwatch_event_rule" "ecr_ptc_failure" {
-  count       = var.is_shared_owner ? 1 : 0
-  name        = "ecr-pull-through-cache-failures"
-  description = "Triggers when ECR BatchImportUpstreamImage fails with an errorCode"
-
-  event_pattern = jsonencode({
-    source      = ["aws.ecr"]
-    detail-type = ["AWS API Call via CloudTrail"]
-    detail = {
-      eventSource = ["ecr.amazonaws.com"]
-      eventName   = ["BatchImportUpstreamImage"]
-      errorCode = [{
-        exists = true
-      }]
-    }
-  })
-
-  tags = merge(local.tags, {
-    Purpose = "Alert on failing ECR BatchImportUpstreamImage events"
-  })
-}
-
-resource "aws_cloudwatch_event_target" "sns" {
-  count     = var.is_shared_owner ? 1 : 0
-  rule      = aws_cloudwatch_event_rule.ecr_ptc_failure[0].name
-  target_id = "SendToJenkinsAlerts"
-  arn       = aws_sns_topic.jenkins_alerts.arn
-
-  input_transformer {
-    input_paths = {
-      account   = "$.account"
-      region    = "$.region"
-      error     = "$.detail.errorCode"
-      message   = "$.detail.errorMessage"
-      repo      = "$.detail.requestParameters.repositoryName"
-      principal = "$.detail.userIdentity.arn"
-    }
-
-    input_template = "\"ECR Pull-Through Cache failed in <account> (<region>) for repo '<repo>'. Error: <error> - <message>. Caller: <principal>\""
-  }
+codes
+########################
+jobs/utility.json
+{
+    "folders": [
+        {
+            "name": "IMAC",
+            "ad_group": "Users",
+            "create_folder": false,
+            "pipelines": [
+                {
+                    "name": "IMAC Jenkins Cleanup EFS",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
+                    "pipeline_config": "admin/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Utility",
+            "ad_group": "Users",
+            "pipelines": [
+                {
+                    "name": "Jenkins Agent Node Instance Refresh",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+                    "jenkinsfile": "Jenkinsfile.agent_instance_refresh",
+                    "pipeline_config": "pipeline_config_agent_instance_refresh.groovy",
+                    "suppress_trigger": true
+                }
+            ]
+        }
+    ]
 }
 
 
-
-
-
-
-
-
-
-**PR Title: Fix Jenkins CloudWatch Heartbeat Alarm**
-
-Updated the Jenkins heartbeat metric filter in `monitoring.tf` to monitor the dedicated heartbeat log group instead of the Jenkins build log group. This resolves the configuration mismatch that prevents heartbeat events from generating the required CloudWatch metric.
-
-The existing five-minute alarm threshold, SNS notifications, and OpenSearch build log forwarding remain unchanged.
+jobs/imac.json
+###################
+{
+    "folders": [
+        {
+            "name": "IMAC",
+            "ad_group": "Users",
+            "pipelines": [
+                {
+                    "name": "AWS Instance Scheduler",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-cost-optimizer.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "Compile Config",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-config.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "Deploy New IAM Roles",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-iam-config.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "Deploy New IAM Roles v2 PoC",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-iam-config.git",
+                    "jenkinsfile": "Jenkinsfile.v2",
+                    "pipeline_config": "pipeline_config.v2.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Jenkins Main and Jenkins Agent - Docker Builds",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-docker.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Jenkins Infrastructure Scanning",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Team Functions",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-team-functions.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Jenkins Jobs Audit",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins-jobs.git",
+                    "jenkinsfile": "Jenkinsfile.audit",
+                    "pipeline_config": "pipeline_config_audit.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Jenkins Release",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+                    "jenkinsfile": "Jenkinsfile.release",
+                    "pipeline_config": "pipeline_config_release.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC GitHub Repositories Audit",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "audits/pipelines/jenkinsfile.gitaudit",
+                    "pipeline_config": "audits/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Governance Audit",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "audits/pipelines/jenkinsfile.governanceaudit",
+                    "pipeline_config": "audits/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Opensearch",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-opensearch.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Policies",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-policies.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Python310 Audit",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "audits/pipelines/jenkinsfile.python310audit",
+                    "pipeline_config": "audits/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "imac-github-runners",
+                    "display_name": "IMAC GitHub Runners",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-github-runners.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC SecurityHub POAM Generator",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "admin/pipelines/Jenkinsfile.poam",
+                    "pipeline_config": "admin/pipelines/pipeline_config_poam.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Jenkins Cleanup EFS",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
+                    "pipeline_config": "admin/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                }
+            ]
+        },
+        {
+            "name": "Utility",
+            "ad_group": "Users",
+            "create_folder": false,
+            "pipelines": [
+                {
+                    "name": "Jenkins-Agent-SIE-API-IP-Update",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+                    "jenkinsfile": "Jenkinsfile.update_sie_agent",
+                    "pipeline_config": "pipeline_config_update_sie_agent.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "Self Serve Infra Teardown",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+                    "jenkinsfile": "Jenkinsfile.decommission",
+                    "pipeline_config": "pipeline_config_decommission.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "Seed Job",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins-jobs.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy"
+                },
+                {
+                    "name": "IMAC Security Hub Scanning Module",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-common-functions.git",
+                    "jenkinsfile": "Jenkinsfile",
+                    "pipeline_config": "pipeline_config.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "IMAC Lambda Layer Builder Module",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-common-functions.git",
+                    "jenkinsfile": "Jenkinsfile.lambda_layer_builder",
+                    "pipeline_config": "pipeline_config_lambda_layer_builder.groovy",
+                    "suppress_trigger": true
+                },
+                {
+                    "name": "GitHub Create New Repo",
+                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+                    "jenkinsfile": "admin/pipelines/Jenkinsfile.create_repo",
+                    "pipeline_config": "admin/pipelines/pipeline_config.groovy",
+                    "suppress_trigger": true
+                }
+            ]
+        }
+    ],
+    "decommission_pipelines": [
+        {
+            "name":        "Self Serve Infra Teardown",
+            "repo":        "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
+            "jenkinsfile": "Jenkinsfile.decommission",
+            "branch":      "main"
+        }
+    ]
+}
