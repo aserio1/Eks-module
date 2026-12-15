@@ -1,383 +1,3 @@
-State
-In alarm
-Threshold
-JenkinsHeartbeat < 1 for 5 datapoints within 5 minutes
-
-Name
-dev-jenkins-cloudwatch-logs-missing
-Type
-Metric alarm
-
-Namespace
-IMAC/Jenkins
-Metric name
-JenkinsHeartbeat
-
-
-infrastructure/terraform/modules/jenkins_controller/templates/cw-agent-config.json.tpl
-############################################################
-{
-  "agent": {
-    "run_as_user": "root",
-    "logfile": "/opt/aws/amazon-cloudwatch-agent/logs/jenkins-cwagent.log"
-  },
-  "logs": {
-    "force_flush_interval": 5,
-    "logs_collected": {
-      "files": {
-        "collect_list": [
-          {
-            "file_path": "/jenkins_jobs/**/builds/[0-9]*/log",
-            "log_group_name": "${log_group_name}",
-            "log_stream_name": "jenkins-controller-{instance_id}",
-            "encoding": "utf-8"
-          },
-          {
-            "file_path": "/jenkins_jobs/.jenkins-cwagent/heartbeat/heartbeat.log",
-            "log_group_name": "${heartbeat_log_group_name}",
-            "log_stream_name": "jenkins-heartbeat-{instance_id}",
-            "encoding": "utf-8"
-          }
-        ]
-      }
-    }
-  }
-}
-
-
-infrastructure/terraform/modules/jenkins_controller/templates/user_data.sh.tpl
-###################################################
-#!/bin/bash
-
-set -euo pipefail
-
-################################################################################
-# jenkins_controller/scripts/user_data.tpl
-################################################################################
-
-# Redirect all output to user-data log and console
-exec > >(tee /var/log/user-data.log | logger -t user-data -s 2>/dev/console) 2>&1
-
-# Update and install essential packages in a single transaction
-dnf -y upgrade --exclude=kernel*
-dnf install -y \
-  jq \
-  unzip \
-  wget \
-  docker \
-  amazon-efs-utils \
-  cronie
-
-systemctl enable --now docker
-systemctl enable --now crond
-
-# Create Jenkins user and group idempotently
-getent group jenkins >/dev/null || groupadd -g 2000 jenkins
-id -u jenkins >/dev/null 2>&1 || useradd -N -u 2000 -g 2000 -l -m -s /bin/bash jenkins
-
-# Mount EFS and persist in fstab idempotently
-mkdir -p /jenkins_jobs
-if ! grep -qs '/jenkins_jobs' /etc/fstab; then
-  echo "${efs_mount_target}:/ /jenkins_jobs efs _netdev,tls 0 0" >> /etc/fstab
-fi
-mount -a
-chown jenkins:jenkins /jenkins_jobs
-
-# Login to ECR
-aws ecr get-login-password --region us-east-1 | \
-  docker login --username AWS --password-stdin ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com
-
-# Fetch secrets securely into a temporary 0600 env file (avoids CLI leaks & duplicate API calls)
-ENV_FILE="/root/.jenkins-env"
-touch "$ENV_FILE"
-chmod 600 "$ENV_FILE"
-
-# Resolve Nexus Secret once to prevent dual API hits
-NEXUS_SECRET="$(aws secretsmanager get-secret-value --secret-id NEXUS_SERVICE_ACCOUNT --region us-east-1 --query SecretString --output text)"
-
-# Write to env file, evaluating the secrets natively
-# For the multiline ssh key replace newlines with literal '\n'
-cat <<EOF > "$ENV_FILE"
-JENKINS_ADMIN_PASSWORD="$(aws secretsmanager get-secret-value --secret-id svc-jenkins-agent-password --region us-east-1 --query SecretString --output text)"
-LDAP_PASSWORD="$(aws secretsmanager get-secret-value --secret-id ldap-password --region us-east-1 --query SecretString --output text)"
-SONARQUBE_TOKEN="$(aws secretsmanager get-secret-value --secret-id sonarqube-token --region us-east-1 --query SecretString --output text)"
-NEXUS_USER="$(echo "$NEXUS_SECRET" | jq -r '.username')"
-NEXUS_PASSWORD="$(echo "$NEXUS_SECRET" | jq -r '.password')"
-GITHUB_SVC_TOKEN="$(aws secretsmanager get-secret-value --secret-id imac-github-svc-account-token --region us-east-1 --query SecretString --output text)"
-JENKINS_URL=${jenkins_url}
-JENKINS_IDP_ENTITY_ID=${jenkins_idp_entity_id}
-JENKINS_IDP_METADATA_URL=${jenkins_idp_metadata_url}
-EOF
-
-# Run Jenkins main container
-echo "Running the jenkins controller container..."
-docker rm -f jenkins 2>/dev/null || true
-docker run -d \
-  -p 8080-8088:8080-8088 \
-  -p 8022:22 \
-  --env-file "$ENV_FILE" \
-  -e SSH_GITHUB_SVC_KEY="$(aws secretsmanager get-secret-value --secret-id ssh-github-svc-key --region us-east-1 --query SecretString --output text)" \
-  --name=jenkins \
-  --restart always \
-  -v /jenkins_jobs:/home/jenkins/jobs \
-  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/${controller_image}:${controller_tag}
-
-# Remove plaintext env file once container is created
-rm -f "$ENV_FILE"
-
-%{ if enable_cloudwatch_build_logs }
-
-echo "Configuring and running cloudwatch agent container..."
-mkdir -p /jenkins_jobs/.jenkins-cwagent/state
-mkdir -p /opt/jenkins-cwagent
-
-cat >/opt/jenkins-cwagent/config.json <<'EOF'
-${cloudwatch_agent_json}
-EOF
-
-docker rm -f jenkins-cwagent 2>/dev/null || true
-
-docker run -d \
-  --name jenkins-cwagent \
-  --restart unless-stopped \
-  -e AWS_REGION=${aws_region} \
-  -v /opt/jenkins-cwagent/config.json:/etc/cwagentconfig/config.json:ro \
-  -v /jenkins_jobs/.jenkins-cwagent/state:/opt/aws/amazon-cloudwatch-agent/logs/state \
-  -v /jenkins_jobs:/jenkins_jobs:ro \
-  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/cloudwatch-agent/cloudwatch-agent:latest
-
-echo "Configuring Jenkins CloudWatch heartbeat on EFS..."
-configure_jenkins_heartbeat() {
-  mkdir -p /jenkins_jobs/.jenkins-cwagent/heartbeat || return 1
-
-  cat > /usr/local/bin/jenkins-cw-heartbeat.sh <<'HEARTBEAT_EOF'
-#!/bin/bash
-echo "$(date -u +%Y-%m-%dT%H:%M:%SZ) JENKINS_CW_HEARTBEAT" \
-  >> /jenkins_jobs/.jenkins-cwagent/heartbeat/heartbeat.log
-HEARTBEAT_EOF
-
-  chmod 755 /usr/local/bin/jenkins-cw-heartbeat.sh || return 1
-
-  cat > /etc/cron.d/jenkins-cw-heartbeat <<'CRON_EOF'
-* * * * * root /usr/local/bin/jenkins-cw-heartbeat.sh
-CRON_EOF
-
-  chmod 644 /etc/cron.d/jenkins-cw-heartbeat || return 1
-  echo "Jenkins CloudWatch heartbeat configured successfully."
-}
-
-if ! configure_jenkins_heartbeat; then
-  echo "WARNING: Jenkins CloudWatch heartbeat setup failed. Continuing startup."
-fi
-
-%{ endif }
-
-
-%{ if enable_jenkins_plugin_cache_sync }
-################################################################################
-# Jenkins Controller Plugin Cache Synchronization
-################################################################################
-echo "Starting Jenkins plugin cache synchronization..."
-
-sync_jenkins_plugin_cache() {
-  local JENKINS_CONTAINER="jenkins"
-  local PLUGIN_CACHE_DIR="/tmp/jenkins-plugins-cache"
-  local S3_PLUGIN_CACHE_BASE="s3://jenkins-binaries-${ecr_repo_account_id}/jenkins-plugins-cache"
-
-  mkdir -p "$PLUGIN_CACHE_DIR" || return 1
-
-  # Bounded wait for Jenkins Controller container (max 60 seconds)
-  local running=false
-  for attempt in $(seq 1 30); do
-    if [ "$(docker inspect -f '{{.State.Running}}' "$JENKINS_CONTAINER" 2>/dev/null || echo false)" == "true" ]; then
-      running=true
-      break
-    fi
-    echo "Waiting for $JENKINS_CONTAINER container to be running... ($attempt/30)"
-    sleep 2
-  done
-
-  if [ "$running" != "true" ]; then
-    echo "ERROR: $JENKINS_CONTAINER container failed to reach running state."
-    return 1
-  fi
-
-  # Copy plugins from running Jenkins Controller
-  echo "Copying Jenkins plugins from container..."
-  docker cp \
-    "$JENKINS_CONTAINER:/home/jenkins/plugins/." \
-    "$PLUGIN_CACHE_DIR/" || return 1
-
-  # Verify plugin archives exist before syncing
-  if ! find "$PLUGIN_CACHE_DIR" -maxdepth 1 -type f \
-    \( -name "*.jpi" -o -name "*.hpi" \) -print -quit | grep -q .; then
-    echo "ERROR: No plugin archives found. Skipping S3 synchronization."
-    return 1
-  fi
-
-  # Query the version embedded in the container (Escaped for Terraform parsing)
-  local JENKINS_VERSION
-  JENKINS_VERSION=$(docker exec "$JENKINS_CONTAINER" java -jar /home/jenkins/jenkins.war --version 2>/dev/null || echo "default")
-  [ -n "$JENKINS_VERSION" ] || JENKINS_VERSION="default"
-
-  echo "Uploading Jenkins plugins to $S3_PLUGIN_CACHE_BASE/$JENKINS_VERSION/..."
-  aws s3 sync \
-    "$PLUGIN_CACHE_DIR/" \
-    "$S3_PLUGIN_CACHE_BASE/$JENKINS_VERSION/" \
-    --exclude "*" \
-    --include "*.jpi" \
-    --include "*.hpi" \
-    --no-progress \
-    --region us-east-1 || return 1
-
-  echo "Jenkins plugin cache synchronized successfully."
-  rm -rf "$PLUGIN_CACHE_DIR"
-  return 0
-}
-
-if ! sync_jenkins_plugin_cache; then
-  echo "WARNING: Jenkins plugin cache synchronization failed. Continuing startup."
-fi
-
-%{ endif }
-
-echo "User data completed successfully."
-
-
-
-infrastructure/terraform/modules/jenkins_controller/cloudwatch.tf
-#######################################################################
-################################################################################
-# CloudWatch Log Groups with KMS Encryption and Retention
-################################################################################
-
-resource "aws_kms_key" "observability_logs" {
-  description             = "KMS key for observability CloudWatch log groups"
-  deletion_window_in_days = 30
-  enable_key_rotation     = true
-
-  policy = jsonencode({
-    Version = "2012-10-17"
-    Statement = [
-      {
-        Sid    = "EnableRootPermissions"
-        Effect = "Allow"
-        Principal = {
-          AWS = "arn:aws:iam::${data.aws_caller_identity.current.account_id}:root"
-        }
-        Action   = "kms:*"
-        Resource = "*"
-      },
-      {
-        Sid    = "AllowCloudWatchLogs"
-        Effect = "Allow"
-        Principal = {
-          Service = "logs.${data.aws_region.current.region}.amazonaws.com"
-        }
-        Action = [
-          "kms:Encrypt",
-          "kms:Decrypt",
-          "kms:ReEncrypt*",
-          "kms:GenerateDataKey*",
-          "kms:DescribeKey"
-        ]
-        Resource = "*"
-      }
-    ]
-  })
-}
-
-################################################################################
-# KMS Alias for CloudWatch Logs
-################################################################################
-
-resource "aws_kms_alias" "observability_logs" {
-  name          = "alias/imac-${var.prefix}-observability-logs"
-  target_key_id = aws_kms_key.observability_logs.key_id
-}
-
-################################################################################
-# Jenkins Controller Build Logs
-#
-# Existing log group for Jenkins build logs.
-# These logs continue to be forwarded to OpenSearch.
-################################################################################
-
-resource "aws_cloudwatch_log_group" "jenkins_build_logs" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  name              = "/imac/jenkins/${var.prefix}/builds"
-  region            = data.aws_region.current.region
-  retention_in_days = var.cw_retention
-
-  kms_key_id = aws_kms_key.observability_logs.arn
-}
-
-################################################################################
-# Jenkins Controller Heartbeat Logs
-#
-# Dedicated CloudWatch log group for Jenkins heartbeat events.
-# Keeps heartbeat messages separate from build logs and OpenSearch.
-################################################################################
-
-resource "aws_cloudwatch_log_group" "jenkins_heartbeat_logs" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  name              = "/imac/jenkins/${var.prefix}/heartbeat"
-  region            = data.aws_region.current.region
-  retention_in_days = var.cw_retention
-
-  kms_key_id = aws_kms_key.observability_logs.arn
-}
-
-################################################################################
-# Jenkins Build Logs - OpenSearch Subscription
-#
-# Only Jenkins build logs are forwarded to OpenSearch.
-# The heartbeat log group has no OpenSearch subscription.
-################################################################################
-
-resource "aws_cloudwatch_log_subscription_filter" "jenkins_build_logs" {
-  count = var.enable_cloudwatch_build_logs && var.opensearch_log_destination_arn != "" ? 1 : 0
-
-  name            = "to-imac-opensearch"
-  log_group_name  = aws_cloudwatch_log_group.jenkins_build_logs[0].name
-  filter_pattern  = ""
-  destination_arn = var.opensearch_log_destination_arn
-}
-
-infrastructure/terraform/modules/jenkins_controller/data.tf
-############################################################
-data "aws_region" "current" {}
-
-data "aws_caller_identity" "current" {}
-
-data "aws_ecr_image" "controller_image" {
-  repository_name = var.controller_image
-  image_tag       = var.controller_tag
-}
-
-# This data source will error out on plan/apply if the AMI no longer exists,
-# rather than silently succeeding and failing later at instance launch time.
-data "aws_ami" "validate_pinned" {
-  filter {
-    name   = "image-id"
-    values = [var.ami_id]
-  }
-}
-
-locals {
-  jenkins_cwagent_config = var.enable_cloudwatch_build_logs ? templatefile(
-    "${path.module}/templates/cw-agent-config.json.tpl",
-    {
-      log_group_name           = aws_cloudwatch_log_group.jenkins_build_logs[0].name
-      heartbeat_log_group_name = aws_cloudwatch_log_group.jenkins_heartbeat_logs[0].name
-    }
-  ) : ""
-}
-
-infrastructure/terraform/monitoring.tf
-#######################################
 # ------------------------------------------------------------------------
 # Keep monitored agents up and running during off-hours
 # When instance scheduler brings the monitored agents down,
@@ -477,7 +97,7 @@ resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
   count = var.enable_cloudwatch_build_logs ? 1 : 0
 
   name           = "${var.prefix}-jenkins-heartbeat"
-  log_group_name = "/imac/jenkins/${var.prefix}/builds"
+  log_group_name = "/imac/jenkins/${var.prefix}/heartbeat"
 
   pattern = "JENKINS_CW_HEARTBEAT"
 
@@ -529,10 +149,10 @@ resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
   })
 }
 
-
 # ==============================================================================
 # 2. ECR PULL-THROUGH CACHE FAILURE ALERTS (Deployed once via dev state)
 # ==============================================================================
+
 resource "aws_cloudwatch_event_rule" "ecr_ptc_failure" {
   count       = var.is_shared_owner ? 1 : 0
   name        = "ecr-pull-through-cache-failures"
@@ -553,7 +173,6 @@ resource "aws_cloudwatch_event_rule" "ecr_ptc_failure" {
   tags = merge(local.tags, {
     Purpose = "Alert on failing ECR BatchImportUpstreamImage events"
   })
-
 }
 
 resource "aws_cloudwatch_event_target" "sns" {
@@ -575,3 +194,17 @@ resource "aws_cloudwatch_event_target" "sns" {
     input_template = "\"ECR Pull-Through Cache failed in <account> (<region>) for repo '<repo>'. Error: <error> - <message>. Caller: <principal>\""
   }
 }
+
+
+
+
+
+
+
+
+
+**PR Title: Fix Jenkins CloudWatch Heartbeat Alarm**
+
+Updated the Jenkins heartbeat metric filter in `monitoring.tf` to monitor the dedicated heartbeat log group instead of the Jenkins build log group. This resolves the configuration mismatch that prevents heartbeat events from generating the required CloudWatch metric.
+
+The existing five-minute alarm threshold, SNS notifications, and OpenSearch build log forwarding remain unchanged.
