@@ -1,49 +1,3 @@
-I noticed in dev env for Jenkins we have 2 jobs 
-IMAC Admin Cleanup Jenkins EFS (seems this was the original - not maintained via Seed - hence the Governance failure in the pipeline - this is the one that seems to be running every night)
-IMAC Jenkins Cleanup EFS (this should be the official one)
-also noticed that in the imac-jenkins-jobs we define the job "IMAC Jenkins Cleanup EFS" in both imac.json and utility.json 
-the rule is jobs are defined in the json corresponding to the agent where the job runs
-in this case the job needs to run on the "utility" jenkins agent - so the job needs to be defined in the utility.json only (it is already there) - needs to be removed from the imac.json
-job still needs to be created under the IMAC folder
-
-codes
-########################
-jobs/utility.json
-{
-    "folders": [
-        {
-            "name": "IMAC",
-            "ad_group": "Users",
-            "create_folder": false,
-            "pipelines": [
-                {
-                    "name": "IMAC Jenkins Cleanup EFS",
-                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
-                    "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
-                    "pipeline_config": "admin/pipelines/pipeline_config.groovy",
-                    "suppress_trigger": true
-                }
-            ]
-        },
-        {
-            "name": "Utility",
-            "ad_group": "Users",
-            "pipelines": [
-                {
-                    "name": "Jenkins Agent Node Instance Refresh",
-                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-jenkins.git",
-                    "jenkinsfile": "Jenkinsfile.agent_instance_refresh",
-                    "pipeline_config": "pipeline_config_agent_instance_refresh.groovy",
-                    "suppress_trigger": true
-                }
-            ]
-        }
-    ]
-}
-
-
-jobs/imac.json
-###################
 {
     "folders": [
         {
@@ -153,13 +107,6 @@ jobs/imac.json
                     "jenkinsfile": "admin/pipelines/Jenkinsfile.poam",
                     "pipeline_config": "admin/pipelines/pipeline_config_poam.groovy",
                     "suppress_trigger": true
-                },
-                {
-                    "name": "IMAC Jenkins Cleanup EFS",
-                    "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
-                    "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
-                    "pipeline_config": "admin/pipelines/pipeline_config.groovy",
-                    "suppress_trigger": true
                 }
             ]
         },
@@ -221,3 +168,12 @@ jobs/imac.json
         }
     ]
 }
+
+
+
+
+
+
+
+Removed the duplicate `IMAC Jenkins Cleanup EFS` job definition from `jobs/imac.json` and retained the existing definition in `jobs/utility.json` to align with the Jenkins agent-based job configuration standard. The cleanup job remains under the IMAC folder and is intended to execute on the utility agent.
+
