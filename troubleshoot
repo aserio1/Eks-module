@@ -1,723 +1,1119 @@
-bash-5.2$ cd /home/jenkins/jobs/
-bash-5.2$ ls
- 310_Audit_fix-ensure-search-main         Utility_Seed_Job_PR-89                   feature-add-jenkins-decommission@tmp
- 310_Audit_fix-ensure-search-main@tmp     Utility_Seed_Job_PR-89@tmp               feature_add-parameter-store-oams
- 810_move_salt_ci_to_salt_agent_2         Utility_Seed_Job_PR-90                   feature_add-parameter-store-oams@tmp
- 9-2-remove-ides-jobs-from-imac_2         Utility_Seed_Job_PR-90@tmp               fix_add-resume-from-ingest-to-s3
- 9-2-remove-ides-jobs-from-imac_2@tmp     Utility_Seed_Job_PR-93                   fix_add-resume-from-ingest-to-s3@tmp
- 959-2-remove-ides-jobs-from-imac         Utility_Seed_Job_PR-93@tmp               fra_IMAC-987-fix-sns-permissions
- 959-2-remove-ides-jobs-from-imac@tmp     Utility_Seed_Job_PR-96                   fra_IMAC-987-fix-sns-permissions@tmp
- 9_Instance_fix-deployment-branch         Utility_Seed_Job_PR-96@tmp               fresh_feature_add-oams-stage-env
- 9_Instance_fix-deployment-branch@tmp     Utility_Seed_Job_PR-97                   fresh_revert-179-dev-agent-scope
- AC-998-adding-github-audit-job_2         Utility_Seed_Job_PR-97@tmp               fresh_revert-179-dev-agent-scope@tmp
- AC-998-adding-github-audit-job_2@tmp     Utility_Seed_Job_PR-98                   fresh_test-new-pipeline-template
- AC_Deploy_New_IAM_Roles_IMAC-806         Utility_Seed_Job_PR-98@tmp               fresh_test-new-pipeline-template@tmp
- AC_Deploy_New_IAM_Roles_IMAC-806@tmp     Utility_Seed_Job_add-plan-only           g_Module_github-email-summarizer
- AC_Deploy_New_IAM_Roles_cap-4413         Utility_Seed_Job_add-plan-only@tmp       g_Module_github-email-summarizer@tmp
- AC_Deploy_New_IAM_Roles_cap-4413@tmp     Utility_Seed_Job_cgap-looker             geted-feature_cap-2698-count-tag
- AC_Deploy_New_IAM_Roles_clean-up         Utility_Seed_Job_cgap-looker@tmp         hon310_Audit_add-python310-audit
- AC_Deploy_New_IAM_Roles_clean-up@tmp     Utility_Seed_Job_cgap-seeds              hon310_Audit_add-python310-audit@tmp
- AC_Deploy_New_IAM_Roles_ides-sso         Utility_Seed_Job_cgap-seeds@tmp          hon310_Audit_fix-python310-audit
- AC_Deploy_New_IAM_Roles_ides-sso@tmp     Utility_Seed_Job_demo                    hon310_Audit_fix-python310-audit@tmp
- AC_Deploy_New_IAM_Roles_mlebatch         Utility_Seed_Job_demo@tmp                ication_tworoutes_authentication
- AC_Deploy_New_IAM_Roles_mlebatch@tmp     Utility_Seed_Job_fix-codeowners          ides-sagemaker-environment_PR-13
- AC_Deploy_New_IAM_Roles_updateml         Utility_Seed_Job_fix-codeowners@tmp      ides-sagemaker-environment_PR-13@tmp
- AC_Deploy_New_IAM_Roles_updateml@tmp     Utility_Seed_Job_fix_dev_only_ci         ights_Explorer_Feature_Flag_main
- AC_IMAC_Jenkins_Cleanup_EFS_main         Utility_Seed_Job_fix_dev_only_ci@2       ility_Seed_Job_-_Plan_Only_PR-40
- AC_IMAC_Jenkins_Cleanup_EFS_main@tmp     Utility_Seed_Job_fix_dev_only_ci@2@tmp   ility_Seed_Job_-_Plan_Only_PR-40@tmp
- AM_Roles_s3-clampdown-trivy-hugh         Utility_Seed_Job_fix_dev_only_ci@tmp     ility_Seed_Job_-_Plan_Only_PR-41
- AM_Roles_s3-clampdown-trivy-hugh@tmp     Utility_Seed_Job_gpt_trunck              ility_Seed_Job_-_Plan_Only_PR-41@tmp
- AM_Roles_s3-temporary-permission         Utility_Seed_Job_gpt_trunck@tmp          ility_Seed_Job_-_Plan_Only_PR-46
- AM_Roles_s3-temporary-permission@tmp     Utility_Seed_Job_main                    ility_Seed_Job_-_Plan_Only_PR-46@tmp
- Agent_Node_Instance_Refresh_main         Utility_Seed_Job_main@2                  ility_Seed_Job_-_Plan_Only_PR-47
- Agent_Node_Instance_Refresh_main@2@tmp   Utility_Seed_Job_main@2@tmp              ility_Seed_Job_-_Plan_Only_PR-47@tmp
- Agent_Node_Instance_Refresh_main@tmp     Utility_Seed_Job_main@tmp                ility_Seed_Job_-_Plan_Only_PR-49
- Bucket_Registration_feature_kdev         Utility_Seed_Job_remove-cam              ility_Seed_Job_-_Plan_Only_PR-49@tmp
- CGAP                                     Utility_Seed_Job_remove-cam@tmp          ility_Seed_Job_-_Plan_Only_PR-50
- CGAP_AV_hotfix_viz-tools-kms-key         Utility_Seed_Job_sagemaker_job           ility_Seed_Job_-_Plan_Only_PR-50@tmp
- CGAP_AV_hotfix_viz-tools-kms-key@tmp     Utility_Seed_Job_sagemaker_job@tmp       ility_Seed_Job_-_Plan_Only_PR-51
- CGAP_CGAP_Docker_CGAP_AV_PR-64           Utility_Seed_Job_sie_new_repo            ility_Seed_Job_-_Plan_Only_PR-51@tmp
- CGAP_CGAP_Docker_CGAP_AV_PR-64@tmp       Utility_Seed_Job_sie_new_repo@tmp        ility_Seed_Job_-_Plan_Only_PR-52
- CGAP_CGAP_Docker_CGAP_AV_PR-66           Utility_Seed_Job_update-2-jobs           ility_Seed_Job_-_Plan_Only_PR-52@tmp
- CGAP_CGAP_Docker_CGAP_AV_PR-66@tmp       Utility_Seed_Job_update-2-jobs@tmp       ility_Seed_Job_-_Plan_Only_PR-53
- CGAP_CGAP_Looker_PR-22                   _-_Plan_Only_Ryan-McGirr-patch-1         ility_Seed_Job_-_Plan_Only_PR-53@tmp
- CGAP_CGAP_Looker_PR-22@tmp               _-_Plan_Only_Ryan-McGirr-patch-1@tmp     ility_Seed_Job_-_Plan_Only_PR-54
- CGAP_CGAP_Looker_main                    _-_Plan_Only_jenkins-jobs-hotfix         ility_Seed_Job_-_Plan_Only_PR-54@tmp
- CGAP_CGAP_Looker_main@tmp                _-_Plan_Only_migrate-release-job         ility_Seed_Job_-_Plan_Only_PR-55
- C_Deploy_New_IAM_Roles_imac-1200         _-_Plan_Only_migrate-release-job@tmp     ility_Seed_Job_-_Plan_Only_PR-55@tmp
- C_Deploy_New_IAM_Roles_imac-1200@tmp     _-_Plan_Only_sie-export-metadata         ility_Seed_Job_-_Plan_Only_PR-56
- C_Deploy_New_IAM_Roles_imac-1235         _-_Plan_Only_sie-export-metadata@tmp     ility_Seed_Job_-_Plan_Only_PR-56@tmp
- C_Deploy_New_IAM_Roles_imac-1235@tmp     _Config_fix-data-aquisition-imac         ility_Seed_Job_-_Plan_Only_PR-57
- C_Deploy_New_IAM_Roles_updatemle         _Deploy_New_IAM_Roles_remove-cam         ility_Seed_Job_-_Plan_Only_PR-57@tmp
- C_Deploy_New_IAM_Roles_updatemle@tmp     _Deploy_New_IAM_Roles_remove-cam@tmp     ility_Seed_Job_-_Plan_Only_PR-59
- C_IMAC_Jenkins_Jobs_Audit_PR-152         _Deploy_New_IAM_Roles_updaterole         ility_Seed_Job_-_Plan_Only_PR-59@tmp
- C_IMAC_Jenkins_Jobs_Audit_PR-153         _Deploy_New_IAM_Roles_updaterole@tmp     ility_Seed_Job_-_Plan_Only_PR-60
-'Data Workbench'                          _GitHub_Repositories_Audit_PR-36         ility_Seed_Job_-_Plan_Only_PR-60@tmp
- E_-_Package_and_Publish_2.0.4rc1         _GitHub_Repositories_Audit_PR-36@tmp     ility_Seed_Job_-_Plan_Only_PR-61
- E_-_Package_and_Publish_2.0.5rc1         _Hub_Scanning_Module_imac-1200_2         ility_Seed_Job_-_Plan_Only_PR-61@tmp
- E_-_Package_and_Publish_2.1.5rc1         _Hub_Scanning_Module_imac-1200_2@tmp     ility_Seed_Job_-_Plan_Only_PR-62
- GIS                                      _Hub_Scanning_Module_imac-1200_3         ility_Seed_Job_-_Plan_Only_PR-62@tmp
- Gateway_tworoutes_authentication         _Hub_Scanning_Module_imac-1200_3@tmp     ility_Seed_Job_-_Plan_Only_PR-63
- Generator_feature-IMAC-1154-poam         _IAM_Roles_Ryan-McGirr-patch-1_2         ility_Seed_Job_-_Plan_Only_PR-63@tmp
- Generator_feature-IMAC-1154-poam@tmp     _IAM_Roles_Ryan-McGirr-patch-1_2@tmp     ility_Seed_Job_-_Plan_Only_PR-64
- Hub_Scanning_Module_add-imac-lza         _IAM_Roles_Ryan-McGirr-patch-1_3         ility_Seed_Job_-_Plan_Only_PR-64@2
- Hub_Scanning_Module_add-imac-lza@tmp     _IAM_Roles_Ryan-McGirr-patch-1_3@tmp     ility_Seed_Job_-_Plan_Only_PR-64@2@tmp
- Hub_Scanning_Module_test-webhook         _IAM_Roles_Ryan-McGirr-patch-1_4         ility_Seed_Job_-_Plan_Only_PR-64@tmp
- Hub_Scanning_Module_test-webhook@tmp     _IAM_Roles_Ryan-McGirr-patch-1_4@tmp     ility_Seed_Job_-_Plan_Only_PR-65
- IAM_Roles_add-bedrock-permission         _IAM_Roles_Ryan-McGirr-patch-1_5         ility_Seed_Job_-_Plan_Only_PR-65@tmp
- IAM_Roles_add-bedrock-permission@tmp     _IAM_Roles_Ryan-McGirr-patch-1_5@tmp     ility_Seed_Job_-_Plan_Only_PR-66
- IAM_Roles_cgap-sagemaker-unified         _IAM_Roles_Ryan-McGirr-patch-1_6         ility_Seed_Job_-_Plan_Only_PR-66@tmp
- IAM_Roles_cgap-sagemaker-unified@tmp     _IAM_Roles_Ryan-McGirr-patch-1_6@tmp     ility_Seed_Job_-_Plan_Only_PR-67
- IAM_Roles_imac-1114-fix-aws-tags         _IAM_Roles_add-broader-log-perms         ility_Seed_Job_-_Plan_Only_PR-67@tmp
- IAM_Roles_imac-1114-fix-aws-tags@tmp     _IAM_Roles_add-broader-log-perms@2       ility_Seed_Job_-_Plan_Only_PR-68
- IAM_Roles_missing-acm-cert-perms         _IAM_Roles_add-broader-log-perms@2@tmp   ility_Seed_Job_-_Plan_Only_PR-68@tmp
- IAM_Roles_missing-acm-cert-perms@2       _IAM_Roles_add-broader-log-perms@tmp     ility_Seed_Job_-_Plan_Only_PR-69
- IAM_Roles_missing-acm-cert-perms@2@tmp   _IAM_Roles_feature_add_dynamo_db         ility_Seed_Job_-_Plan_Only_PR-69@2
- IAM_Roles_missing-acm-cert-perms@tmp     _IAM_Roles_feature_add_dynamo_db@tmp     ility_Seed_Job_-_Plan_Only_PR-69@2@tmp
- IAM_Roles_permission_to_view_sie         _IAM_Roles_fix-ssm-document-arns         ility_Seed_Job_-_Plan_Only_PR-69@tmp
- IAM_Roles_permission_to_view_sie@tmp     _IAM_Roles_fix-ssm-document-arns@tmp     ility_Seed_Job_-_Plan_Only_PR-71
- IAM_Roles_update_permissions_sie         _IAM_Roles_tf-instance-scheduler         ility_Seed_Job_-_Plan_Only_PR-71@2
- IAM_Roles_update_permissions_sie@tmp     _IAM_Roles_tf-instance-scheduler@tmp     ility_Seed_Job_-_Plan_Only_PR-71@2@tmp
- IDES                                     _IMAC_Jenkins_Cleanup_EFS_main_2         ility_Seed_Job_-_Plan_Only_PR-71@tmp
- IMAC                                     _IMAC_Jenkins_Cleanup_EFS_main_2@tmp     ility_Seed_Job_-_Plan_Only_PR-74
- IMAC-998-adding-github-audit-job         _IMAC_Lambda_Layer_Builder_PR-14         ility_Seed_Job_-_Plan_Only_PR-74@2
- IMAC-998-adding-github-audit-job@tmp     _IMAC_Lambda_Layer_Builder_PR-14@tmp     ility_Seed_Job_-_Plan_Only_PR-74@2@tmp
- IMAC_AWS_Instance_Scheduler_main         _Job_-_Plan_Only_fix_dev_only_ci         ility_Seed_Job_-_Plan_Only_PR-74@tmp
- IMAC_Deploy_New_IAM_Roles_fixmle         _Job_-_Plan_Only_fix_dev_only_ci@2       ility_Seed_Job_-_Plan_Only_PR-75
- IMAC_Deploy_New_IAM_Roles_fixmle@tmp     _Job_-_Plan_Only_fix_dev_only_ci@2@tmp   ility_Seed_Job_-_Plan_Only_PR-75@tmp
- IMAC_Deploy_New_IAM_Roles_main           _Job_-_Plan_Only_fix_dev_only_ci@tmp     ility_Seed_Job_-_Plan_Only_PR-76
- IMAC_Deploy_New_IAM_Roles_main@tmp       _Job_feature-add-create-repo-job         ility_Seed_Job_-_Plan_Only_PR-76@tmp
- IMAC_Deploy_New_IAM_Roles_mle2           _Job_feature-add-create-repo-job@tmp     ility_Seed_Job_-_Plan_Only_PR-77
- IMAC_Deploy_New_IAM_Roles_mle2@tmp       _Job_feature_add_new_jenkins_job         ility_Seed_Job_-_Plan_Only_PR-77@tmp
- IMAC_Deploy_New_IAM_Roles_s3             _Job_feature_add_new_jenkins_job@tmp     ility_Seed_Job_-_Plan_Only_PR-78
- IMAC_Deploy_New_IAM_Roles_s3@2           _Job_feature_mle-870-risky-benes         ility_Seed_Job_-_Plan_Only_PR-78@tmp
- IMAC_Deploy_New_IAM_Roles_s3@2@tmp       _Job_feature_mle-870-risky-benes@tmp     ility_Seed_Job_-_Plan_Only_PR-79
- IMAC_Deploy_New_IAM_Roles_s3@tmp         _Job_jmorris_cgap-ds-seed-rewire         ility_Seed_Job_-_Plan_Only_PR-79@tmp
- IMAC_IMAC_Jenkins_Release_PR-309         _Job_jmorris_cgap-ds-seed-rewire@tmp     ility_Seed_Job_credential-revert
- IMAC_IMAC_Jenkins_Release_PR-309@tmp     _Job_remove-genre-from-seed-jobs         ility_Seed_Job_credential-revert@tmp
- IMAC_IMAC_Jenkins_Release_main           _Job_remove-genre-from-seed-jobs@tmp     ility_Seed_Job_feature-IMAC-1317
- IMAC_IMAC_Jenkins_Release_main@tmp       _Module_test-timeline-gov-checks         ility_Seed_Job_feature-IMAC-1317@tmp
- IMAC_IMAC_Python310_Audit_main           _New_IAM_Roles_cgap-operator-acm         ility_Seed_Job_feature-IMAC-1318
- IMAC_IMAC_Python310_Audit_main@tmp       _New_IAM_Roles_cgap-operator-acm@2       ility_Seed_Job_feature-IMAC-1318@tmp
- IMAC_IMAC_Team_Functions_main            _New_IAM_Roles_cgap-operator-acm@2@tmp   ing_Module_non-concurrent-builds
- IMAC_IMAC_Team_Functions_main@tmp        _New_IAM_Roles_cgap-operator-acm@tmp     ing_Module_non-concurrent-builds@tmp
- Instance_Refresh_dev-agent-scope         _New_IAM_Roles_feature_imac-1198         inotify.log
- Instance_Refresh_dev-agent-scope@tmp     _New_IAM_Roles_feature_imac-1198@tmp     ins-Agent-SIE-API-IP-Update_main
- Instance_Refresh_new-certificate         _New_IAM_Roles_feature_s3_perms2         ins_Release_on-demand-agents-dev
- Instance_Refresh_new-certificate@tmp     _New_IAM_Roles_feature_s3_perms2@tmp     ins_Release_on-demand-agents-dev@tmp
- Instance_Refresh_update-cron-job         _New_IAM_Roles_feature_s3_perms3         io_setup-studio-jenkins-pipeline
- Instance_Refresh_update-cron-job@tmp     _New_IAM_Roles_feature_s3_perms3@tmp     io_setup-studio-jenkins-pipeline@tmp
- Job_-_Plan_Only_fix-dependencies         _New_IAM_Roles_feature_s3_perms4         ity_Seed_Job_Ryan-McGirr-patch-1
- Job_-_Plan_Only_fix-dependencies@tmp     _New_IAM_Roles_feature_s3_perms4@tmp     ity_Seed_Job_Ryan-McGirr-patch-1@tmp
- Job_add-dwb-application-pipeline         _New_IAM_Roles_lambda_permission         ity_Seed_Job_feature-update-ides
- Job_add-dwb-application-pipeline@tmp     _New_IAM_Roles_lambda_permission@tmp     ity_Seed_Job_feature-update-ides@tmp
- Job_fix_IMAC-1043-fix-audit-jobs         _Only_feature_adding-metrics-gen         ity_Seed_Job_migrate-release-job
- Job_fix_IMAC-1043-fix-audit-jobs@tmp     _Only_feature_adding-metrics-gen@tmp     ity_Seed_Job_migrate-release-job@tmp
- LACE_-_Package_and_Publish_2.0.3         _Roles_feature-IMAC-1203-add-sia         ity_Seed_Job_sie-export-metadata
- LACE_-_Package_and_Publish_2.0.4         _Roles_feature-IMAC-1203-add-sia@tmp     ity_Seed_Job_sie-export-metadata@tmp
- LACE_-_Package_and_Publish_2.0.5         _Scanning_Module_add-nist-module         ix-default-tags-project-from-var
- Library_alert-event-order-change         _Scanning_Module_add-nist-module@2       ix-default-tags-project-from-var@tmp
- MAC_Deploy_New_IAM_Roles_opperms         _Scanning_Module_add-nist-module@2@tmp   ix_IMAC-994-agent-offline-alerts
- MAC_Deploy_New_IAM_Roles_opperms@tmp     _Scanning_Module_add-nist-module@tmp     kage_and_Publish_to_All_2.1.5rc2
- MAC_Deploy_New_IAM_Roles_pr-test         _Scanning_Module_alerts-codebase         lace_package_build_ci_automation
- MAC_Deploy_New_IAM_Roles_pr-test@tmp     _Scanning_Module_alerts-codebase@tmp     lace_package_build_ci_automation@2
- MAC_Deploy_New_IAM_Roles_update2         _SecurityHub_POAM_Generator_main         lace_package_build_ci_automation@2@tmp
- MAC_Deploy_New_IAM_Roles_update2@tmp     _SecurityHub_POAM_Generator_main@tmp     lace_package_build_ci_automation@tmp
- MAC_IMAC_Jenkins_Jobs_Audit_main         _Seed_Job_-_Plan_Only_add-palace         lan_Only_seed-jobs-addtl-testing
- MAC_IMAC_Jenkins_Jobs_Audit_main@tmp     _Seed_Job_-_Plan_Only_add-palace@tmp     lan_Only_seed-jobs-addtl-testing@tmp
-'ML Engineering'                          _Seed_Job_-_Plan_Only_remove-cam         lan_Only_sie_add_frontend_QB_DCL
- M_Roles_feature-IMAC-1316-gh-iam         _Seed_Job_-_Plan_Only_remove-cam@tmp     lan_Only_sie_add_frontend_QB_DCL@tmp
- M_Roles_feature-IMAC-1316-gh-iam@tmp     _Seed_Job_add-palace-dev-only-ci         les_feature_update_dwb_ops_role5
- M_Roles_feature-fixing-key-check         _Seed_Job_add-palace-dev-only-ci@tmp     les_feature_update_dwb_ops_role5@tmp
- M_Roles_feature-fixing-key-check@tmp     _Teardown_fix-sie-load-decom-bug         les_ides-infra-add-backup-perm-2
- M_Roles_fix-data-aquisition-imac         _Teardown_fix-sie-load-decom-bug@tmp     les_ides-infra-add-backup-perm-2@tmp
- M_Roles_ides-operator-delete-app         __Plan_Only_adding_job_sagemaker         lity_Seed_Job_add-jenkins-iam-v2
- M_Roles_ides-operator-delete-app@tmp     __Plan_Only_adding_job_sagemaker@tmp     lity_Seed_Job_add-jenkins-iam-v2@tmp
- M_Roles_imac-add-acm-permissions         _docker-from-core-infra-pipeline         lity_Seed_Job_dwb-core-data-jobs
- M_Roles_imac-add-acm-permissions@tmp     _docker-from-core-infra-pipeline@tmp     lity_Seed_Job_dwb-core-data-jobs@tmp
- M_Roles_rollback_permissions_sie         _feature_IMAC-959-3-rename-repos         lity_Seed_Job_ides-sagemaker-env
- M_Roles_rollback_permissions_sie@2       _feature_IMAC-959-3-rename-repos@tmp     lity_Seed_Job_ides-sagemaker-env@tmp
- M_Roles_rollback_permissions_sie@2@tmp   _finalize-billing-provider-query         lity_Seed_Job_imac-566-seed-jobs
- M_Roles_rollback_permissions_sie@tmp     _fix_looker-state-reconciliation         lity_Seed_Job_imac-566-seed-jobs@2
- M_Roles_sagemaker_updateapp_perm         _fix_looker-state-reconciliation@tmp     lity_Seed_Job_imac-566-seed-jobs@2@tmp
- M_Roles_sagemaker_updateapp_perm@tmp     _ides-sagemaker-environment_main         lity_Seed_Job_imac-566-seed-jobs@tmp
- New_IAM_Roles_cognitoperms_genre         _ides-sagemaker-environment_main@tmp     lity_Seed_Job_update-xml-version
- New_IAM_Roles_cognitoperms_genre@tmp     _oams-lza-project-organization_2         lity_Seed_Job_update-xml-version@tmp
- New_IAM_Roles_oams-perm-datasync         _oams-lza-project-organization_2@tmp     lorer_Load_Performance_Test_main
- New_IAM_Roles_oams-perm-datasync@tmp     ackage_Testing_Only_hotfix_2.0.4         loy_New_IAM_Roles_add-batch-imac
- New_IAM_Roles_oams-scheduler-fix         add-decommission-restricted-step         loy_New_IAM_Roles_add-batch-imac@2
- New_IAM_Roles_oams-scheduler-fix@tmp     add-decommission-restricted-step@tmp     loy_New_IAM_Roles_add-batch-imac@2@tmp
- Node_Instance_Refresh_revert-ami         ams-update-glue-connection-perms         loy_New_IAM_Roles_add-batch-imac@tmp
- Node_Instance_Refresh_revert-ami@tmp     ams-update-glue-connection-perms@tmp     loy_New_IAM_Roles_onboarding-gis
- OAMS                                     an_Only_px_add_dwb_claims_export         loy_New_IAM_Roles_onboarding-gis@tmp
- OAMS-update-glue-test-connection         an_Only_px_add_dwb_claims_export@tmp     ly_fix_remove-seed-job-plan-only
- OAMS-update-glue-test-connection@tmp     ance_Refresh_demo-non-concurrent         ly_fix_remove-seed-job-plan-only@tmp
- Only_feature_add_new_jenkins_job         ance_Refresh_demo-non-concurrent@tmp     mac-jenkins-jobs-audit_git-audit
- Only_feature_add_new_jenkins_job@2       ata_Context_Library_lkr_regex_ph         mac-jenkins-jobs-audit_git-audit@tmp
- Only_feature_add_new_jenkins_job@2@tmp   ature_OAMS-update-perms-for-iris         n310_Audit_fix-audit-python310-2
- Only_feature_add_new_jenkins_job@tmp     ature_OAMS-update-perms-for-iris@2       n310_Audit_fix-audit-python310-2@tmp
- Only_remove-genre-from-seed-jobs         ature_OAMS-update-perms-for-iris@2@tmp   n_Only_feature_updating-dwb-jobs
- Only_remove-genre-from-seed-jobs@tmp     ature_OAMS-update-perms-for-iris@tmp     n_Only_feature_updating-dwb-jobs@tmp
- PALACE                                   ature_oams-add-iris-s3operations         n_Only_seed-jobs-addtl-testing_2
- Plan_Only_add-palace-dev-only-ci         ature_oams-add-iris-s3operations@tmp     nce_Refresh_David-Miller-patch-1
- Plan_Only_add-palace-dev-only-ci@tmp     ayer_Builder_cert-builder-script         nce_Refresh_David-Miller-patch-1@tmp
- Release_imac-agent-uptime-in-dev         ayer_Builder_cert-builder-script@tmp     nce_Refresh_jenkins-arch-diagram
- Release_imac-agent-uptime-in-dev@tmp     b_-_Plan_Only_add-sonarqube-imac         nce_Refresh_jenkins-arch-diagram@tmp
- Roles_add-ec2-terminate-instance         b_-_Plan_Only_add-sonarqube-imac@tmp     nd-update-jenkins-pipelines-oams
- Roles_add-ec2-terminate-instance@tmp     bda_Layer_Builder_Module_PR-14_3         nd-update-jenkins-pipelines-oams@tmp
- Roles_add-ml-engineering-project         casc.yaml                                ng-rds-ability-for-oams-operator
- Roles_add-ml-engineering-project@tmp     ce_Refresh_demo-non-concurrent_2         ng-rds-ability-for-oams-operator@tmp
- Roles_add_vpcendpoint_permission         ce_Refresh_demo-non-concurrent_2@tmp     ning_Module_multi-env-deployment
- Roles_add_vpcendpoint_permission@tmp     ce_Refresh_non-concurrent-builds         ning_Module_multi-env-deployment@tmp
- Roles_feature-updating-ides-role         ce_Refresh_non-concurrent-builds@tmp     nkins_Release_feature_use-al2023
- Roles_feature-updating-ides-role@tmp     curity_Hub_Scanning_Module_PR-12         nkins_Release_feature_use-al2023@tmp
- Roles_feature_add-ides-efs-perms         curity_Hub_Scanning_Module_PR-12@tmp     nohup.out
- Roles_feature_add-ides-efs-perms@tmp     curity_Hub_Scanning_Module_PR-13         nstance_Refresh_add-new-sca-cert
- Roles_feature_fixing-dupe-policy         curity_Hub_Scanning_Module_PR-13@tmp     nstance_Refresh_add-new-sca-cert@tmp
- Roles_feature_fixing-dupe-policy@tmp     curity_Hub_Scanning_Module_PR-14         oams_adding-core-data-set-bucket
- Roles_feature_mle-969-dns-update         d_9_Instance_split-long-username         oams_adding-core-data-set-bucket@tmp
- Roles_feature_mle-969-dns-update@tmp     d_9_Instance_split-long-username@tmp     ob_add-new-reference-bdm-project
- Roles_ides-infra-add-backup-perm         d_Job_-_Plan_Only_add-events-etl         ob_add-new-reference-bdm-project@tmp
- Roles_ides-infra-add-backup-perm@tmp     d_Job_-_Plan_Only_add-events-etl@tmp     ob_fix_remove-seed-job-plan-only
- Roles_rollback_permissions_sie_2         d_Job_add-ml-engineering-project         ob_fix_remove-seed-job-plan-only@tmp
- Roles_rollback_permissions_sie_2@tmp     d_Job_add-ml-engineering-project@tmp     ob_refactor-IMAC-1039-audit-jobs
- SALT                                     d_Job_feature_adding-metrics-gen         ob_refactor-IMAC-1039-audit-jobs@tmp
- Scanning_Module_update-scan-step         d_Job_feature_adding-metrics-gen@tmp     ode_Instance_Refresh_add-new-ami
- Scanning_Module_update-scan-step@tmp     d_Job_fix-IMAC-1112-reorg-jobs-2         ode_Instance_Refresh_add-new-ami@tmp
- SecurityHub_POAM_Generator_PR-26         d_Job_fix-IMAC-1112-reorg-jobs-2@tmp     ode_Instance_Refresh_decom-genre
- SecurityHub_POAM_Generator_PR-26@tmp     dding-new-Jenkins-pipelines-OAMS         ode_Instance_Refresh_decom-genre@tmp
- SecurityHub_POAM_Generator_PR-31         dding-new-Jenkins-pipelines-OAMS@tmp     odule_perms-boundary-name-change
- SecurityHub_POAM_Generator_PR-31@tmp     dit_fix_IMAC-1043-fix-audit-jobs         odule_perms-boundary-name-change@tmp
- Seed_Job_-_Plan_Only_cgap-looker         dit_fix_IMAC-1043-fix-audit-jobs@tmp     oles_add_vpcendpoint_permmission
- Seed_Job_-_Plan_Only_cgap-looker@tmp     down_feature-add-empty-s3-bucket         oles_add_vpcendpoint_permmission@tmp
- Seed_Job_add_pipeline_complaints         down_feature-add-empty-s3-bucket@tmp     oles_feature-switch-cgap-account
- Seed_Job_add_pipeline_complaints@tmp     e_Instance_Refresh_add-sie-stage         oles_feature-switch-cgap-account@tmp
- Self_Serve_Infra_Teardown_PR-253         e_Instance_Refresh_add-sie-stage@tmp     oles_oams_updating-operator-role
- Self_Serve_Infra_Teardown_PR-253@tmp     e_Instance_Refresh_reset-tenable         oles_oams_updating-operator-role@tmp
- Swift                                    e_Instance_Refresh_reset-tenable@tmp     oles_refactor_iam-per-service-v2
-'Swift Insights Explorer'                 e_Refresh_deploy-high-vuln-image         oles_refactor_iam-per-service-v2@tmp
- T-675_adding_new_build_to_all_ci         e_Refresh_deploy-high-vuln-image@tmp     oles_troubleshoot-sid-duplicates
- T-675_adding_new_build_to_all_ci@tmp     e_Refresh_non-concurrent-builds2         oles_troubleshoot-sid-duplicates@tmp
- Utility                                  e_Refresh_non-concurrent-builds2@tmp     oles_update-oams-dev-permissions
- Utility_Seed_Job_IMAC-951                e_Scanning_non-concurrent-builds         oles_update-oams-dev-permissions@tmp
- Utility_Seed_Job_IMAC-951@tmp            e_Scanning_non-concurrent-builds@tmp     ooker_fix_looker-sast-invocation
- Utility_Seed_Job_IMAC-968                eature-IMAC-1466-plugins-cache_3         ooker_fix_looker-sast-invocation@tmp
- Utility_Seed_Job_IMAC-968@tmp            eature-IMAC-1466-plugins-cache_3@tmp     opensearch-dashboard-application
- Utility_Seed_Job_PR-102                  eature-reboot-on-kernel-update_2         opensearch-dashboard-application@tmp
- Utility_Seed_Job_PR-102@tmp              eature-reboot-on-kernel-update_2@tmp     optn
- Utility_Seed_Job_PR-104                  eature_CAP-2600-filter-bar-NH-ui         orer_Authentication_rename_parms
- Utility_Seed_Job_PR-104@tmp              eature_IMAC-959-3-rename-repos_2         own_feature-tf-destroy-reference
- Utility_Seed_Job_PR-105                  eature_IMAC-959-3-rename-repos_2@tmp     own_feature-tf-destroy-reference@tmp
- Utility_Seed_Job_PR-105@tmp              eature_migrate_dwb_custom_s3_job         oy_New_IAM_Roles_add-oidc-to-gis
- Utility_Seed_Job_PR-107                  eature_migrate_dwb_custom_s3_job@tmp     oy_New_IAM_Roles_add-oidc-to-gis@tmp
- Utility_Seed_Job_PR-107@tmp              eature_mle-693-eventbridge-perms         oy_New_IAM_Roles_feature_dwb-ddb
- Utility_Seed_Job_PR-108                  eature_mle-693-eventbridge-perms@tmp     oy_New_IAM_Roles_feature_dwb-ddb@tmp
- Utility_Seed_Job_PR-108@tmp              eature_oams-update-bucket-policy         oy_New_IAM_Roles_feature_dwb_ssm
- Utility_Seed_Job_PR-109                  eature_oams-update-bucket-policy@tmp     oy_New_IAM_Roles_feature_dwb_ssm@tmp
- Utility_Seed_Job_PR-109@tmp              eature_rename-jenkins-controller         oy_New_IAM_Roles_list-certs-imac
- Utility_Seed_Job_PR-110                  ecurity_Hub_Scanning_Module_PR-5         oy_New_IAM_Roles_list-certs-imac@tmp
- Utility_Seed_Job_PR-110@tmp              ecurity_Hub_Scanning_Module_PR-5@tmp     pdate_feature_add-oams-stage-env
- Utility_Seed_Job_PR-112                  ecurity_Hub_Scanning_Module_PR-6         peline-config-instance-refresh_2
- Utility_Seed_Job_PR-112@tmp              ecurity_Hub_Scanning_Module_PR-6@tmp     peline-config-instance-refresh_2@tmp
- Utility_Seed_Job_PR-114                  ed_Job_-_Plan_Only_gis-job-setup         pipeline-config-instance-refresh
- Utility_Seed_Job_PR-114@tmp              ed_Job_-_Plan_Only_gis-job-setup@tmp     pipeline-config-instance-refresh@tmp
- Utility_Seed_Job_PR-121                  ed_Job_-_Plan_Only_sagemaker_job         ploy_New_IAM_Roles_addmlcritical
- Utility_Seed_Job_PR-121@tmp              ed_Job_-_Plan_Only_sagemaker_job@tmp     ploy_New_IAM_Roles_addmlcritical@tmp
- Utility_Seed_Job_PR-122                  ed_Job_-_Plan_Only_update-2-jobs         ploy_New_IAM_Roles_decom-genre-2
- Utility_Seed_Job_PR-122@tmp              ed_Job_-_Plan_Only_update-2-jobs@tmp     ploy_New_IAM_Roles_decom-genre-2@tmp
- Utility_Seed_Job_PR-123                  ed_Job_add-dwb-suppress-triggers         ploy_New_IAM_Roles_decom-genre-3
- Utility_Seed_Job_PR-123@tmp              ed_Job_add-dwb-suppress-triggers@tmp     ploy_New_IAM_Roles_decom-genre-3@tmp
- Utility_Seed_Job_PR-126                  ed_Job_add-ide-config-jenkins-ci         ploy_New_IAM_Roles_updatemlerole
- Utility_Seed_Job_PR-126@tmp              ed_Job_add-ide-config-jenkins-ci@tmp     ploy_New_IAM_Roles_updatemlerole@tmp
- Utility_Seed_Job_PR-132                  ed_Job_add_deconfliction_to_oams         ponents_feature_publish-to-nexus
- Utility_Seed_Job_PR-132@tmp              ed_Job_add_deconfliction_to_oams@tmp     ponents_feature_publish-to-nexus@2
- Utility_Seed_Job_PR-135                  ed_Job_add_sonar_project_jenkins         ponents_feature_publish-to-nexus@2@tmp
- Utility_Seed_Job_PR-135@tmp              ed_Job_add_sonar_project_jenkins@tmp     ponents_feature_publish-to-nexus@tmp
- Utility_Seed_Job_PR-139                  ed_Job_feature-add-dast-override         r_RADx_Migration_-_ETL_radx-cicd
- Utility_Seed_Job_PR-139@tmp              ed_Job_feature-add-dast-override@tmp     r_RADx_Migration_-_ETL_radx-cicd@tmp
- Utility_Seed_Job_PR-141                  ed_Job_feature_mle-1036-idr-exec         rce-to-scoped-os-dash-permission
- Utility_Seed_Job_PR-141@tmp              ed_Job_feature_mle-1036-idr-exec@tmp     rce-to-scoped-os-dash-permission@tmp
- Utility_Seed_Job_PR-142                  ed_Job_feature_updating-dwb-jobs         rdown_feature-tf-destroy-ref-sie
- Utility_Seed_Job_PR-142@2                ed_Job_feature_updating-dwb-jobs@tmp     rdown_feature-tf-destroy-ref-sie@tmp
- Utility_Seed_Job_PR-142@2@tmp            eed_Job_-_Plan_Only_radx_jenkins         rdown_fix-jte-primitive-qa-error
- Utility_Seed_Job_PR-142@tmp              eed_Job_-_Plan_Only_radx_jenkins@tmp     rdown_fix-jte-primitive-qa-error@tmp
- Utility_Seed_Job_PR-143                  eed_Job_add-dwb-access-scheduled         re-update-jenkins-decommission_2
- Utility_Seed_Job_PR-143@tmp              eed_Job_add-dwb-access-scheduled@tmp     re-update-jenkins-decommission_2@tmp
- Utility_Seed_Job_PR-145                  eed_Job_fix-IMAC-1112-reorg-jobs         re_oams-lza-project-organization
- Utility_Seed_Job_PR-145@tmp              eed_Job_fix-IMAC-1112-reorg-jobs@tmp     re_oams-lza-project-organization@tmp
- Utility_Seed_Job_PR-147                  eed_Job_px_add_dwb_claims_export         rris_av-build-and-update-lambdas
- Utility_Seed_Job_PR-147@tmp              eed_Job_px_add_dwb_claims_export@tmp     rris_av-build-and-update-lambdas@tmp
- Utility_Seed_Job_PR-148                  eed_Job_remove_notused_pipelines         s-rds-service-link-role-creation
- Utility_Seed_Job_PR-148@tmp              eed_Job_remove_notused_pipelines@tmp     s-rds-service-link-role-creation@tmp
- Utility_Seed_Job_PR-149                  eed_Job_test-steps-on-dwb-access         s_Infrastructure_Scanning_PR-148
- Utility_Seed_Job_PR-149@tmp              eed_Job_test-steps-on-dwb-access@tmp     s_Infrastructure_Scanning_PR-148@3
- Utility_Seed_Job_PR-151                  efresh_Ryan-McGirr-Add-CGAP-Jobs         s_Infrastructure_Scanning_PR-148@3@tmp
- Utility_Seed_Job_PR-151@tmp              efresh_Ryan-McGirr-Add-CGAP-Jobs@tmp     s_Infrastructure_Scanning_PR-148@tmp
- Utility_Seed_Job_PR-152                  efresh_update-jenkins-09-29-2025         s_Release_feature-fix-controller
- Utility_Seed_Job_PR-152@tmp              efresh_update-jenkins-09-29-2025@tmp     s_Release_feature-fix-controller@tmp
- Utility_Seed_Job_PR-153                  enkins-role-list-policy-versions         s_add-missing-kinesis-permission
- Utility_Seed_Job_PR-153@tmp              enkins-role-list-policy-versions@tmp     s_add-missing-kinesis-permission@tmp
- Utility_Seed_Job_PR-154                  ent_Node_Instance_Refresh_PR-136         s_cgap-jenkins-instance-profiles
- Utility_Seed_Job_PR-154@tmp              ent_Node_Instance_Refresh_PR-136@tmp     s_cgap-jenkins-instance-profiles@tmp
- Utility_Seed_Job_PR-155                  ent_Node_Instance_Refresh_PR-137         s_feature-aws-instance-scheduler
- Utility_Seed_Job_PR-155@2                ent_Node_Instance_Refresh_PR-137@tmp     s_feature-aws-instance-scheduler@2
- Utility_Seed_Job_PR-155@2@tmp            ent_Node_Instance_Refresh_PR-142         s_feature-aws-instance-scheduler@2@tmp
- Utility_Seed_Job_PR-155@tmp              ent_Node_Instance_Refresh_PR-142@tmp     s_feature-aws-instance-scheduler@tmp
- Utility_Seed_Job_PR-157                  ent_Node_Instance_Refresh_PR-148         s_feature_mle-686-subsriptions-2
- Utility_Seed_Job_PR-157@tmp              ent_Node_Instance_Refresh_PR-148@tmp     s_feature_mle-686-subsriptions-2@tmp
- Utility_Seed_Job_PR-161                  ent_Node_Instance_Refresh_PR-149         s_feature_mle-686-subsriptions-3
- Utility_Seed_Job_PR-161@tmp              ent_Node_Instance_Refresh_PR-149@tmp     s_feature_mle-686-subsriptions-3@tmp
- Utility_Seed_Job_PR-164                  ent_Node_Instance_Refresh_PR-150         s_feature_oams-developer-updates
- Utility_Seed_Job_PR-164@tmp              ent_Node_Instance_Refresh_PR-150@tmp     s_feature_oams-developer-updates@tmp
- Utility_Seed_Job_PR-165                  ent_Node_Instance_Refresh_PR-151         s_fix-for-managed-policies-limit
- Utility_Seed_Job_PR-165@tmp              ent_Node_Instance_Refresh_PR-151@tmp     s_fix-for-managed-policies-limit@tmp
- Utility_Seed_Job_PR-168                  ent_Node_Instance_Refresh_PR-152         s_fix_IMAC-281-add-jenkins-perms
- Utility_Seed_Job_PR-168@tmp              ent_Node_Instance_Refresh_PR-152@tmp     s_fix_IMAC-281-add-jenkins-perms@tmp
- Utility_Seed_Job_PR-169                  ent_Node_Instance_Refresh_PR-154         securityhub-digest-account-scope
- Utility_Seed_Job_PR-169@tmp              ent_Node_Instance_Refresh_PR-154@tmp     securityhub-digest-account-scope@tmp
- Utility_Seed_Job_PR-174                  ent_Node_Instance_Refresh_PR-156         ta_Context_Library_low-threshold
- Utility_Seed_Job_PR-174@tmp              ent_Node_Instance_Refresh_PR-156@tmp     tance_Refresh_new-docker-release
- Utility_Seed_Job_PR-46                   ent_Node_Instance_Refresh_PR-157         tance_Refresh_new-docker-release@tmp
- Utility_Seed_Job_PR-46@tmp               ent_Node_Instance_Refresh_PR-157@tmp     tance_Refresh_update-tenable-ami
- Utility_Seed_Job_PR-47                   ent_Node_Instance_Refresh_PR-158         tance_Refresh_update-tenable-ami@tmp
- Utility_Seed_Job_PR-47@tmp               ent_Node_Instance_Refresh_PR-158@tmp     temp
- Utility_Seed_Job_PR-49                   ent_Node_Instance_Refresh_PR-159         terraform-mirror
- Utility_Seed_Job_PR-49@tmp               ent_Node_Instance_Refresh_PR-159@tmp     test.hpi
- Utility_Seed_Job_PR-50                   ent_Node_Instance_Refresh_PR-161         tility_Seed_Job_-_Plan_Only_demo
- Utility_Seed_Job_PR-50@tmp               ent_Node_Instance_Refresh_PR-161@tmp     tility_Seed_Job_-_Plan_Only_demo@tmp
- Utility_Seed_Job_PR-51                   ent_Node_Instance_Refresh_PR-162         tility_Seed_Job_new-imac-utility
- Utility_Seed_Job_PR-51@tmp               ent_Node_Instance_Refresh_PR-162@tmp     tility_Seed_Job_new-imac-utility@tmp
- Utility_Seed_Job_PR-52                   ent_Node_Instance_Refresh_PR-164         tory-feature_CAP-3094-nh-toplist
- Utility_Seed_Job_PR-52@tmp               ent_Node_Instance_Refresh_PR-164@tmp     ture_mle-1023-lza-snowflake-zone
- Utility_Seed_Job_PR-53                   ent_Node_Instance_Refresh_PR-165         ture_mle-1023-lza-snowflake-zone@tmp
- Utility_Seed_Job_PR-53@tmp               ent_Node_Instance_Refresh_PR-165@tmp     ture_mle-686-limit-subscriptions
- Utility_Seed_Job_PR-54                   ent_Node_Instance_Refresh_PR-168         ture_mle-686-limit-subscriptions@tmp
- Utility_Seed_Job_PR-54@tmp               ent_Node_Instance_Refresh_PR-168@tmp     ture_mle-756-terminate-batch-job
- Utility_Seed_Job_PR-55                   ent_Node_Instance_Refresh_PR-169         ture_mle-756-terminate-batch-job@tmp
- Utility_Seed_Job_PR-55@tmp               ent_Node_Instance_Refresh_PR-169@tmp     ture_mle-add-ec2-describesgrules
- Utility_Seed_Job_PR-56                   ent_Node_Instance_Refresh_PR-174         ture_mle-add-ec2-describesgrules@tmp
- Utility_Seed_Job_PR-56@tmp               ent_Node_Instance_Refresh_PR-174@tmp     ty_Hub_Scanning_Module_cron-test
- Utility_Seed_Job_PR-57                   ent_Node_Instance_Refresh_PR-175         ty_Hub_Scanning_Module_cron-test@tmp
- Utility_Seed_Job_PR-57@tmp               ent_Node_Instance_Refresh_PR-175@tmp     ty_Hub_Scanning_Module_imac-1200
- Utility_Seed_Job_PR-59                   ent_Node_Instance_Refresh_PR-176         ty_Hub_Scanning_Module_imac-1200@tmp
- Utility_Seed_Job_PR-59@tmp               ent_Node_Instance_Refresh_PR-176@tmp     ty_Hub_Scanning_Module_imac-1258
- Utility_Seed_Job_PR-60                   ent_Node_Instance_Refresh_PR-177         ty_Hub_Scanning_Module_imac-1258@tmp
- Utility_Seed_Job_PR-60@tmp               ent_Node_Instance_Refresh_PR-177@tmp     ty_Seed_Job_-_Plan_Only_IMAC-951
- Utility_Seed_Job_PR-61                   ent_Node_Instance_Refresh_PR-178         ty_Seed_Job_-_Plan_Only_IMAC-951@tmp
- Utility_Seed_Job_PR-61@tmp               ent_Node_Instance_Refresh_PR-178@tmp     ty_Seed_Job_-_Plan_Only_IMAC-968
- Utility_Seed_Job_PR-62                   ent_Node_Instance_Refresh_PR-179         ty_Seed_Job_-_Plan_Only_IMAC-968@tmp
- Utility_Seed_Job_PR-62@tmp               ent_Node_Instance_Refresh_PR-179@tmp     ty_Seed_Job_adding_job_sagemaker
- Utility_Seed_Job_PR-63                   ent_Node_Instance_Refresh_PR-180         ty_Seed_Job_adding_job_sagemaker@tmp
- Utility_Seed_Job_PR-63@tmp               ent_Node_Instance_Refresh_PR-180@tmp     uilder_finalize-palace-framework
- Utility_Seed_Job_PR-64                   ent_Node_Instance_Refresh_PR-181         update-oams-operator-permissions
- Utility_Seed_Job_PR-64@tmp               ent_Node_Instance_Refresh_PR-181@tmp     update-oams-operator-permissions@tmp
- Utility_Seed_Job_PR-65                   ent_Node_Instance_Refresh_PR-182         ure_IMAC-959-add-ides-power-user
- Utility_Seed_Job_PR-65@tmp               ent_Node_Instance_Refresh_PR-182@tmp     ure_IMAC-959-add-ides-power-user@tmp
- Utility_Seed_Job_PR-66                   eploy_New_IAM_Roles_feature_sids         ure_Scanning_demo-non-concurrent
- Utility_Seed_Job_PR-66@tmp               eploy_New_IAM_Roles_feature_sids@tmp     ure_add-create-service-link-role
- Utility_Seed_Job_PR-67                   eploy_New_IAM_Roles_sie-iam-list         ure_add-create-service-link-role@tmp
- Utility_Seed_Job_PR-67@tmp               eploy_New_IAM_Roles_sie-iam-list@tmp     w_IAM_Roles_add_untag_permission
- Utility_Seed_Job_PR-68                   ery_Builder_authentication_route         w_IAM_Roles_add_untag_permission@tmp
- Utility_Seed_Job_PR-68@tmp               es_feature_fixing-data-workbench         w_IAM_Roles_feature-ides-updates
- Utility_Seed_Job_PR-69                   es_feature_fixing-data-workbench@tmp     w_IAM_Roles_feature-ides-updates@tmp
- Utility_Seed_Job_PR-69@2                 es_feature_mle-681-add-oper-perm         w_IAM_Roles_feature_dd-9219-glue
- Utility_Seed_Job_PR-69@2@tmp             es_feature_mle-681-add-oper-perm@tmp     w_IAM_Roles_feature_dd-9219-glue@2
- Utility_Seed_Job_PR-69@tmp               es_feature_oams-glue-permissions         w_IAM_Roles_feature_dd-9219-glue@2@tmp
- Utility_Seed_Job_PR-71                   es_feature_oams-glue-permissions@tmp     w_IAM_Roles_feature_dd-9219-glue@tmp
- Utility_Seed_Job_PR-71@2                 es_feature_oams_update-parameter         w_IAM_Roles_kms_key_jenkins_perm
- Utility_Seed_Job_PR-71@2@tmp             es_feature_oams_update-parameter@tmp     w_IAM_Roles_kms_key_jenkins_perm@tmp
- Utility_Seed_Job_PR-71@tmp               es_fix_bedrock-policy-size-limit         w_IAM_Roles_oams-perm-datasync_2
- Utility_Seed_Job_PR-74                   es_fix_bedrock-policy-size-limit@tmp     w_IAM_Roles_oams-perm-datasync_2@tmp
- Utility_Seed_Job_PR-74@2                 es_imac-modify-policy-size-limit         w_IAM_Roles_restoring-chunk-size
- Utility_Seed_Job_PR-74@2@tmp             es_imac-modify-policy-size-limit@tmp     w_IAM_Roles_restoring-chunk-size@tmp
- Utility_Seed_Job_PR-74@tmp               es_remove_s3permissions_for_ocdo         workspaces.txt
- Utility_Seed_Job_PR-75                   es_remove_s3permissions_for_ocdo@tmp     y_New_IAM_Roles_bug-add-ecr-imac
- Utility_Seed_Job_PR-75@tmp               es_sie-autoscaling-resource-view         y_New_IAM_Roles_bug-add-ecr-imac@tmp
- Utility_Seed_Job_PR-76                   es_sie-autoscaling-resource-view@tmp     y_New_IAM_Roles_dwb-policy-split
- Utility_Seed_Job_PR-76@tmp               esh_add-missing-imac-lza-entries         y_New_IAM_Roles_dwb-policy-split@tmp
- Utility_Seed_Job_PR-77                   esh_add-missing-imac-lza-entries@tmp     y_New_IAM_Roles_feature-add-ides
- Utility_Seed_Job_PR-77@tmp               esh_feature_add-oams-stage-env_2         y_New_IAM_Roles_feature-add-ides@tmp
- Utility_Seed_Job_PR-78                   esh_feature_add-oams-stage-env_2@tmp     y_New_IAM_Roles_feature_more-ids
- Utility_Seed_Job_PR-78@tmp               ew_IAM_Roles_Ryan-McGirr-patch-1         y_New_IAM_Roles_feature_more-ids@tmp
- Utility_Seed_Job_PR-79                   ew_IAM_Roles_Ryan-McGirr-patch-1@tmp     y_New_IAM_Roles_feature_s3_perms
- Utility_Seed_Job_PR-79@tmp               ew_IAM_Roles_Ryan-McGirr-patch-2         y_New_IAM_Roles_feature_s3_perms@tmp
- Utility_Seed_Job_PR-81                   ew_IAM_Roles_Ryan-McGirr-patch-2@tmp     y_New_IAM_Roles_untag_permission
- Utility_Seed_Job_PR-81@tmp               ew_IAM_Roles_add-kms-permissions         y_New_IAM_Roles_untag_permission@tmp
- Utility_Seed_Job_PR-82                   ew_IAM_Roles_add-kms-permissions@tmp     y_Personal_Cloud_9_Instance_main
- Utility_Seed_Job_PR-82@tmp               ew_IAM_Roles_add_permissions_sie         y_Personal_Cloud_9_Instance_main@2
- Utility_Seed_Job_PR-83                   ew_IAM_Roles_add_permissions_sie@tmp     y_Personal_Cloud_9_Instance_main@2@tmp
- Utility_Seed_Job_PR-83@tmp               ew_IAM_Roles_imac-iam-policy-opa         y_Personal_Cloud_9_Instance_main@tmp
- Utility_Seed_Job_PR-85                   ew_IAM_Roles_imac-iam-policy-opa@2       y_Seed_Job_Ryan-McGirr-patch-1_2
- Utility_Seed_Job_PR-85@tmp               ew_IAM_Roles_imac-iam-policy-opa@2@tmp   y_Seed_Job_Ryan-McGirr-patch-1_2@tmp
- Utility_Seed_Job_PR-87                   ew_IAM_Roles_imac-iam-policy-opa@tmp     y_Seed_Job_Ryan-McGirr-patch-1_3
- Utility_Seed_Job_PR-87@tmp               ew_IAM_Roles_updating-logs-perms         y_Seed_Job_Ryan-McGirr-patch-1_3@tmp
- Utility_Seed_Job_PR-88                   ew_IAM_Roles_updating-logs-perms@tmp     y_Seed_Job_fix-IMAC-1438-gov-job
- Utility_Seed_Job_PR-88@tmp               feature-add-jenkins-decommission         y_Seed_Job_fix-IMAC-1438-gov-job@tmp
-bash-5.2$ pwd
-/home/jenkins/jobs
-bash-5.2$ ls
- 310_Audit_fix-ensure-search-main         Utility_Seed_Job_PR-89                   feature-add-jenkins-decommission@tmp
- 310_Audit_fix-ensure-search-main@tmp     Utility_Seed_Job_PR-89@tmp               feature_add-parameter-store-oams
- 810_move_salt_ci_to_salt_agent_2         Utility_Seed_Job_PR-90                   feature_add-parameter-store-oams@tmp
- 9-2-remove-ides-jobs-from-imac_2         Utility_Seed_Job_PR-90@tmp               fix_add-resume-from-ingest-to-s3
- 9-2-remove-ides-jobs-from-imac_2@tmp     Utility_Seed_Job_PR-93                   fix_add-resume-from-ingest-to-s3@tmp
- 959-2-remove-ides-jobs-from-imac         Utility_Seed_Job_PR-93@tmp               fra_IMAC-987-fix-sns-permissions
- 959-2-remove-ides-jobs-from-imac@tmp     Utility_Seed_Job_PR-96                   fra_IMAC-987-fix-sns-permissions@tmp
- 9_Instance_fix-deployment-branch         Utility_Seed_Job_PR-96@tmp               fresh_feature_add-oams-stage-env
- 9_Instance_fix-deployment-branch@tmp     Utility_Seed_Job_PR-97                   fresh_revert-179-dev-agent-scope
- AC-998-adding-github-audit-job_2         Utility_Seed_Job_PR-97@tmp               fresh_revert-179-dev-agent-scope@tmp
- AC-998-adding-github-audit-job_2@tmp     Utility_Seed_Job_PR-98                   fresh_test-new-pipeline-template
- AC_Deploy_New_IAM_Roles_IMAC-806         Utility_Seed_Job_PR-98@tmp               fresh_test-new-pipeline-template@tmp
- AC_Deploy_New_IAM_Roles_IMAC-806@tmp     Utility_Seed_Job_add-plan-only           g_Module_github-email-summarizer
- AC_Deploy_New_IAM_Roles_cap-4413         Utility_Seed_Job_add-plan-only@tmp       g_Module_github-email-summarizer@tmp
- AC_Deploy_New_IAM_Roles_cap-4413@tmp     Utility_Seed_Job_cgap-looker             geted-feature_cap-2698-count-tag
- AC_Deploy_New_IAM_Roles_clean-up         Utility_Seed_Job_cgap-looker@tmp         hon310_Audit_add-python310-audit
- AC_Deploy_New_IAM_Roles_clean-up@tmp     Utility_Seed_Job_cgap-seeds              hon310_Audit_add-python310-audit@tmp
- AC_Deploy_New_IAM_Roles_ides-sso         Utility_Seed_Job_cgap-seeds@tmp          hon310_Audit_fix-python310-audit
- AC_Deploy_New_IAM_Roles_ides-sso@tmp     Utility_Seed_Job_demo                    hon310_Audit_fix-python310-audit@tmp
- AC_Deploy_New_IAM_Roles_mlebatch         Utility_Seed_Job_demo@tmp                ication_tworoutes_authentication
- AC_Deploy_New_IAM_Roles_mlebatch@tmp     Utility_Seed_Job_fix-codeowners          ides-sagemaker-environment_PR-13
- AC_Deploy_New_IAM_Roles_updateml         Utility_Seed_Job_fix-codeowners@tmp      ides-sagemaker-environment_PR-13@tmp
- AC_Deploy_New_IAM_Roles_updateml@tmp     Utility_Seed_Job_fix_dev_only_ci         ights_Explorer_Feature_Flag_main
- AC_IMAC_Jenkins_Cleanup_EFS_main         Utility_Seed_Job_fix_dev_only_ci@2       ility_Seed_Job_-_Plan_Only_PR-40
- AC_IMAC_Jenkins_Cleanup_EFS_main@tmp     Utility_Seed_Job_fix_dev_only_ci@2@tmp   ility_Seed_Job_-_Plan_Only_PR-40@tmp
- AM_Roles_s3-clampdown-trivy-hugh         Utility_Seed_Job_fix_dev_only_ci@tmp     ility_Seed_Job_-_Plan_Only_PR-41
- AM_Roles_s3-clampdown-trivy-hugh@tmp     Utility_Seed_Job_gpt_trunck              ility_Seed_Job_-_Plan_Only_PR-41@tmp
- AM_Roles_s3-temporary-permission         Utility_Seed_Job_gpt_trunck@tmp          ility_Seed_Job_-_Plan_Only_PR-46
- AM_Roles_s3-temporary-permission@tmp     Utility_Seed_Job_main                    ility_Seed_Job_-_Plan_Only_PR-46@tmp
- Agent_Node_Instance_Refresh_main         Utility_Seed_Job_main@2                  ility_Seed_Job_-_Plan_Only_PR-47
- Agent_Node_Instance_Refresh_main@2@tmp   Utility_Seed_Job_main@2@tmp              ility_Seed_Job_-_Plan_Only_PR-47@tmp
- Agent_Node_Instance_Refresh_main@tmp     Utility_Seed_Job_main@tmp                ility_Seed_Job_-_Plan_Only_PR-49
- Bucket_Registration_feature_kdev         Utility_Seed_Job_remove-cam              ility_Seed_Job_-_Plan_Only_PR-49@tmp
- CGAP                                     Utility_Seed_Job_remove-cam@tmp          ility_Seed_Job_-_Plan_Only_PR-50
- CGAP_AV_hotfix_viz-tools-kms-key         Utility_Seed_Job_sagemaker_job           ility_Seed_Job_-_Plan_Only_PR-50@tmp
- CGAP_AV_hotfix_viz-tools-kms-key@tmp     Utility_Seed_Job_sagemaker_job@tmp       ility_Seed_Job_-_Plan_Only_PR-51
- CGAP_CGAP_Docker_CGAP_AV_PR-64           Utility_Seed_Job_sie_new_repo            ility_Seed_Job_-_Plan_Only_PR-51@tmp
- CGAP_CGAP_Docker_CGAP_AV_PR-64@tmp       Utility_Seed_Job_sie_new_repo@tmp        ility_Seed_Job_-_Plan_Only_PR-52
- CGAP_CGAP_Docker_CGAP_AV_PR-66           Utility_Seed_Job_update-2-jobs           ility_Seed_Job_-_Plan_Only_PR-52@tmp
- CGAP_CGAP_Docker_CGAP_AV_PR-66@tmp       Utility_Seed_Job_update-2-jobs@tmp       ility_Seed_Job_-_Plan_Only_PR-53
- CGAP_CGAP_Looker_PR-22                   _-_Plan_Only_Ryan-McGirr-patch-1         ility_Seed_Job_-_Plan_Only_PR-53@tmp
- CGAP_CGAP_Looker_PR-22@tmp               _-_Plan_Only_Ryan-McGirr-patch-1@tmp     ility_Seed_Job_-_Plan_Only_PR-54
- CGAP_CGAP_Looker_main                    _-_Plan_Only_jenkins-jobs-hotfix         ility_Seed_Job_-_Plan_Only_PR-54@tmp
- CGAP_CGAP_Looker_main@tmp                _-_Plan_Only_migrate-release-job         ility_Seed_Job_-_Plan_Only_PR-55
- C_Deploy_New_IAM_Roles_imac-1200         _-_Plan_Only_migrate-release-job@tmp     ility_Seed_Job_-_Plan_Only_PR-55@tmp
- C_Deploy_New_IAM_Roles_imac-1200@tmp     _-_Plan_Only_sie-export-metadata         ility_Seed_Job_-_Plan_Only_PR-56
- C_Deploy_New_IAM_Roles_imac-1235         _-_Plan_Only_sie-export-metadata@tmp     ility_Seed_Job_-_Plan_Only_PR-56@tmp
- C_Deploy_New_IAM_Roles_imac-1235@tmp     _Config_fix-data-aquisition-imac         ility_Seed_Job_-_Plan_Only_PR-57
- C_Deploy_New_IAM_Roles_updatemle         _Deploy_New_IAM_Roles_remove-cam         ility_Seed_Job_-_Plan_Only_PR-57@tmp
- C_Deploy_New_IAM_Roles_updatemle@tmp     _Deploy_New_IAM_Roles_remove-cam@tmp     ility_Seed_Job_-_Plan_Only_PR-59
- C_IMAC_Jenkins_Jobs_Audit_PR-152         _Deploy_New_IAM_Roles_updaterole         ility_Seed_Job_-_Plan_Only_PR-59@tmp
- C_IMAC_Jenkins_Jobs_Audit_PR-153         _Deploy_New_IAM_Roles_updaterole@tmp     ility_Seed_Job_-_Plan_Only_PR-60
-'Data Workbench'                          _GitHub_Repositories_Audit_PR-36         ility_Seed_Job_-_Plan_Only_PR-60@tmp
- E_-_Package_and_Publish_2.0.4rc1         _GitHub_Repositories_Audit_PR-36@tmp     ility_Seed_Job_-_Plan_Only_PR-61
- E_-_Package_and_Publish_2.0.5rc1         _Hub_Scanning_Module_imac-1200_2         ility_Seed_Job_-_Plan_Only_PR-61@tmp
- E_-_Package_and_Publish_2.1.5rc1         _Hub_Scanning_Module_imac-1200_2@tmp     ility_Seed_Job_-_Plan_Only_PR-62
- GIS                                      _Hub_Scanning_Module_imac-1200_3         ility_Seed_Job_-_Plan_Only_PR-62@tmp
- Gateway_tworoutes_authentication         _Hub_Scanning_Module_imac-1200_3@tmp     ility_Seed_Job_-_Plan_Only_PR-63
- Generator_feature-IMAC-1154-poam         _IAM_Roles_Ryan-McGirr-patch-1_2         ility_Seed_Job_-_Plan_Only_PR-63@tmp
- Generator_feature-IMAC-1154-poam@tmp     _IAM_Roles_Ryan-McGirr-patch-1_2@tmp     ility_Seed_Job_-_Plan_Only_PR-64
- Hub_Scanning_Module_add-imac-lza         _IAM_Roles_Ryan-McGirr-patch-1_3         ility_Seed_Job_-_Plan_Only_PR-64@2
- Hub_Scanning_Module_add-imac-lza@tmp     _IAM_Roles_Ryan-McGirr-patch-1_3@tmp     ility_Seed_Job_-_Plan_Only_PR-64@2@tmp
- Hub_Scanning_Module_test-webhook         _IAM_Roles_Ryan-McGirr-patch-1_4         ility_Seed_Job_-_Plan_Only_PR-64@tmp
- Hub_Scanning_Module_test-webhook@tmp     _IAM_Roles_Ryan-McGirr-patch-1_4@tmp     ility_Seed_Job_-_Plan_Only_PR-65
- IAM_Roles_add-bedrock-permission         _IAM_Roles_Ryan-McGirr-patch-1_5         ility_Seed_Job_-_Plan_Only_PR-65@tmp
- IAM_Roles_add-bedrock-permission@tmp     _IAM_Roles_Ryan-McGirr-patch-1_5@tmp     ility_Seed_Job_-_Plan_Only_PR-66
- IAM_Roles_cgap-sagemaker-unified         _IAM_Roles_Ryan-McGirr-patch-1_6         ility_Seed_Job_-_Plan_Only_PR-66@tmp
- IAM_Roles_cgap-sagemaker-unified@tmp     _IAM_Roles_Ryan-McGirr-patch-1_6@tmp     ility_Seed_Job_-_Plan_Only_PR-67
- IAM_Roles_imac-1114-fix-aws-tags         _IAM_Roles_add-broader-log-perms         ility_Seed_Job_-_Plan_Only_PR-67@tmp
- IAM_Roles_imac-1114-fix-aws-tags@tmp     _IAM_Roles_add-broader-log-perms@2       ility_Seed_Job_-_Plan_Only_PR-68
- IAM_Roles_missing-acm-cert-perms         _IAM_Roles_add-broader-log-perms@2@tmp   ility_Seed_Job_-_Plan_Only_PR-68@tmp
- IAM_Roles_missing-acm-cert-perms@2       _IAM_Roles_add-broader-log-perms@tmp     ility_Seed_Job_-_Plan_Only_PR-69
- IAM_Roles_missing-acm-cert-perms@2@tmp   _IAM_Roles_feature_add_dynamo_db         ility_Seed_Job_-_Plan_Only_PR-69@2
- IAM_Roles_missing-acm-cert-perms@tmp     _IAM_Roles_feature_add_dynamo_db@tmp     ility_Seed_Job_-_Plan_Only_PR-69@2@tmp
- IAM_Roles_permission_to_view_sie         _IAM_Roles_fix-ssm-document-arns         ility_Seed_Job_-_Plan_Only_PR-69@tmp
- IAM_Roles_permission_to_view_sie@tmp     _IAM_Roles_fix-ssm-document-arns@tmp     ility_Seed_Job_-_Plan_Only_PR-71
- IAM_Roles_update_permissions_sie         _IAM_Roles_tf-instance-scheduler         ility_Seed_Job_-_Plan_Only_PR-71@2
- IAM_Roles_update_permissions_sie@tmp     _IAM_Roles_tf-instance-scheduler@tmp     ility_Seed_Job_-_Plan_Only_PR-71@2@tmp
- IDES                                     _IMAC_Jenkins_Cleanup_EFS_main_2         ility_Seed_Job_-_Plan_Only_PR-71@tmp
- IMAC                                     _IMAC_Jenkins_Cleanup_EFS_main_2@tmp     ility_Seed_Job_-_Plan_Only_PR-74
- IMAC-998-adding-github-audit-job         _IMAC_Lambda_Layer_Builder_PR-14         ility_Seed_Job_-_Plan_Only_PR-74@2
- IMAC-998-adding-github-audit-job@tmp     _IMAC_Lambda_Layer_Builder_PR-14@tmp     ility_Seed_Job_-_Plan_Only_PR-74@2@tmp
- IMAC_AWS_Instance_Scheduler_main         _Job_-_Plan_Only_fix_dev_only_ci         ility_Seed_Job_-_Plan_Only_PR-74@tmp
- IMAC_Deploy_New_IAM_Roles_fixmle         _Job_-_Plan_Only_fix_dev_only_ci@2       ility_Seed_Job_-_Plan_Only_PR-75
- IMAC_Deploy_New_IAM_Roles_fixmle@tmp     _Job_-_Plan_Only_fix_dev_only_ci@2@tmp   ility_Seed_Job_-_Plan_Only_PR-75@tmp
- IMAC_Deploy_New_IAM_Roles_main           _Job_-_Plan_Only_fix_dev_only_ci@tmp     ility_Seed_Job_-_Plan_Only_PR-76
- IMAC_Deploy_New_IAM_Roles_main@tmp       _Job_feature-add-create-repo-job         ility_Seed_Job_-_Plan_Only_PR-76@tmp
- IMAC_Deploy_New_IAM_Roles_mle2           _Job_feature-add-create-repo-job@tmp     ility_Seed_Job_-_Plan_Only_PR-77
- IMAC_Deploy_New_IAM_Roles_mle2@tmp       _Job_feature_add_new_jenkins_job         ility_Seed_Job_-_Plan_Only_PR-77@tmp
- IMAC_Deploy_New_IAM_Roles_s3             _Job_feature_add_new_jenkins_job@tmp     ility_Seed_Job_-_Plan_Only_PR-78
- IMAC_Deploy_New_IAM_Roles_s3@2           _Job_feature_mle-870-risky-benes         ility_Seed_Job_-_Plan_Only_PR-78@tmp
- IMAC_Deploy_New_IAM_Roles_s3@2@tmp       _Job_feature_mle-870-risky-benes@tmp     ility_Seed_Job_-_Plan_Only_PR-79
- IMAC_Deploy_New_IAM_Roles_s3@tmp         _Job_jmorris_cgap-ds-seed-rewire         ility_Seed_Job_-_Plan_Only_PR-79@tmp
- IMAC_IMAC_Jenkins_Release_PR-309         _Job_jmorris_cgap-ds-seed-rewire@tmp     ility_Seed_Job_credential-revert
- IMAC_IMAC_Jenkins_Release_PR-309@tmp     _Job_remove-genre-from-seed-jobs         ility_Seed_Job_credential-revert@tmp
- IMAC_IMAC_Jenkins_Release_main           _Job_remove-genre-from-seed-jobs@tmp     ility_Seed_Job_feature-IMAC-1317
- IMAC_IMAC_Jenkins_Release_main@tmp       _Module_test-timeline-gov-checks         ility_Seed_Job_feature-IMAC-1317@tmp
- IMAC_IMAC_Python310_Audit_main           _New_IAM_Roles_cgap-operator-acm         ility_Seed_Job_feature-IMAC-1318
- IMAC_IMAC_Python310_Audit_main@tmp       _New_IAM_Roles_cgap-operator-acm@2       ility_Seed_Job_feature-IMAC-1318@tmp
- IMAC_IMAC_Team_Functions_main            _New_IAM_Roles_cgap-operator-acm@2@tmp   ing_Module_non-concurrent-builds
- IMAC_IMAC_Team_Functions_main@tmp        _New_IAM_Roles_cgap-operator-acm@tmp     ing_Module_non-concurrent-builds@tmp
- Instance_Refresh_dev-agent-scope         _New_IAM_Roles_feature_imac-1198         inotify.log
- Instance_Refresh_dev-agent-scope@tmp     _New_IAM_Roles_feature_imac-1198@tmp     ins-Agent-SIE-API-IP-Update_main
- Instance_Refresh_new-certificate         _New_IAM_Roles_feature_s3_perms2         ins_Release_on-demand-agents-dev
- Instance_Refresh_new-certificate@tmp     _New_IAM_Roles_feature_s3_perms2@tmp     ins_Release_on-demand-agents-dev@tmp
- Instance_Refresh_update-cron-job         _New_IAM_Roles_feature_s3_perms3         io_setup-studio-jenkins-pipeline
- Instance_Refresh_update-cron-job@tmp     _New_IAM_Roles_feature_s3_perms3@tmp     io_setup-studio-jenkins-pipeline@tmp
- Job_-_Plan_Only_fix-dependencies         _New_IAM_Roles_feature_s3_perms4         ity_Seed_Job_Ryan-McGirr-patch-1
- Job_-_Plan_Only_fix-dependencies@tmp     _New_IAM_Roles_feature_s3_perms4@tmp     ity_Seed_Job_Ryan-McGirr-patch-1@tmp
- Job_add-dwb-application-pipeline         _New_IAM_Roles_lambda_permission         ity_Seed_Job_feature-update-ides
- Job_add-dwb-application-pipeline@tmp     _New_IAM_Roles_lambda_permission@tmp     ity_Seed_Job_feature-update-ides@tmp
- Job_fix_IMAC-1043-fix-audit-jobs         _Only_feature_adding-metrics-gen         ity_Seed_Job_migrate-release-job
- Job_fix_IMAC-1043-fix-audit-jobs@tmp     _Only_feature_adding-metrics-gen@tmp     ity_Seed_Job_migrate-release-job@tmp
- LACE_-_Package_and_Publish_2.0.3         _Roles_feature-IMAC-1203-add-sia         ity_Seed_Job_sie-export-metadata
- LACE_-_Package_and_Publish_2.0.4         _Roles_feature-IMAC-1203-add-sia@tmp     ity_Seed_Job_sie-export-metadata@tmp
- LACE_-_Package_and_Publish_2.0.5         _Scanning_Module_add-nist-module         ix-default-tags-project-from-var
- Library_alert-event-order-change         _Scanning_Module_add-nist-module@2       ix-default-tags-project-from-var@tmp
- MAC_Deploy_New_IAM_Roles_opperms         _Scanning_Module_add-nist-module@2@tmp   ix_IMAC-994-agent-offline-alerts
- MAC_Deploy_New_IAM_Roles_opperms@tmp     _Scanning_Module_add-nist-module@tmp     kage_and_Publish_to_All_2.1.5rc2
- MAC_Deploy_New_IAM_Roles_pr-test         _Scanning_Module_alerts-codebase         lace_package_build_ci_automation
- MAC_Deploy_New_IAM_Roles_pr-test@tmp     _Scanning_Module_alerts-codebase@tmp     lace_package_build_ci_automation@2
- MAC_Deploy_New_IAM_Roles_update2         _SecurityHub_POAM_Generator_main         lace_package_build_ci_automation@2@tmp
- MAC_Deploy_New_IAM_Roles_update2@tmp     _SecurityHub_POAM_Generator_main@tmp     lace_package_build_ci_automation@tmp
- MAC_IMAC_Jenkins_Jobs_Audit_main         _Seed_Job_-_Plan_Only_add-palace         lan_Only_seed-jobs-addtl-testing
- MAC_IMAC_Jenkins_Jobs_Audit_main@tmp     _Seed_Job_-_Plan_Only_add-palace@tmp     lan_Only_seed-jobs-addtl-testing@tmp
-'ML Engineering'                          _Seed_Job_-_Plan_Only_remove-cam         lan_Only_sie_add_frontend_QB_DCL
- M_Roles_feature-IMAC-1316-gh-iam         _Seed_Job_-_Plan_Only_remove-cam@tmp     lan_Only_sie_add_frontend_QB_DCL@tmp
- M_Roles_feature-IMAC-1316-gh-iam@tmp     _Seed_Job_add-palace-dev-only-ci         les_feature_update_dwb_ops_role5
- M_Roles_feature-fixing-key-check         _Seed_Job_add-palace-dev-only-ci@tmp     les_feature_update_dwb_ops_role5@tmp
- M_Roles_feature-fixing-key-check@tmp     _Teardown_fix-sie-load-decom-bug         les_ides-infra-add-backup-perm-2
- M_Roles_fix-data-aquisition-imac         _Teardown_fix-sie-load-decom-bug@tmp     les_ides-infra-add-backup-perm-2@tmp
- M_Roles_ides-operator-delete-app         __Plan_Only_adding_job_sagemaker         lity_Seed_Job_add-jenkins-iam-v2
- M_Roles_ides-operator-delete-app@tmp     __Plan_Only_adding_job_sagemaker@tmp     lity_Seed_Job_add-jenkins-iam-v2@tmp
- M_Roles_imac-add-acm-permissions         _docker-from-core-infra-pipeline         lity_Seed_Job_dwb-core-data-jobs
- M_Roles_imac-add-acm-permissions@tmp     _docker-from-core-infra-pipeline@tmp     lity_Seed_Job_dwb-core-data-jobs@tmp
- M_Roles_rollback_permissions_sie         _feature_IMAC-959-3-rename-repos         lity_Seed_Job_ides-sagemaker-env
- M_Roles_rollback_permissions_sie@2       _feature_IMAC-959-3-rename-repos@tmp     lity_Seed_Job_ides-sagemaker-env@tmp
- M_Roles_rollback_permissions_sie@2@tmp   _finalize-billing-provider-query         lity_Seed_Job_imac-566-seed-jobs
- M_Roles_rollback_permissions_sie@tmp     _fix_looker-state-reconciliation         lity_Seed_Job_imac-566-seed-jobs@2
- M_Roles_sagemaker_updateapp_perm         _fix_looker-state-reconciliation@tmp     lity_Seed_Job_imac-566-seed-jobs@2@tmp
- M_Roles_sagemaker_updateapp_perm@tmp     _ides-sagemaker-environment_main         lity_Seed_Job_imac-566-seed-jobs@tmp
- New_IAM_Roles_cognitoperms_genre         _ides-sagemaker-environment_main@tmp     lity_Seed_Job_update-xml-version
- New_IAM_Roles_cognitoperms_genre@tmp     _oams-lza-project-organization_2         lity_Seed_Job_update-xml-version@tmp
- New_IAM_Roles_oams-perm-datasync         _oams-lza-project-organization_2@tmp     lorer_Load_Performance_Test_main
- New_IAM_Roles_oams-perm-datasync@tmp     ackage_Testing_Only_hotfix_2.0.4         loy_New_IAM_Roles_add-batch-imac
- New_IAM_Roles_oams-scheduler-fix         add-decommission-restricted-step         loy_New_IAM_Roles_add-batch-imac@2
- New_IAM_Roles_oams-scheduler-fix@tmp     add-decommission-restricted-step@tmp     loy_New_IAM_Roles_add-batch-imac@2@tmp
- Node_Instance_Refresh_revert-ami         ams-update-glue-connection-perms         loy_New_IAM_Roles_add-batch-imac@tmp
- Node_Instance_Refresh_revert-ami@tmp     ams-update-glue-connection-perms@tmp     loy_New_IAM_Roles_onboarding-gis
- OAMS                                     an_Only_px_add_dwb_claims_export         loy_New_IAM_Roles_onboarding-gis@tmp
- OAMS-update-glue-test-connection         an_Only_px_add_dwb_claims_export@tmp     ly_fix_remove-seed-job-plan-only
- OAMS-update-glue-test-connection@tmp     ance_Refresh_demo-non-concurrent         ly_fix_remove-seed-job-plan-only@tmp
- Only_feature_add_new_jenkins_job         ance_Refresh_demo-non-concurrent@tmp     mac-jenkins-jobs-audit_git-audit
- Only_feature_add_new_jenkins_job@2       ata_Context_Library_lkr_regex_ph         mac-jenkins-jobs-audit_git-audit@tmp
- Only_feature_add_new_jenkins_job@2@tmp   ature_OAMS-update-perms-for-iris         n310_Audit_fix-audit-python310-2
- Only_feature_add_new_jenkins_job@tmp     ature_OAMS-update-perms-for-iris@2       n310_Audit_fix-audit-python310-2@tmp
- Only_remove-genre-from-seed-jobs         ature_OAMS-update-perms-for-iris@2@tmp   n_Only_feature_updating-dwb-jobs
- Only_remove-genre-from-seed-jobs@tmp     ature_OAMS-update-perms-for-iris@tmp     n_Only_feature_updating-dwb-jobs@tmp
- PALACE                                   ature_oams-add-iris-s3operations         n_Only_seed-jobs-addtl-testing_2
- Plan_Only_add-palace-dev-only-ci         ature_oams-add-iris-s3operations@tmp     nce_Refresh_David-Miller-patch-1
- Plan_Only_add-palace-dev-only-ci@tmp     ayer_Builder_cert-builder-script         nce_Refresh_David-Miller-patch-1@tmp
- Release_imac-agent-uptime-in-dev         ayer_Builder_cert-builder-script@tmp     nce_Refresh_jenkins-arch-diagram
- Release_imac-agent-uptime-in-dev@tmp     b_-_Plan_Only_add-sonarqube-imac         nce_Refresh_jenkins-arch-diagram@tmp
- Roles_add-ec2-terminate-instance         b_-_Plan_Only_add-sonarqube-imac@tmp     nd-update-jenkins-pipelines-oams
- Roles_add-ec2-terminate-instance@tmp     bda_Layer_Builder_Module_PR-14_3         nd-update-jenkins-pipelines-oams@tmp
- Roles_add-ml-engineering-project         casc.yaml                                ng-rds-ability-for-oams-operator
- Roles_add-ml-engineering-project@tmp     ce_Refresh_demo-non-concurrent_2         ng-rds-ability-for-oams-operator@tmp
- Roles_add_vpcendpoint_permission         ce_Refresh_demo-non-concurrent_2@tmp     ning_Module_multi-env-deployment
- Roles_add_vpcendpoint_permission@tmp     ce_Refresh_non-concurrent-builds         ning_Module_multi-env-deployment@tmp
- Roles_feature-updating-ides-role         ce_Refresh_non-concurrent-builds@tmp     nkins_Release_feature_use-al2023
- Roles_feature-updating-ides-role@tmp     curity_Hub_Scanning_Module_PR-12         nkins_Release_feature_use-al2023@tmp
- Roles_feature_add-ides-efs-perms         curity_Hub_Scanning_Module_PR-12@tmp     nohup.out
- Roles_feature_add-ides-efs-perms@tmp     curity_Hub_Scanning_Module_PR-13         nstance_Refresh_add-new-sca-cert
- Roles_feature_fixing-dupe-policy         curity_Hub_Scanning_Module_PR-13@tmp     nstance_Refresh_add-new-sca-cert@tmp
- Roles_feature_fixing-dupe-policy@tmp     curity_Hub_Scanning_Module_PR-14         oams_adding-core-data-set-bucket
- Roles_feature_mle-969-dns-update         d_9_Instance_split-long-username         oams_adding-core-data-set-bucket@tmp
- Roles_feature_mle-969-dns-update@tmp     d_9_Instance_split-long-username@tmp     ob_add-new-reference-bdm-project
- Roles_ides-infra-add-backup-perm         d_Job_-_Plan_Only_add-events-etl         ob_add-new-reference-bdm-project@tmp
- Roles_ides-infra-add-backup-perm@tmp     d_Job_-_Plan_Only_add-events-etl@tmp     ob_fix_remove-seed-job-plan-only
- Roles_rollback_permissions_sie_2         d_Job_add-ml-engineering-project         ob_fix_remove-seed-job-plan-only@tmp
- Roles_rollback_permissions_sie_2@tmp     d_Job_add-ml-engineering-project@tmp     ob_refactor-IMAC-1039-audit-jobs
- SALT                                     d_Job_feature_adding-metrics-gen         ob_refactor-IMAC-1039-audit-jobs@tmp
- Scanning_Module_update-scan-step         d_Job_feature_adding-metrics-gen@tmp     ode_Instance_Refresh_add-new-ami
- Scanning_Module_update-scan-step@tmp     d_Job_fix-IMAC-1112-reorg-jobs-2         ode_Instance_Refresh_add-new-ami@tmp
- SecurityHub_POAM_Generator_PR-26         d_Job_fix-IMAC-1112-reorg-jobs-2@tmp     ode_Instance_Refresh_decom-genre
- SecurityHub_POAM_Generator_PR-26@tmp     dding-new-Jenkins-pipelines-OAMS         ode_Instance_Refresh_decom-genre@tmp
- SecurityHub_POAM_Generator_PR-31         dding-new-Jenkins-pipelines-OAMS@tmp     odule_perms-boundary-name-change
- SecurityHub_POAM_Generator_PR-31@tmp     dit_fix_IMAC-1043-fix-audit-jobs         odule_perms-boundary-name-change@tmp
- Seed_Job_-_Plan_Only_cgap-looker         dit_fix_IMAC-1043-fix-audit-jobs@tmp     oles_add_vpcendpoint_permmission
- Seed_Job_-_Plan_Only_cgap-looker@tmp     down_feature-add-empty-s3-bucket         oles_add_vpcendpoint_permmission@tmp
- Seed_Job_add_pipeline_complaints         down_feature-add-empty-s3-bucket@tmp     oles_feature-switch-cgap-account
- Seed_Job_add_pipeline_complaints@tmp     e_Instance_Refresh_add-sie-stage         oles_feature-switch-cgap-account@tmp
- Self_Serve_Infra_Teardown_PR-253         e_Instance_Refresh_add-sie-stage@tmp     oles_oams_updating-operator-role
- Self_Serve_Infra_Teardown_PR-253@tmp     e_Instance_Refresh_reset-tenable         oles_oams_updating-operator-role@tmp
- Swift                                    e_Instance_Refresh_reset-tenable@tmp     oles_refactor_iam-per-service-v2
-'Swift Insights Explorer'                 e_Refresh_deploy-high-vuln-image         oles_refactor_iam-per-service-v2@tmp
- T-675_adding_new_build_to_all_ci         e_Refresh_deploy-high-vuln-image@tmp     oles_troubleshoot-sid-duplicates
- T-675_adding_new_build_to_all_ci@tmp     e_Refresh_non-concurrent-builds2         oles_troubleshoot-sid-duplicates@tmp
- Utility                                  e_Refresh_non-concurrent-builds2@tmp     oles_update-oams-dev-permissions
- Utility_Seed_Job_IMAC-951                e_Scanning_non-concurrent-builds         oles_update-oams-dev-permissions@tmp
- Utility_Seed_Job_IMAC-951@tmp            e_Scanning_non-concurrent-builds@tmp     ooker_fix_looker-sast-invocation
- Utility_Seed_Job_IMAC-968                eature-IMAC-1466-plugins-cache_3         ooker_fix_looker-sast-invocation@tmp
- Utility_Seed_Job_IMAC-968@tmp            eature-IMAC-1466-plugins-cache_3@tmp     opensearch-dashboard-application
- Utility_Seed_Job_PR-102                  eature-reboot-on-kernel-update_2         opensearch-dashboard-application@tmp
- Utility_Seed_Job_PR-102@tmp              eature-reboot-on-kernel-update_2@tmp     optn
- Utility_Seed_Job_PR-104                  eature_CAP-2600-filter-bar-NH-ui         orer_Authentication_rename_parms
- Utility_Seed_Job_PR-104@tmp              eature_IMAC-959-3-rename-repos_2         own_feature-tf-destroy-reference
- Utility_Seed_Job_PR-105                  eature_IMAC-959-3-rename-repos_2@tmp     own_feature-tf-destroy-reference@tmp
- Utility_Seed_Job_PR-105@tmp              eature_migrate_dwb_custom_s3_job         oy_New_IAM_Roles_add-oidc-to-gis
- Utility_Seed_Job_PR-107                  eature_migrate_dwb_custom_s3_job@tmp     oy_New_IAM_Roles_add-oidc-to-gis@tmp
- Utility_Seed_Job_PR-107@tmp              eature_mle-693-eventbridge-perms         oy_New_IAM_Roles_feature_dwb-ddb
- Utility_Seed_Job_PR-108                  eature_mle-693-eventbridge-perms@tmp     oy_New_IAM_Roles_feature_dwb-ddb@tmp
- Utility_Seed_Job_PR-108@tmp              eature_oams-update-bucket-policy         oy_New_IAM_Roles_feature_dwb_ssm
- Utility_Seed_Job_PR-109                  eature_oams-update-bucket-policy@tmp     oy_New_IAM_Roles_feature_dwb_ssm@tmp
- Utility_Seed_Job_PR-109@tmp              eature_rename-jenkins-controller         oy_New_IAM_Roles_list-certs-imac
- Utility_Seed_Job_PR-110                  ecurity_Hub_Scanning_Module_PR-5         oy_New_IAM_Roles_list-certs-imac@tmp
- Utility_Seed_Job_PR-110@tmp              ecurity_Hub_Scanning_Module_PR-5@tmp     pdate_feature_add-oams-stage-env
- Utility_Seed_Job_PR-112                  ecurity_Hub_Scanning_Module_PR-6         peline-config-instance-refresh_2
- Utility_Seed_Job_PR-112@tmp              ecurity_Hub_Scanning_Module_PR-6@tmp     peline-config-instance-refresh_2@tmp
- Utility_Seed_Job_PR-114                  ed_Job_-_Plan_Only_gis-job-setup         pipeline-config-instance-refresh
- Utility_Seed_Job_PR-114@tmp              ed_Job_-_Plan_Only_gis-job-setup@tmp     pipeline-config-instance-refresh@tmp
- Utility_Seed_Job_PR-121                  ed_Job_-_Plan_Only_sagemaker_job         ploy_New_IAM_Roles_addmlcritical
- Utility_Seed_Job_PR-121@tmp              ed_Job_-_Plan_Only_sagemaker_job@tmp     ploy_New_IAM_Roles_addmlcritical@tmp
- Utility_Seed_Job_PR-122                  ed_Job_-_Plan_Only_update-2-jobs         ploy_New_IAM_Roles_decom-genre-2
- Utility_Seed_Job_PR-122@tmp              ed_Job_-_Plan_Only_update-2-jobs@tmp     ploy_New_IAM_Roles_decom-genre-2@tmp
- Utility_Seed_Job_PR-123                  ed_Job_add-dwb-suppress-triggers         ploy_New_IAM_Roles_decom-genre-3
- Utility_Seed_Job_PR-123@tmp              ed_Job_add-dwb-suppress-triggers@tmp     ploy_New_IAM_Roles_decom-genre-3@tmp
- Utility_Seed_Job_PR-126                  ed_Job_add-ide-config-jenkins-ci         ploy_New_IAM_Roles_updatemlerole
- Utility_Seed_Job_PR-126@tmp              ed_Job_add-ide-config-jenkins-ci@tmp     ploy_New_IAM_Roles_updatemlerole@tmp
- Utility_Seed_Job_PR-132                  ed_Job_add_deconfliction_to_oams         ponents_feature_publish-to-nexus
- Utility_Seed_Job_PR-132@tmp              ed_Job_add_deconfliction_to_oams@tmp     ponents_feature_publish-to-nexus@2
- Utility_Seed_Job_PR-135                  ed_Job_add_sonar_project_jenkins         ponents_feature_publish-to-nexus@2@tmp
- Utility_Seed_Job_PR-135@tmp              ed_Job_add_sonar_project_jenkins@tmp     ponents_feature_publish-to-nexus@tmp
- Utility_Seed_Job_PR-139                  ed_Job_feature-add-dast-override         r_RADx_Migration_-_ETL_radx-cicd
- Utility_Seed_Job_PR-139@tmp              ed_Job_feature-add-dast-override@tmp     r_RADx_Migration_-_ETL_radx-cicd@tmp
- Utility_Seed_Job_PR-141                  ed_Job_feature_mle-1036-idr-exec         rce-to-scoped-os-dash-permission
- Utility_Seed_Job_PR-141@tmp              ed_Job_feature_mle-1036-idr-exec@tmp     rce-to-scoped-os-dash-permission@tmp
- Utility_Seed_Job_PR-142                  ed_Job_feature_updating-dwb-jobs         rdown_feature-tf-destroy-ref-sie
- Utility_Seed_Job_PR-142@2                ed_Job_feature_updating-dwb-jobs@tmp     rdown_feature-tf-destroy-ref-sie@tmp
- Utility_Seed_Job_PR-142@2@tmp            eed_Job_-_Plan_Only_radx_jenkins         rdown_fix-jte-primitive-qa-error
- Utility_Seed_Job_PR-142@tmp              eed_Job_-_Plan_Only_radx_jenkins@tmp     rdown_fix-jte-primitive-qa-error@tmp
- Utility_Seed_Job_PR-143                  eed_Job_add-dwb-access-scheduled         re-update-jenkins-decommission_2
- Utility_Seed_Job_PR-143@tmp              eed_Job_add-dwb-access-scheduled@tmp     re-update-jenkins-decommission_2@tmp
- Utility_Seed_Job_PR-145                  eed_Job_fix-IMAC-1112-reorg-jobs         re_oams-lza-project-organization
- Utility_Seed_Job_PR-145@tmp              eed_Job_fix-IMAC-1112-reorg-jobs@tmp     re_oams-lza-project-organization@tmp
- Utility_Seed_Job_PR-147                  eed_Job_px_add_dwb_claims_export         rris_av-build-and-update-lambdas
- Utility_Seed_Job_PR-147@tmp              eed_Job_px_add_dwb_claims_export@tmp     rris_av-build-and-update-lambdas@tmp
- Utility_Seed_Job_PR-148                  eed_Job_remove_notused_pipelines         s-rds-service-link-role-creation
- Utility_Seed_Job_PR-148@tmp              eed_Job_remove_notused_pipelines@tmp     s-rds-service-link-role-creation@tmp
- Utility_Seed_Job_PR-149                  eed_Job_test-steps-on-dwb-access         s_Infrastructure_Scanning_PR-148
- Utility_Seed_Job_PR-149@tmp              eed_Job_test-steps-on-dwb-access@tmp     s_Infrastructure_Scanning_PR-148@3
- Utility_Seed_Job_PR-151                  efresh_Ryan-McGirr-Add-CGAP-Jobs         s_Infrastructure_Scanning_PR-148@3@tmp
- Utility_Seed_Job_PR-151@tmp              efresh_Ryan-McGirr-Add-CGAP-Jobs@tmp     s_Infrastructure_Scanning_PR-148@tmp
- Utility_Seed_Job_PR-152                  efresh_update-jenkins-09-29-2025         s_Release_feature-fix-controller
- Utility_Seed_Job_PR-152@tmp              efresh_update-jenkins-09-29-2025@tmp     s_Release_feature-fix-controller@tmp
- Utility_Seed_Job_PR-153                  enkins-role-list-policy-versions         s_add-missing-kinesis-permission
- Utility_Seed_Job_PR-153@tmp              enkins-role-list-policy-versions@tmp     s_add-missing-kinesis-permission@tmp
- Utility_Seed_Job_PR-154                  ent_Node_Instance_Refresh_PR-136         s_cgap-jenkins-instance-profiles
- Utility_Seed_Job_PR-154@tmp              ent_Node_Instance_Refresh_PR-136@tmp     s_cgap-jenkins-instance-profiles@tmp
- Utility_Seed_Job_PR-155                  ent_Node_Instance_Refresh_PR-137         s_feature-aws-instance-scheduler
- Utility_Seed_Job_PR-155@2                ent_Node_Instance_Refresh_PR-137@tmp     s_feature-aws-instance-scheduler@2
- Utility_Seed_Job_PR-155@2@tmp            ent_Node_Instance_Refresh_PR-142         s_feature-aws-instance-scheduler@2@tmp
- Utility_Seed_Job_PR-155@tmp              ent_Node_Instance_Refresh_PR-142@tmp     s_feature-aws-instance-scheduler@tmp
- Utility_Seed_Job_PR-157                  ent_Node_Instance_Refresh_PR-148         s_feature_mle-686-subsriptions-2
- Utility_Seed_Job_PR-157@tmp              ent_Node_Instance_Refresh_PR-148@tmp     s_feature_mle-686-subsriptions-2@tmp
- Utility_Seed_Job_PR-161                  ent_Node_Instance_Refresh_PR-149         s_feature_mle-686-subsriptions-3
- Utility_Seed_Job_PR-161@tmp              ent_Node_Instance_Refresh_PR-149@tmp     s_feature_mle-686-subsriptions-3@tmp
- Utility_Seed_Job_PR-164                  ent_Node_Instance_Refresh_PR-150         s_feature_oams-developer-updates
- Utility_Seed_Job_PR-164@tmp              ent_Node_Instance_Refresh_PR-150@tmp     s_feature_oams-developer-updates@tmp
- Utility_Seed_Job_PR-165                  ent_Node_Instance_Refresh_PR-151         s_fix-for-managed-policies-limit
- Utility_Seed_Job_PR-165@tmp              ent_Node_Instance_Refresh_PR-151@tmp     s_fix-for-managed-policies-limit@tmp
- Utility_Seed_Job_PR-168                  ent_Node_Instance_Refresh_PR-152         s_fix_IMAC-281-add-jenkins-perms
- Utility_Seed_Job_PR-168@tmp              ent_Node_Instance_Refresh_PR-152@tmp     s_fix_IMAC-281-add-jenkins-perms@tmp
- Utility_Seed_Job_PR-169                  ent_Node_Instance_Refresh_PR-154         securityhub-digest-account-scope
- Utility_Seed_Job_PR-169@tmp              ent_Node_Instance_Refresh_PR-154@tmp     securityhub-digest-account-scope@tmp
- Utility_Seed_Job_PR-174                  ent_Node_Instance_Refresh_PR-156         ta_Context_Library_low-threshold
- Utility_Seed_Job_PR-174@tmp              ent_Node_Instance_Refresh_PR-156@tmp     tance_Refresh_new-docker-release
- Utility_Seed_Job_PR-46                   ent_Node_Instance_Refresh_PR-157         tance_Refresh_new-docker-release@tmp
- Utility_Seed_Job_PR-46@tmp               ent_Node_Instance_Refresh_PR-157@tmp     tance_Refresh_update-tenable-ami
- Utility_Seed_Job_PR-47                   ent_Node_Instance_Refresh_PR-158         tance_Refresh_update-tenable-ami@tmp
- Utility_Seed_Job_PR-47@tmp               ent_Node_Instance_Refresh_PR-158@tmp     temp
- Utility_Seed_Job_PR-49                   ent_Node_Instance_Refresh_PR-159         terraform-mirror
- Utility_Seed_Job_PR-49@tmp               ent_Node_Instance_Refresh_PR-159@tmp     test.hpi
- Utility_Seed_Job_PR-50                   ent_Node_Instance_Refresh_PR-161         tility_Seed_Job_-_Plan_Only_demo
- Utility_Seed_Job_PR-50@tmp               ent_Node_Instance_Refresh_PR-161@tmp     tility_Seed_Job_-_Plan_Only_demo@tmp
- Utility_Seed_Job_PR-51                   ent_Node_Instance_Refresh_PR-162         tility_Seed_Job_new-imac-utility
- Utility_Seed_Job_PR-51@tmp               ent_Node_Instance_Refresh_PR-162@tmp     tility_Seed_Job_new-imac-utility@tmp
- Utility_Seed_Job_PR-52                   ent_Node_Instance_Refresh_PR-164         tory-feature_CAP-3094-nh-toplist
- Utility_Seed_Job_PR-52@tmp               ent_Node_Instance_Refresh_PR-164@tmp     ture_mle-1023-lza-snowflake-zone
- Utility_Seed_Job_PR-53                   ent_Node_Instance_Refresh_PR-165         ture_mle-1023-lza-snowflake-zone@tmp
- Utility_Seed_Job_PR-53@tmp               ent_Node_Instance_Refresh_PR-165@tmp     ture_mle-686-limit-subscriptions
- Utility_Seed_Job_PR-54                   ent_Node_Instance_Refresh_PR-168         ture_mle-686-limit-subscriptions@tmp
- Utility_Seed_Job_PR-54@tmp               ent_Node_Instance_Refresh_PR-168@tmp     ture_mle-756-terminate-batch-job
- Utility_Seed_Job_PR-55                   ent_Node_Instance_Refresh_PR-169         ture_mle-756-terminate-batch-job@tmp
- Utility_Seed_Job_PR-55@tmp               ent_Node_Instance_Refresh_PR-169@tmp     ture_mle-add-ec2-describesgrules
- Utility_Seed_Job_PR-56                   ent_Node_Instance_Refresh_PR-174         ture_mle-add-ec2-describesgrules@tmp
- Utility_Seed_Job_PR-56@tmp               ent_Node_Instance_Refresh_PR-174@tmp     ty_Hub_Scanning_Module_cron-test
- Utility_Seed_Job_PR-57                   ent_Node_Instance_Refresh_PR-175         ty_Hub_Scanning_Module_cron-test@tmp
- Utility_Seed_Job_PR-57@tmp               ent_Node_Instance_Refresh_PR-175@tmp     ty_Hub_Scanning_Module_imac-1200
- Utility_Seed_Job_PR-59                   ent_Node_Instance_Refresh_PR-176         ty_Hub_Scanning_Module_imac-1200@tmp
- Utility_Seed_Job_PR-59@tmp               ent_Node_Instance_Refresh_PR-176@tmp     ty_Hub_Scanning_Module_imac-1258
- Utility_Seed_Job_PR-60                   ent_Node_Instance_Refresh_PR-177         ty_Hub_Scanning_Module_imac-1258@tmp
- Utility_Seed_Job_PR-60@tmp               ent_Node_Instance_Refresh_PR-177@tmp     ty_Seed_Job_-_Plan_Only_IMAC-951
- Utility_Seed_Job_PR-61                   ent_Node_Instance_Refresh_PR-178         ty_Seed_Job_-_Plan_Only_IMAC-951@tmp
- Utility_Seed_Job_PR-61@tmp               ent_Node_Instance_Refresh_PR-178@tmp     ty_Seed_Job_-_Plan_Only_IMAC-968
- Utility_Seed_Job_PR-62                   ent_Node_Instance_Refresh_PR-179         ty_Seed_Job_-_Plan_Only_IMAC-968@tmp
- Utility_Seed_Job_PR-62@tmp               ent_Node_Instance_Refresh_PR-179@tmp     ty_Seed_Job_adding_job_sagemaker
- Utility_Seed_Job_PR-63                   ent_Node_Instance_Refresh_PR-180         ty_Seed_Job_adding_job_sagemaker@tmp
- Utility_Seed_Job_PR-63@tmp               ent_Node_Instance_Refresh_PR-180@tmp     uilder_finalize-palace-framework
- Utility_Seed_Job_PR-64                   ent_Node_Instance_Refresh_PR-181         update-oams-operator-permissions
- Utility_Seed_Job_PR-64@tmp               ent_Node_Instance_Refresh_PR-181@tmp     update-oams-operator-permissions@tmp
- Utility_Seed_Job_PR-65                   ent_Node_Instance_Refresh_PR-182         ure_IMAC-959-add-ides-power-user
- Utility_Seed_Job_PR-65@tmp               ent_Node_Instance_Refresh_PR-182@tmp     ure_IMAC-959-add-ides-power-user@tmp
- Utility_Seed_Job_PR-66                   eploy_New_IAM_Roles_feature_sids         ure_Scanning_demo-non-concurrent
- Utility_Seed_Job_PR-66@tmp               eploy_New_IAM_Roles_feature_sids@tmp     ure_add-create-service-link-role
- Utility_Seed_Job_PR-67                   eploy_New_IAM_Roles_sie-iam-list         ure_add-create-service-link-role@tmp
- Utility_Seed_Job_PR-67@tmp               eploy_New_IAM_Roles_sie-iam-list@tmp     w_IAM_Roles_add_untag_permission
- Utility_Seed_Job_PR-68                   ery_Builder_authentication_route         w_IAM_Roles_add_untag_permission@tmp
- Utility_Seed_Job_PR-68@tmp               es_feature_fixing-data-workbench         w_IAM_Roles_feature-ides-updates
- Utility_Seed_Job_PR-69                   es_feature_fixing-data-workbench@tmp     w_IAM_Roles_feature-ides-updates@tmp
- Utility_Seed_Job_PR-69@2                 es_feature_mle-681-add-oper-perm         w_IAM_Roles_feature_dd-9219-glue
- Utility_Seed_Job_PR-69@2@tmp             es_feature_mle-681-add-oper-perm@tmp     w_IAM_Roles_feature_dd-9219-glue@2
- Utility_Seed_Job_PR-69@tmp               es_feature_oams-glue-permissions         w_IAM_Roles_feature_dd-9219-glue@2@tmp
- Utility_Seed_Job_PR-71                   es_feature_oams-glue-permissions@tmp     w_IAM_Roles_feature_dd-9219-glue@tmp
- Utility_Seed_Job_PR-71@2                 es_feature_oams_update-parameter         w_IAM_Roles_kms_key_jenkins_perm
- Utility_Seed_Job_PR-71@2@tmp             es_feature_oams_update-parameter@tmp     w_IAM_Roles_kms_key_jenkins_perm@tmp
- Utility_Seed_Job_PR-71@tmp               es_fix_bedrock-policy-size-limit         w_IAM_Roles_oams-perm-datasync_2
- Utility_Seed_Job_PR-74                   es_fix_bedrock-policy-size-limit@tmp     w_IAM_Roles_oams-perm-datasync_2@tmp
- Utility_Seed_Job_PR-74@2                 es_imac-modify-policy-size-limit         w_IAM_Roles_restoring-chunk-size
- Utility_Seed_Job_PR-74@2@tmp             es_imac-modify-policy-size-limit@tmp     w_IAM_Roles_restoring-chunk-size@tmp
- Utility_Seed_Job_PR-74@tmp               es_remove_s3permissions_for_ocdo         workspaces.txt
- Utility_Seed_Job_PR-75                   es_remove_s3permissions_for_ocdo@tmp     y_New_IAM_Roles_bug-add-ecr-imac
- Utility_Seed_Job_PR-75@tmp               es_sie-autoscaling-resource-view         y_New_IAM_Roles_bug-add-ecr-imac@tmp
- Utility_Seed_Job_PR-76                   es_sie-autoscaling-resource-view@tmp     y_New_IAM_Roles_dwb-policy-split
- Utility_Seed_Job_PR-76@tmp               esh_add-missing-imac-lza-entries         y_New_IAM_Roles_dwb-policy-split@tmp
- Utility_Seed_Job_PR-77                   esh_add-missing-imac-lza-entries@tmp     y_New_IAM_Roles_feature-add-ides
- Utility_Seed_Job_PR-77@tmp               esh_feature_add-oams-stage-env_2         y_New_IAM_Roles_feature-add-ides@tmp
- Utility_Seed_Job_PR-78                   esh_feature_add-oams-stage-env_2@tmp     y_New_IAM_Roles_feature_more-ids
- Utility_Seed_Job_PR-78@tmp               ew_IAM_Roles_Ryan-McGirr-patch-1         y_New_IAM_Roles_feature_more-ids@tmp
- Utility_Seed_Job_PR-79                   ew_IAM_Roles_Ryan-McGirr-patch-1@tmp     y_New_IAM_Roles_feature_s3_perms
- Utility_Seed_Job_PR-79@tmp               ew_IAM_Roles_Ryan-McGirr-patch-2         y_New_IAM_Roles_feature_s3_perms@tmp
- Utility_Seed_Job_PR-81                   ew_IAM_Roles_Ryan-McGirr-patch-2@tmp     y_New_IAM_Roles_untag_permission
- Utility_Seed_Job_PR-81@tmp               ew_IAM_Roles_add-kms-permissions         y_New_IAM_Roles_untag_permission@tmp
- Utility_Seed_Job_PR-82                   ew_IAM_Roles_add-kms-permissions@tmp     y_Personal_Cloud_9_Instance_main
- Utility_Seed_Job_PR-82@tmp               ew_IAM_Roles_add_permissions_sie         y_Personal_Cloud_9_Instance_main@2
- Utility_Seed_Job_PR-83                   ew_IAM_Roles_add_permissions_sie@tmp     y_Personal_Cloud_9_Instance_main@2@tmp
- Utility_Seed_Job_PR-83@tmp               ew_IAM_Roles_imac-iam-policy-opa         y_Personal_Cloud_9_Instance_main@tmp
- Utility_Seed_Job_PR-85                   ew_IAM_Roles_imac-iam-policy-opa@2       y_Seed_Job_Ryan-McGirr-patch-1_2
- Utility_Seed_Job_PR-85@tmp               ew_IAM_Roles_imac-iam-policy-opa@2@tmp   y_Seed_Job_Ryan-McGirr-patch-1_2@tmp
- Utility_Seed_Job_PR-87                   ew_IAM_Roles_imac-iam-policy-opa@tmp     y_Seed_Job_Ryan-McGirr-patch-1_3
- Utility_Seed_Job_PR-87@tmp               ew_IAM_Roles_updating-logs-perms         y_Seed_Job_Ryan-McGirr-patch-1_3@tmp
- Utility_Seed_Job_PR-88                   ew_IAM_Roles_updating-logs-perms@tmp     y_Seed_Job_fix-IMAC-1438-gov-job
- Utility_Seed_Job_PR-88@tmp               feature-add-jenkins-decommission         y_Seed_Job_fix-IMAC-1438-gov-job@tmp
-bash-5.2$ cd IMAC               
-bash-5.2$ pwd
-/home/jenkins/jobs/IMAC
-bash-5.2$ ls   
-'Compile Config'                  'IMAC Jenkins Infrastructure Scanning'                 'IMAC Opensearch'                    'IMAC Team Functions'
-'Deploy New IAM Roles'            'IMAC Jenkins Jobs Audit'                              'IMAC Policies'                       config.xml
-'IMAC GitHub Repositories Audit'  'IMAC Jenkins Main and Jenkins Agent - Docker Builds'  'IMAC Python310 Audit'                copy_parameters.py
-'IMAC Governance Audit'           'IMAC Jenkins Release'                                 'IMAC Security Hub Scanning Module'   jobs
-'IMAC Jenkins Cleanup EFS'        'IMAC Lambda Layer Builder'                            'IMAC SecurityHub POAM Generator'
-bash-5.2$ pwd
-/home/jenkins/jobs/IMAC
-bash-5.2$ 
+#!/usr/bin/env python3
+
+import argparse
+import os
+import re
+import shutil
+import time
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
+
+
+ROOT_DIR = "/home/jenkins/jobs"
+
+MAX_WORKERS = 8
+STALE_DAYS = 1
+MAX_SIZE_SECONDS = 120
+
+PROTECTED_DIRS = {
+    "jobs",
+    "builds",
+    "terraform-mirror",
+    ".jenkins-cwagent",
+    "secrets",
+    "credentials",
+}
+
+PROTECTED_FILES = {
+    "config.xml",
+    "build.xml",
+    "nextBuildNumber",
+    "copy_parameters.py",
+    "credentials.xml",
+}
+
+SKIP_DIRS = {
+    ".git",
+    ".svn",
+    ".hg",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".cache",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".tox",
+    ".gradle",
+    ".m2",
+    ".idea",
+    ".vscode",
+}
+
+TARGET_WORKSPACES = set()
+PROTECTED_WORKSPACES = set()
+
+print_lock = Lock()
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="Jenkins legacy workspace cleanup"
+    )
+
+    parser.add_argument(
+        "--root",
+        default=ROOT_DIR,
+        help="Jenkins workspace root directory",
+    )
+
+    parser.add_argument(
+        "--target",
+        nargs="+",
+        required=True,
+        help="Workspace names and/or .terraform",
+    )
+
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Discover cleanup candidates without deleting",
+    )
+
+    args = parser.parse_args()
+
+    for target in args.target:
+        if (
+            not target.strip()
+            or target in {".", ".."}
+            or "/" in target
+            or "\\" in target
+            or "*" in target
+            or "?" in target
+        ):
+            parser.error(f"Invalid cleanup target: {target}")
+
+    return args
+
+
+def log(message):
+    with print_lock:
+        print(message, flush=True)
+
+
+def format_size(size, complete=True):
+    value = f"{size / (1024 ** 3):.2f} GB"
+
+    if not complete:
+        value += " (PARTIAL)"
+
+    return value
+
+
+def is_inside(path, parent):
+    return os.path.commonpath([path, parent]) == parent
+
+
+def initialize_protected_workspaces():
+    current_workspace = os.environ.get("WORKSPACE")
+
+    if current_workspace:
+        current_workspace = os.path.realpath(
+            current_workspace
+        )
+
+        PROTECTED_WORKSPACES.add(current_workspace)
+        PROTECTED_WORKSPACES.add(
+            current_workspace + "@tmp"
+        )
+
+    script_workspace = os.path.realpath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+        )
+    )
+
+    PROTECTED_WORKSPACES.add(script_workspace)
+    PROTECTED_WORKSPACES.add(
+        script_workspace + "@tmp"
+    )
+
+
+def is_protected(path):
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    if any(
+        part.lower() in PROTECTED_DIRS
+        for part in parts
+    ):
+        return True
+
+    for workspace in PROTECTED_WORKSPACES:
+        if is_inside(path, workspace):
+            return True
+
+    return False
+
+
+def contains_current_workspace(path):
+    return any(
+        is_inside(workspace, path)
+        for workspace in PROTECTED_WORKSPACES
+    )
+
+
+def contains_job_metadata(path):
+    """
+    Protect persistent Jenkins job directories.
+    """
+
+    try:
+        with os.scandir(path) as entries:
+            for entry in entries:
+                if entry.name in PROTECTED_FILES:
+                    return True
+
+                if entry.name.lower() in PROTECTED_DIRS:
+                    return True
+
+    except OSError:
+        return True
+
+    return False
+
+
+def get_dir_size_fast(path, deadline):
+    total = 0
+    complete = True
+
+    stack = [path]
+
+    while stack:
+        if time.monotonic() >= deadline:
+            return total, False
+
+        current = stack.pop()
+
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+
+                    if time.monotonic() >= deadline:
+                        return total, False
+
+                    try:
+                        if entry.is_symlink():
+                            continue
+
+                        if entry.is_file(
+                            follow_symlinks=False
+                        ):
+                            total += entry.stat(
+                                follow_symlinks=False
+                            ).st_size
+
+                        elif entry.is_dir(
+                            follow_symlinks=False
+                        ):
+                            if not os.path.ismount(entry.path):
+                                stack.append(entry.path)
+
+                    except OSError:
+                        complete = False
+
+        except OSError:
+            complete = False
+
+    return total, complete
+
+
+def safe_cleanup_path(path):
+    candidate = os.path.abspath(path)
+
+    if candidate == ROOT_DIR:
+        return False
+
+    if not is_inside(candidate, ROOT_DIR):
+        return False
+
+    if os.path.islink(candidate):
+        return False
+
+    if os.path.realpath(candidate) != candidate:
+        return False
+
+    if not os.path.isdir(candidate):
+        return False
+
+    if os.path.ismount(candidate):
+        return False
+
+    if is_protected(candidate):
+        return False
+
+    if contains_current_workspace(candidate):
+        return False
+
+    return True
+
+
+def get_workspace_target(path):
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    first = parts[0].upper()
+
+    for target in sorted(
+        TARGET_WORKSPACES,
+        key=len,
+        reverse=True,
+    ):
+        if first == target:
+            return target
+
+        if first.startswith(
+            (
+                f"{target}_",
+                f"{target}-",
+                f"{target} ",
+                f"C_{target}_",
+                f"AC_{target}_",
+            )
+        ):
+            return target
+
+    return None
+
+
+def is_team_folder(path):
+    relative = os.path.relpath(path, ROOT_DIR)
+
+    if os.sep in relative:
+        return False
+
+    return relative.upper() in TARGET_WORKSPACES
+
+
+def is_target_workspace(path):
+    relative = os.path.relpath(path, ROOT_DIR)
+    parts = relative.split(os.sep)
+
+    target = get_workspace_target(path)
+
+    if not target:
+        return False
+
+    if is_team_folder(path):
+        return False
+
+    # Protect main branch workspaces.
+    if any(
+        part.lower() == "main"
+        for part in parts
+    ):
+        return False
+
+    # Flat Jenkins PR workspace.
+    if len(parts) == 1:
+        return bool(
+            re.search(
+                r"PR-\d+(?:@\d+)?(?:@tmp)?$",
+                parts[0],
+                re.IGNORECASE,
+            )
+        )
+
+    # Nested PR build workspace.
+    if parts[0].upper() == target:
+        if len(parts) in (4, 5):
+
+            if not parts[-1].isdigit():
+                return False
+
+            if not parts[2].upper().startswith("PR-"):
+                return False
+
+            if len(parts) == 5:
+                if parts[2] != parts[3]:
+                    return False
+
+            return True
+
+    return False
+
+
+def safe_workspace_path(path, cutoff):
+    if not safe_cleanup_path(path):
+        return False
+
+    if not is_target_workspace(path):
+        return False
+
+    if contains_job_metadata(path):
+        return False
+
+    try:
+        if os.stat(path).st_mtime >= cutoff:
+            return False
+
+    except OSError:
+        return False
+
+    return True
+
+
+def inspect_workspace(path, cutoff, deadline):
+    """
+    Verify that the entire workspace is stale and
+    does not contain persistent Jenkins job data.
+    """
+
+    total = 0
+    stack = [path]
+
+    while stack:
+        if time.monotonic() >= deadline:
+            return False, total
+
+        current = stack.pop()
+
+        try:
+            if os.path.ismount(current):
+                return False, total
+
+            if os.stat(current).st_mtime >= cutoff:
+                return False, total
+
+            with os.scandir(current) as entries:
+                for entry in entries:
+
+                    if time.monotonic() >= deadline:
+                        return False, total
+
+                    if entry.name in PROTECTED_FILES:
+                        return False, total
+
+                    if entry.name.lower() in PROTECTED_DIRS:
+                        return False, total
+
+                    if entry.is_symlink():
+                        continue
+
+                    stat_result = entry.stat(
+                        follow_symlinks=False
+                    )
+
+                    if stat_result.st_mtime >= cutoff:
+                        return False, total
+
+                    if entry.is_dir(
+                        follow_symlinks=False
+                    ):
+                        stack.append(entry.path)
+
+                    elif entry.is_file(
+                        follow_symlinks=False
+                    ):
+                        total += stat_result.st_size
+
+        except OSError:
+            return False, total
+
+    return True, total
+
+
+def find_terraform_dirs(root, stats):
+    """
+    Original recursive Terraform discovery pattern.
+
+    Locate .terraform directories regardless of age,
+    while excluding persistent Jenkins job data.
+    """
+
+    stats["scanned"] += 1
+
+    try:
+        with os.scandir(root) as entries:
+            for entry in entries:
+
+                try:
+                    if not entry.is_dir(
+                        follow_symlinks=False
+                    ):
+                        continue
+
+                    if is_protected(entry.path):
+                        continue
+
+                    if os.path.ismount(entry.path):
+                        continue
+
+                    if contains_job_metadata(entry.path):
+
+                        # Team folders may contain both legacy
+                        # workspaces and persistent job data.
+                        if is_team_folder(entry.path):
+                            yield from find_terraform_dirs(
+                                entry.path,
+                                stats,
+                            )
+
+                        continue
+
+                    if entry.name == ".terraform":
+                        log(
+                            f"FOUND - Terraform: {entry.path}"
+                        )
+
+                        yield entry.path
+
+                    else:
+                        yield from find_terraform_dirs(
+                            entry.path,
+                            stats,
+                        )
+
+                except OSError as error:
+                    stats["errors"] += 1
+
+                    log(
+                        f"Cannot inspect {entry.path}: {error}"
+                    )
+
+    except OSError as error:
+        stats["errors"] += 1
+
+        log(f"Cannot access {root}: {error}")
+
+
+def find_stale_workspaces(root, cutoff, stats):
+    """
+    Discover targeted workspaces older than one day.
+    """
+
+    stack = [root]
+
+    while stack:
+        current = stack.pop()
+
+        stats["scanned"] += 1
+
+        try:
+            with os.scandir(current) as entries:
+                for entry in entries:
+
+                    try:
+                        if not entry.is_dir(
+                            follow_symlinks=False
+                        ):
+                            continue
+
+                        if entry.name in SKIP_DIRS:
+                            continue
+
+                        if is_protected(entry.path):
+                            continue
+
+                        if os.path.ismount(entry.path):
+                            continue
+
+                        if not get_workspace_target(
+                            entry.path
+                        ):
+                            continue
+
+                        if entry.name == ".terraform":
+                            continue
+
+                        if contains_job_metadata(entry.path):
+                            if not is_team_folder(entry.path):
+                                continue
+
+                        if is_target_workspace(entry.path):
+
+                            if safe_workspace_path(
+                                entry.path,
+                                cutoff,
+                            ):
+                                log(
+                                    f"FOUND - Stale workspace: "
+                                    f"{entry.path}"
+                                )
+
+                                yield entry.path
+
+                        else:
+                            stack.append(entry.path)
+
+                    except OSError as error:
+                        stats["errors"] += 1
+
+                        log(
+                            f"Cannot inspect "
+                            f"{entry.path}: {error}"
+                        )
+
+        except OSError as error:
+            stats["errors"] += 1
+
+            log(f"Cannot access {current}: {error}")
+
+
+def process_terraform(path, dry_run):
+    result = {
+        "path": path,
+        "deleted": False,
+        "size": 0,
+        "complete": True,
+        "error": False,
+        "skipped": False,
+    }
+
+    if (
+        os.path.basename(path) != ".terraform"
+        or not safe_cleanup_path(path)
+    ):
+        result["skipped"] = True
+
+        log(f"SKIPPED - Unsafe Terraform path: {path}")
+
+        return result
+
+    size, complete = get_dir_size_fast(
+        path,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
+
+    if dry_run:
+        log(
+            f"DRY RUN - Terraform: {path} "
+            f"({format_size(size, complete)})"
+        )
+
+        return result
+
+    try:
+        if not safe_cleanup_path(path):
+            result["skipped"] = True
+            return result
+
+        shutil.rmtree(path)
+
+        if os.path.lexists(path):
+            raise OSError(
+                "Terraform directory still exists"
+            )
+
+        result["deleted"] = True
+        result["size"] = size
+        result["complete"] = complete
+
+        log(
+            f"DELETED - Terraform: {path} "
+            f"({format_size(size, complete)})"
+        )
+
+    except OSError as error:
+        result["error"] = True
+        result["complete"] = False
+
+        log(f"FAILED - Terraform: {path} ({error})")
+
+    return result
+
+
+def process_workspace(path, cutoff, dry_run):
+    result = {
+        "path": path,
+        "target": get_workspace_target(path),
+        "deleted": False,
+        "size": 0,
+        "complete": True,
+        "error": False,
+        "skipped": False,
+    }
+
+    if not safe_workspace_path(path, cutoff):
+        result["skipped"] = True
+
+        log(f"SKIPPED - Protected or recent workspace: {path}")
+
+        return result
+
+    eligible, size = inspect_workspace(
+        path,
+        cutoff,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
+
+    if not eligible:
+        result["skipped"] = True
+
+        log(
+            f"SKIPPED - Recent, protected or "
+            f"inaccessible workspace: {path}"
+        )
+
+        return result
+
+    if dry_run:
+        log(
+            f"DRY RUN - Workspace: {path} "
+            f"({format_size(size)})"
+        )
+
+        return result
+
+    try:
+        if not safe_workspace_path(path, cutoff):
+            result["skipped"] = True
+            return result
+
+        shutil.rmtree(path)
+
+        if os.path.lexists(path):
+            raise OSError("Workspace still exists")
+
+        result["deleted"] = True
+        result["size"] = size
+
+        log(
+            f"DELETED - {result['target']}: "
+            f"{path} ({format_size(size)})"
+        )
+
+    except OSError as error:
+        result["error"] = True
+        result["complete"] = False
+
+        log(f"FAILED - Workspace: {path} ({error})")
+
+    return result
+
+
+def main():
+    global ROOT_DIR
+    global TARGET_WORKSPACES
+
+    args = parse_arguments()
+
+    ROOT_DIR = os.path.realpath(args.root)
+
+    TARGET_WORKSPACES = {
+        target.strip().upper()
+        for target in args.target
+        if target.strip().lower() != ".terraform"
+    }
+
+    clean_terraform = any(
+        target.strip().lower() == ".terraform"
+        for target in args.target
+    )
+
+    cutoff = time.time() - (STALE_DAYS * 86400)
+
+    if (
+        not os.path.isdir(ROOT_DIR)
+        or ROOT_DIR in {"/", "/home", "/home/jenkins"}
+    ):
+        log(f"ERROR: Invalid workspace root: {ROOT_DIR}")
+        raise SystemExit(1)
+
+    initialize_protected_workspaces()
+
+    mode = "DRY RUN" if args.dry_run else "DELETE"
+
+    log("======================================")
+    log("JENKINS LEGACY WORKSPACE CLEANUP")
+    log("======================================")
+
+    log(
+        f"Jenkins node: "
+        f"{os.environ.get('NODE_NAME', 'unknown')}"
+    )
+
+    log(f"Scanning: {ROOT_DIR}")
+    log(f"Targets: {', '.join(args.target)}")
+    log(f"Cleanup mode: {mode}")
+    log(f"Workspace retention: {STALE_DAYS} day(s)")
+
+    log("Calculating initial size...")
+
+    initial_size, initial_complete = get_dir_size_fast(
+        ROOT_DIR,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
+
+    log(
+        f"Initial size: "
+        f"{format_size(initial_size, initial_complete)}"
+    )
+
+    terraform_dirs = []
+    workspace_dirs = []
+
+    terraform_stats = {
+        "scanned": 0,
+        "errors": 0,
+    }
+
+    workspace_stats = {
+        "scanned": 0,
+        "errors": 0,
+    }
+
+    if clean_terraform:
+        log("Scanning for .terraform directories...")
+
+        terraform_dirs = list(
+            find_terraform_dirs(
+                ROOT_DIR,
+                terraform_stats,
+            )
+        )
+
+    if TARGET_WORKSPACES:
+        log(
+            f"Scanning targeted workspaces: "
+            f"{', '.join(sorted(TARGET_WORKSPACES))}"
+        )
+
+        workspace_dirs = list(
+            find_stale_workspaces(
+                ROOT_DIR,
+                cutoff,
+                workspace_stats,
+            )
+        )
+
+    unique_workspaces = []
+
+    for path in sorted(
+        workspace_dirs,
+        key=lambda value: value.count(os.sep),
+    ):
+        if not any(
+            is_inside(path, parent)
+            for parent in unique_workspaces
+        ):
+            unique_workspaces.append(path)
+
+    log(
+        f"Terraform directories scanned: "
+        f"{terraform_stats['scanned']}"
+    )
+
+    log(
+        f"Workspace directories scanned: "
+        f"{workspace_stats['scanned']}"
+    )
+
+    log(
+        f"Found {len(terraform_dirs)} "
+        f".terraform directories"
+    )
+
+    log(
+        f"Found {len(unique_workspaces)} "
+        f"stale workspaces"
+    )
+
+    workspace_results = []
+    terraform_results = []
+
+    # Clean targeted workspaces first.
+    if TARGET_WORKSPACES:
+        log("Cleaning targeted workspaces...")
+
+        with ThreadPoolExecutor(
+            max_workers=MAX_WORKERS
+        ) as executor:
+
+            futures = [
+                executor.submit(
+                    process_workspace,
+                    path,
+                    cutoff,
+                    args.dry_run,
+                )
+                for path in unique_workspaces
+            ]
+
+            for future in as_completed(futures):
+                workspace_results.append(
+                    future.result()
+                )
+
+    deleted_workspace_paths = [
+        result["path"]
+        for result in workspace_results
+        if result["deleted"]
+    ]
+
+    # Avoid double-counting Terraform directories
+    # removed during workspace deletion.
+    terraform_removed_with_workspaces = [
+        path
+        for path in terraform_dirs
+        if any(
+            is_inside(path, workspace)
+            for workspace in deleted_workspace_paths
+        )
+    ]
+
+    remaining_terraform = [
+        path
+        for path in terraform_dirs
+        if path not in terraform_removed_with_workspaces
+    ]
+
+    # Clean remaining Terraform directories.
+    if clean_terraform:
+        log("Cleaning Terraform directories...")
+
+        with ThreadPoolExecutor(
+            max_workers=MAX_WORKERS
+        ) as executor:
+
+            futures = [
+                executor.submit(
+                    process_terraform,
+                    path,
+                    args.dry_run,
+                )
+                for path in remaining_terraform
+            ]
+
+            for future in as_completed(futures):
+                terraform_results.append(
+                    future.result()
+                )
+
+    terraform_deleted = (
+        sum(
+            result["deleted"]
+            for result in terraform_results
+        )
+        + len(terraform_removed_with_workspaces)
+    )
+
+    all_results = (
+        terraform_results + workspace_results
+    )
+
+    failed = sum(
+        result["error"]
+        for result in all_results
+    )
+
+    skipped = sum(
+        result["skipped"]
+        for result in all_results
+    )
+
+    freed_space = sum(
+        result["size"]
+        for result in all_results
+        if result["deleted"]
+    )
+
+    freed_complete = (
+        all(
+            result["complete"]
+            for result in all_results
+            if result["deleted"]
+        )
+        and failed == 0
+    )
+
+    scan_errors = (
+        terraform_stats["errors"]
+        + workspace_stats["errors"]
+    )
+
+    log("Calculating final size...")
+
+    final_size, final_complete = get_dir_size_fast(
+        ROOT_DIR,
+        time.monotonic() + MAX_SIZE_SECONDS,
+    )
+
+    if (
+        failed
+        or skipped
+        or scan_errors
+        or not initial_complete
+        or not final_complete
+        or not freed_complete
+    ):
+        cleanup_status = "PARTIAL"
+
+    elif args.dry_run:
+        cleanup_status = "DRY RUN"
+
+    elif not terraform_dirs and not unique_workspaces:
+        cleanup_status = "NO CANDIDATES FOUND"
+
+    else:
+        cleanup_status = "SUCCESS"
+
+    dry_run_suffix = (
+        " (DRY RUN)" if args.dry_run else ""
+    )
+
+    print("\n======================================")
+    print("CLEANUP SUMMARY")
+    print("======================================")
+
+    if clean_terraform:
+        print(
+            f"Terraform directories found   : "
+            f"{len(terraform_dirs)}"
+        )
+
+        print(
+            f"Terraform directories deleted : "
+            f"{terraform_deleted}{dry_run_suffix}"
+        )
+
+    for target in sorted(TARGET_WORKSPACES):
+
+        target_found = sum(
+            get_workspace_target(path) == target
+            for path in unique_workspaces
+        )
+
+        target_deleted = sum(
+            result["deleted"]
+            for result in workspace_results
+            if result["target"] == target
+        )
+
+        print(
+            f"{target + ' workspaces found':<30}: "
+            f"{target_found}"
+        )
+
+        print(
+            f"{target + ' workspaces deleted':<30}: "
+            f"{target_deleted}{dry_run_suffix}"
+        )
+
+    print(f"Failed deletions              : {failed}")
+
+    print(
+        f"Initial size                  : "
+        f"{format_size(initial_size, initial_complete)}"
+    )
+
+    print(
+        f"Final size                    : "
+        f"{format_size(final_size, final_complete)}"
+    )
+
+    print(
+        f"Freed space                   : "
+        f"{format_size(freed_space, freed_complete)}"
+    )
+
+    print(
+        f"Cleanup status                : {cleanup_status}"
+    )
+
+    print("======================================")
+
+    if failed or scan_errors:
+        raise SystemExit(1)
+
+
+if __name__ == "__main__":
+    main()
+
+
+
+
+
+
+############################################################
+
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+
+pipeline {
+    agent {
+        label jte.keywords.project
+    }
+
+    triggers {
+        cron('0 2 * * 1-5')
+    }
+
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
+
+        stage('Run EFS Cleanup') {
+            steps {
+                echo "Starting EFS Cleanup..."
+
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
+
+                    ws("${customPath}") {
+                        stash(
+                            name: 'jenkins-cleanup-script',
+                            includes: 'admin/scripts/cleanup_jenkins_efs.py'
+                        )
+                    }
+
+                    node('main') {
+                        ws("${customPath}") {
+                            unstash 'jenkins-cleanup-script'
+
+                            dir("admin/scripts") {
+                                sh """
+                                    python3 cleanup_jenkins_efs.py \
+                                        --root /home/jenkins/jobs \
+                                        --target "IMAC" .terraform \
+                                        --dry-run
+                                """
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'EFS Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'EFS Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
