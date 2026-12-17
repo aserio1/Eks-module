@@ -1,659 +1,1025 @@
-8  [Pipeline] // withEnv
-20:00:59  [Pipeline] readJSON
-20:00:59  [Pipeline] echo
-20:00:59  [GOVERNANCE] DAST is blocking. Violations will stop the pipeline.
-20:00:59  [Pipeline] withEnv
-20:00:59  [Pipeline] {
-20:00:59  [Pipeline] sh
-20:00:59  [GOVERNANCE] Starting OPA pipeline policy evaluation...
-20:00:59  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/dast_deny
-20:00:59  [GOVERNANCE] Using input JSON: dast_input.json
-20:00:59  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/dast_deny
-20:00:59  {
-20:00:59    "result": [
-20:00:59      {
-20:00:59        "decision_id": "4ec68bc9-33a8-4e17-bb83-6ac5f269964a",
-20:00:59        "path": "dast_input.json",
-20:00:59        "result": []
-20:00:59      }
-20:00:59    ]
-20:00:59  }
-20:00:59  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/dast_deny
-20:00:59  [GOVERNANCE] OPA pipeline policy evaluation complete.
-20:00:59  [Pipeline] }
-20:00:59  [Pipeline] // withEnv
-20:00:59  [Pipeline] echo
-20:00:59  [GOVERNANCE] Security steps check (SAST/DAST) complete.
-20:00:59  [Pipeline] }
-20:00:59  [Pipeline] // withEnv
-20:00:59  [Pipeline] }
-20:00:59  [Pipeline] // stage
-20:01:00  [Pipeline] }
-20:01:00  [Pipeline] // ws
-20:01:00  [Pipeline] }
-20:01:00  [Pipeline] // node
-20:01:00  [Pipeline] }
-20:01:01  [Pipeline] // script
-20:01:01  [Pipeline] }
-20:01:01  [Pipeline] // stage
-20:01:01  [Pipeline] stage
-20:01:01  [Pipeline] { (Run EFS Cleanup)
-20:01:01  [Pipeline] echo
-20:01:01  Starting EFS Cleanup...
-20:01:01  [Pipeline] script
-20:01:01  [Pipeline] {
-20:01:01  [JTE][Step - python/setup.call()]
-20:01:01  [Pipeline] stage
-20:01:01  [Pipeline] { (Py Setup)
-20:01:02  [Pipeline] node
-20:01:02  Running on utility in /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@2
-20:01:02  [Pipeline] {
-20:01:02  [Pipeline] ws
-20:01:02  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:02  [Pipeline] {
-20:01:02  [Pipeline] echo
-20:01:02  Installing Build Tool
-20:01:02  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
-20:01:02  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named requirements (to a value of type String) which could lead to memory leaks or other issues.
-20:01:02  [Pipeline] withEnv
-20:01:02  [Pipeline] {
-20:01:02  [Pipeline] sh
-20:01:04  Activating Conda environment: python312
-20:01:04  + python --version
-20:01:04  Python 3.12.4
-20:01:04  + python -m pip --version
-20:01:04  pip 24.2 from /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pip (python 3.12)
-20:01:04  + PIP_INSTALL='python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir'
-20:01:04  + python -m pip check
-20:01:05  No broken requirements found.
-20:01:05  + for req_file in $REQUIREMENTS
-20:01:05  + find . -iname requirements.txt
-20:01:05  + IFS=
-20:01:05  + read -r requirements_file
-20:01:05  + eval 'python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r "./requirements.txt"'
-20:01:05  ++ python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r ./requirements.txt
-20:01:06  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
-20:01:07  Collecting boto3 (from -r ./requirements.txt (line 1))
-20:01:07    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/boto3/1.45.1/boto3-1.45.1-py3-none-any.whl (140 kB)
-20:01:07  Collecting PyGithub (from -r ./requirements.txt (line 2))
-20:01:07    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pygithub/2.11.0/pygithub-2.11.0-py3-none-any.whl (473 kB)
-20:01:07  Collecting requests (from -r ./requirements.txt (line 3))
-20:01:07    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/requests/2.34.2/requests-2.34.2-py3-none-any.whl (73 kB)
-20:01:07  Requirement already satisfied: pytest in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 4)) (8.3.3)
-20:01:07  Collecting pytest-cov (from -r ./requirements.txt (line 5))
-20:01:07    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pytest-cov/7.1.0/pytest_cov-7.1.0-py3-none-any.whl (22 kB)
-20:01:08  Collecting botocore<1.46.0,>=1.45.1 (from boto3->-r ./requirements.txt (line 1))
-20:01:08    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/botocore/1.45.1/botocore-1.45.1-py3-none-any.whl (17.7 MB)
-20:01:08       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 17.7/17.7 MB 79.2 MB/s eta 0:00:00
-20:01:08  Collecting jmespath<2.0.0,>=0.7.1 (from boto3->-r ./requirements.txt (line 1))
-20:01:08    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/jmespath/1.1.0/jmespath-1.1.0-py3-none-any.whl (20 kB)
-20:01:08  Collecting s3transfer<0.20.0,>=0.19.0 (from boto3->-r ./requirements.txt (line 1))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/s3transfer/0.19.4/s3transfer-0.19.4-py3-none-any.whl (97 kB)
-20:01:09  Collecting pynacl>=1.4.0 (from PyGithub->-r ./requirements.txt (line 2))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pynacl/1.6.2/pynacl-1.6.2-cp38-abi3-manylinux_2_34_x86_64.whl (1.4 MB)
-20:01:09       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 1.4/1.4 MB 110.2 MB/s eta 0:00:00
-20:01:09  Collecting pyjwt>=2.4.0 (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pyjwt/2.15.1/pyjwt-2.15.1-py3-none-any.whl (33 kB)
-20:01:09  Collecting typing-extensions>=4.5.0 (from PyGithub->-r ./requirements.txt (line 2))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/typing-extensions/4.16.0/typing_extensions-4.16.0-py3-none-any.whl (45 kB)
-20:01:09  Requirement already satisfied: urllib3>=1.26.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from PyGithub->-r ./requirements.txt (line 2)) (2.7.0)
-20:01:09  Collecting charset_normalizer<4,>=2 (from requests->-r ./requirements.txt (line 3))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/charset-normalizer/3.5.3/charset_normalizer-3.5.3-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (257 kB)
-20:01:09  Collecting idna<4,>=2.5 (from requests->-r ./requirements.txt (line 3))
-20:01:09    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/idna/3.22/idna-3.22-py3-none-any.whl (70 kB)
-20:01:10  Collecting certifi>=2023.5.7 (from requests->-r ./requirements.txt (line 3))
-20:01:10    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/certifi/2026.11.20/certifi-2026.11.20-py3-none-any.whl (127 kB)
-20:01:10  Requirement already satisfied: iniconfig in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (2.0.0)
-20:01:10  Requirement already satisfied: packaging in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (24.1)
-20:01:10  Requirement already satisfied: pluggy<2,>=1.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (1.5.0)
-20:01:11  Collecting coverage>=7.10.6 (from coverage[toml]>=7.10.6->pytest-cov->-r ./requirements.txt (line 5))
-20:01:11    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/coverage/7.18.0/coverage-7.18.0-cp312-cp312-manylinux1_x86_64.manylinux_2_28_x86_64.manylinux_2_5_x86_64.whl (266 kB)
-20:01:11  Collecting python-dateutil<5,>=2.1 (from botocore<1.46.0,>=1.45.1->boto3->-r ./requirements.txt (line 1))
-20:01:11    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/python-dateutil/4.0.0/python_dateutil-4.0.0-py3-none-any.whl (92 kB)
-20:01:11  Requirement already satisfied: cryptography>=3.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (50.0.1)
-20:01:11  Requirement already satisfied: cffi>=2.0.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pynacl>=1.4.0->PyGithub->-r ./requirements.txt (line 2)) (2.1.1)
-20:01:11  Requirement already satisfied: pycparser in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from cffi>=2.0.0->pynacl>=1.4.0->PyGithub->-r ./requirements.txt (line 2)) (3.0)
-20:01:11  Collecting tzdata (from python-dateutil<5,>=2.1->botocore<1.46.0,>=1.45.1->boto3->-r ./requirements.txt (line 1))
-20:01:11    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/tzdata/2026.6/tzdata-2026.6-py2.py3-none-any.whl (348 kB)
-20:01:12  Installing collected packages: tzdata, typing-extensions, pyjwt, jmespath, idna, coverage, charset_normalizer, certifi, requests, python-dateutil, pynacl, pytest-cov, botocore, s3transfer, PyGithub, boto3
-20:01:13  Successfully installed PyGithub-2.11.0 boto3-1.45.1 botocore-1.45.1 certifi-2026.11.20 charset_normalizer-3.5.3 coverage-7.18.0 idna-3.22 jmespath-1.1.0 pyjwt-2.15.1 pynacl-1.6.2 pytest-cov-7.1.0 python-dateutil-4.0.0 requests-2.34.2 s3transfer-0.19.4 typing-extensions-4.16.0 tzdata-2026.6
-20:01:14  + IFS=
-20:01:14  + read -r requirements_file
-20:01:14  + for req_file in $REQUIREMENTS
-20:01:14  + find . -iname requirements-dev.txt
-20:01:14  + IFS=
-20:01:14  + read -r requirements_file
-20:01:14  [Pipeline] }
-20:01:14  [Pipeline] // withEnv
-20:01:14  [Pipeline] }
-20:01:14  [Pipeline] // ws
-20:01:14  [Pipeline] }
-20:01:15  [Pipeline] // node
-20:01:15  [Pipeline] }
-20:01:15  [Pipeline] // stage
-20:01:15  [JTE][Step - sast/sast.call(Boolean)]
-20:01:15  [Pipeline] node
-20:01:15  Running on utility in /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@2
-20:01:15  [Pipeline] {
-20:01:15  [Pipeline] ws
-20:01:15  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:15  [Pipeline] {
-20:01:15  [Pipeline] stage
-20:01:15  [Pipeline] { (OpenGrep)
-20:01:16  Did you forget the `def` keyword? JTE_sast_sast seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
-20:01:16  [Pipeline] echo
-20:01:16  Running opengrep in block mode: FAILURE
-20:01:16  [Pipeline] withEnv
-20:01:16  [Pipeline] {
-20:01:16  [Pipeline] echo
-20:01:16  Scanning using opengrep...
-20:01:16  [Pipeline] sh
-20:01:16  + opengrep-core scan --allow-rule-timeout-control --error -f /home/jenkins/.opengrep/opengrep-rules --exclude-rule detected-aws-account-id --experimental --inline-metavariables --no-git-ignore --severity ERROR --taint-intrafile --timeout 300 .
-20:01:17  
-20:01:17  ┌──────────────┐
-20:01:17  │ Opengrep CLI │
-20:01:17  └──────────────┘
-20:01:17  
-20:01:17  [32m✔[39m [1mOpengrep OSS[0m
-20:01:17    [32m✔[39m Basic security coverage for first-party code vulnerabilities.
-20:01:17  
-20:01:17  [1m  Loading rules from local config...[0m
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-gemini.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-openai.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/kotlin/detect-gemini.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-gemini.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-openai.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/swift/detect-gemini.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-anthropic' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-anthropic.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-gemini.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-mistral' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-mistral.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-openai.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/rest-client.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-client.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:35:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/open-redirect.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/cookie-missing-httponly.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-md5.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-rc4' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-rc4.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-sha1.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/weak-rsa.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ldap-injection' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/ldap-injection.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-sql-string.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-url-host.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/eval-detected.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-document-method' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/insecure-document-method.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-href.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-script-src' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-src.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-tag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/explicit-unescape.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/var-in-script-tag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/explicit-unescape.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-href.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-script-tag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/raw-html-format.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'hardcoded-jwt-secret' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-hardcode.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'jwt-none-alg' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-none-alg.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/correctness/useless-eqeq.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'detect-child-process' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/detect-child-process.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'build-gradle-password-hardcoded' (/home/jenkins/.opengrep/opengrep-rules/kotlin/gradle/security/build-gradle-password-hardcoded.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'anonymous-ldap-bind' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/anonymous-ldap-bind.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'bad-hexa-conversion' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/bad-hexa-conversion.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'command-injection-formatted-runtime-call' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/command-injection-formatted-runtime-call.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-httponly.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'cookie-missing-secure-flag' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-secure-flag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'defaulthttpclient-is-deprecated' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/defaulthttpclient-is-deprecated.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ecb-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/ecb-cipher.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'gcm-detection' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/gcm-detection.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'no-null-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/no-null-cipher.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'unencrypted-socket' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/unencrypted-socket.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-md5.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-sha1.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/weak-rsa.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-url-host.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-exec' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/tainted-exec.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-spring/bypass-tls-verification.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/bypass-tls-verification.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/ftp-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/telnet-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/bypass-tls-verification.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions1' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions1.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions2' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions2.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/ftp-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'http-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/http-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/telnet-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'mysql-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/mysql-sqli.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-response.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'mass-assignment' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/mass-assignment.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/open-redirect.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/raw-html-format.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-url-host.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'csv-writer-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/csv-writer-injection.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'nan-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/nan-injection.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'path-traversal-open' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/path-traversal-open.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/raw-html-concat.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'subprocess-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/subprocess-injection.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-url-host.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/open-redirect.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'template-autoescape-off' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/xss/audit/template-autoescape-off.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'useless-if-conditional' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'useless-if-body' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:17:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/eval-detected.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'avoid-bind-to-all-interfaces' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/network/bind.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'psycopg-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/sqli/psycopg-sqli.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'dangerous-spawn-process' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-spawn-process.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'dangerous-subprocess-use' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-subprocess-use.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'dangerous-system-call' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-system-call.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms-md5.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-cipher-algorithm-blowfish' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-cipher-algorithm-blowfish.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm-md5.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insufficient-dsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-dsa-key-size.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'crypto-mode-without-authentication' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/mode-without-authentication.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'disabled-cert-validation' (/home/jenkins/.opengrep/opengrep-rules/python/requests/security/disabled-cert-validation.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'avoid-content-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-content-tag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'avoid-html-safe' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-html-safe.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'avoid-raw' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-raw.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-href.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-script-tag.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/raw-html-format.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-url-host.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/scala/lang/security/audit/tainted-sql-string.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-html-response.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'tainted-sql-from-http-request' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-sql-from-http-request.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'insecure-random' (/home/jenkins/.opengrep/opengrep-rules/swift/lang/crypto/insecure-random.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/template.yaml:2:8) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'aws-fsx-lustre-filesystem-encrypted-with-cmk' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/aws-fsx-lustre-filesystem-encrypted-with-cmk.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'wildcard-assume-role' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/wildcard-assume-role.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'azure-monitor-log-profile-retention-days' (/home/jenkins/.opengrep/opengrep-rules/terraform/azure/security/azure-monitor-log-profile-retention-days.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'curl-eval' (/home/jenkins/.opengrep/opengrep-rules/yaml/github-actions/security/curl-eval.yaml:2:6) will be ignored.
-20:01:21  [03.93][WARNING]: Duplicated rule id. Rule 'seccomp-confinement-disabled' (/home/jenkins/.opengrep/opengrep-rules/yaml/kubernetes/security/seccomp-confinement-disabled.yaml:2:6) will be ignored.
-20:01:21  
-20:01:21  
-20:01:21  ┌─────────────┐
-20:01:21  │ Scan Status │
-20:01:21  └─────────────┘
-20:01:21    Scanning 62 files with 393 Code rules:
-20:01:21  
-20:01:21    Language      Rules   Files          Origin   Rules
-20:01:21   ─────────────────────────────        ────────────────
-20:01:21    <multilang>      61      62          Custom     188
-20:01:21    json              3       9
-20:01:21    python          114       7
-20:01:21    yaml             10       1
-20:01:21  
-20:01:22  
-20:01:22  
-20:01:22  ┌──────────────┐
-20:01:22  │ Scan Summary │
-20:01:22  └──────────────┘
-20:01:22  Some files were skipped or only partially analyzed.
-20:01:22    Scan skipped: 1 files matching .semgrepignore patterns.
-20:01:22    For a full list of skipped files, run opengrep with the --verbose flag.
-20:01:22  
-20:01:22  Ran 393 rules on 62 files: 0 findings.
-20:01:22  [Pipeline] }
-20:01:22  [Pipeline] // withEnv
-20:01:22  [Pipeline] }
-20:01:22  [Pipeline] // stage
-20:01:22  [Pipeline] }
-20:01:23  [Pipeline] // ws
-20:01:23  [Pipeline] }
-20:01:23  [Pipeline] // node
-20:01:24  [JTE][Step - python/unit_test.call(Boolean)]
-20:01:24  [Pipeline] node
-20:01:24  Running on utility in /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@2
-20:01:24  [Pipeline] {
-20:01:24  [Pipeline] ws
-20:01:24  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:24  [Pipeline] {
-20:01:24  [Pipeline] stage
-20:01:24  [Pipeline] { (Unit Test: Python)
-20:01:24  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
-20:01:24  [Pipeline] catchError
-20:01:24  [Pipeline] {
-20:01:24  [Pipeline] echo
-20:01:24  Running PyTest in block mode: SUCCESS
-20:01:24  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
-20:01:24  [Pipeline] withEnv
-20:01:24  [Pipeline] {
-20:01:24  [Pipeline] sh
-20:01:24  + echo 'Exporting Redis container variables needed for executing redis-mock python tests'
-20:01:24  Exporting Redis container variables needed for executing redis-mock python tests
-20:01:24  + set +x
-20:01:25  + command -v /home/jenkins/anaconda3/bin/conda
-20:01:25  + echo 'Activating Conda python312'
-20:01:25  Activating Conda python312
-20:01:25  + set +x
-20:01:25  + python3 --version
-20:01:25  Python 3.12.4
-20:01:25  + python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
-20:01:25  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
-20:01:25    self._warn("No data was collected.", slug="no-data-collected")
-20:01:25  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
-20:01:25  
-20:01:25    warnings.warn(CovReportWarning(message), stacklevel=1)
-20:01:25  ============================= test session starts ==============================
-20:01:25  platform linux -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0
-20:01:25  rootdir: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:25  plugins: cov-7.1.0
-20:01:25  collected 0 items
-20:01:25  
-20:01:25  WARNING: Failed to generate report: No data to report.
-20:01:25  
-20:01:25  
-20:01:25  ============================ no tests ran in 0.10s =============================
-20:01:25  [Pipeline] }
-20:01:26  [Pipeline] // withEnv
-20:01:26  [Pipeline] }
-20:01:26  ERROR: script returned exit code 5
-20:01:26  [Pipeline] // catchError
-20:01:26  [Pipeline] }
-20:01:26  [Pipeline] // stage
-20:01:26  [Pipeline] }
-20:01:26  [Pipeline] // ws
-20:01:26  [Pipeline] }
-20:01:27  [Pipeline] // node
-20:01:27  [JTE][Step - python/scan_dependencies.call()]
-20:01:27  [Pipeline] node
-20:01:27  Running on utility in /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@2
-20:01:27  [Pipeline] {
-20:01:27  [Pipeline] ws
-20:01:27  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:27  [Pipeline] {
-20:01:27  [Pipeline] stage
-20:01:27  [Pipeline] { (Scan code)
-20:01:27  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
-20:01:27  [Pipeline] echo
-20:01:27  Running scan code in block mode: FAILURE
-20:01:27  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named conda_python_version (to a value of type String) which could lead to memory leaks or other issues.
-20:01:27  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
-20:01:27  [Pipeline] withEnv
-20:01:27  [Pipeline] {
-20:01:27  [Pipeline] echo
-20:01:27  Scanning dependencies for vulnerabilities...
-20:01:27  [Pipeline] sh
-20:01:28  + TRIVY_REPO=imac-policies
-20:01:28  + TRIVY_BRANCH=main
-20:01:28  + TRIVY_SERVER=http://trivy-server:4954
-20:01:28  + TRIVY_CACHE_BACKEND=redis://redis-container:6379
-20:01:28  + IGNORE_FILE=.trivyignore.yaml
-20:01:28  + '[' '!' -d trivy-ignores ']'
-20:01:28  + mkdir trivy-ignores
-20:01:28  + FIX_BRANCH=fix/correct-trivy-ignore-sections
-20:01:28  + curl -kfsL --output /dev/null https://raw.git.aws.hhsoig.gov/CDO/imac-policies/fix/correct-trivy-ignore-sections/trivy-ignores/global.yaml
-20:01:28  + echo 'Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.'
-20:01:28  Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.
-20:01:28  + set +e
-20:01:28  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/global.yaml
-20:01:28    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-20:01:28                                   Dload  Upload   Total   Spent    Left  Speed
-20:01:28  
-20:01:28    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
-20:01:28  100  2921  100  2921    0     0   175k      0 --:--:-- --:--:-- --:--:--  178k
-20:01:28  + [[ 0 -ne 0 ]]
-20:01:28  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/utility.yaml
-20:01:28    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
-20:01:28                                   Dload  Upload   Total   Spent    Left  Speed
-20:01:28  
-20:01:28    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
-20:01:28    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
-20:01:28  curl: (22) The requested URL returned error: 404
-20:01:28  + [[ 22 -ne 0 ]]
-20:01:28  + echo 'No utility.yaml found in the imac-policies.'
-20:01:28  No utility.yaml found in the imac-policies.
-20:01:28  + set -e
-20:01:28  + '[' -f trivy-ignores/utility.yaml ']'
-20:01:28  + cp trivy-ignores/global.yaml .trivyignore.yaml
-20:01:28  ++ find . -type f -iname 'requirements*.txt' '!' -iname requirements-dev.txt
-20:01:28  + requirements_files=./requirements.txt
-20:01:28  + command -v /home/jenkins/anaconda3/bin/conda
-20:01:28  + echo 'Activating Conda python312'
-20:01:28  Activating Conda python312
-20:01:28  + set +x
-20:01:28  + pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov pip-tools
-20:01:28  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
-20:01:28  Collecting pip-tools
-20:01:28    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pip-tools/7.7.0/pip_tools-7.7.0-py3-none-any.whl (75 kB)
-20:01:28  Collecting build>=1.0.0 (from pip-tools)
-20:01:28    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/build/1.6.1/build-1.6.1-py3-none-any.whl (31 kB)
-20:01:28  Requirement already satisfied: click>=8 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (8.1.7)
-20:01:29  Collecting pip>=26.2.2 (from pip-tools)
-20:01:29    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pip/26.3.1/pip-26.3.1-py3-none-any.whl (2.0 MB)
-20:01:29       ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━ 2.0/2.0 MB 40.4 MB/s eta 0:00:00
-20:01:29  Collecting pyproject_hooks (from pip-tools)
-20:01:29    Downloading https://repo.platform.aws.hhsoig.gov/repository/pypi-all/packages/pyproject-hooks/1.3.3/pyproject_hooks-1.3.3-py3-none-any.whl (10 kB)
-20:01:29  Requirement already satisfied: setuptools in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (84.0.0)
-20:01:29  Requirement already satisfied: wheel in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (0.48.0)
-20:01:29  Requirement already satisfied: packaging>=24.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from build>=1.0.0->pip-tools) (24.1)
-20:01:29  Installing collected packages: pyproject_hooks, pip, build, pip-tools
-20:01:29    Attempting uninstall: pip
-20:01:29      Found existing installation: pip 24.2
-20:01:29      Uninstalling pip-24.2:
-20:01:29        Successfully uninstalled pip-24.2
-20:01:31  Successfully installed build-1.6.1 pip-26.3.1 pip-tools-7.7.0 pyproject_hooks-1.3.3
-20:01:31  + for requirement_file in $requirements_files
-20:01:31  ++ dirname ./requirements.txt
-20:01:31  + scandir=./scan
-20:01:31  + scanfile=./scan/requirements.txt
-20:01:31  + mkdir ./scan
-20:01:31  + cp ./requirements.txt ./scan/requirements.in
-20:01:31  + python -m piptools compile ./scan/requirements.in -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --strip-extras
-20:01:39  #
-20:01:39  # This file is autogenerated by pip-compile with Python 3.12
-20:01:39  # by the following command:
-20:01:39  #
-20:01:39  #    pip-compile --index-url=https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --strip-extras --trusted-host=repo.platform.aws.hhsoig.gov ./scan/requirements.in
-20:01:39  #
-20:01:39  --index-url https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
-20:01:39  --trusted-host repo.platform.aws.hhsoig.gov
-20:01:39  
-20:01:39  boto3==1.45.1
-20:01:39      # via -r scan/requirements.in
-20:01:39  botocore==1.45.1
-20:01:39      # via
-20:01:39      #   boto3
-20:01:39      #   s3transfer
-20:01:39  certifi==2026.11.20
-20:01:39      # via requests
-20:01:39  cffi==2.1.1
-20:01:39      # via
-20:01:39      #   cryptography
-20:01:39      #   pynacl
-20:01:39  charset-normalizer==3.5.3
-20:01:39      # via requests
-20:01:39  coverage==7.18.0
-20:01:39      # via pytest-cov
-20:01:39  cryptography==51.0.1
-20:01:39      # via pyjwt
-20:01:39  idna==3.22
-20:01:39      # via requests
-20:01:39  iniconfig==2.3.1
-20:01:39      # via pytest
-20:01:39  jmespath==1.1.0
-20:01:39      # via
-20:01:39      #   boto3
-20:01:39      #   botocore
-20:01:39  packaging==26.4
-20:01:39      # via pytest
-20:01:39  pluggy==1.7.0
-20:01:39      # via
-20:01:39      #   pytest
-20:01:39      #   pytest-cov
-20:01:39  pycparser==3.12
-20:01:39      # via cffi
-20:01:39  pygithub==2.11.0
-20:01:39      # via -r scan/requirements.in
-20:01:39  pygments==2.21.0
-20:01:39      # via pytest
-20:01:39  pyjwt==2.15.1
-20:01:39      # via pygithub
-20:01:39  pynacl==1.6.2
-20:01:39      # via pygithub
-20:01:39  pytest==9.2.0
-20:01:39      # via
-20:01:39      #   -r scan/requirements.in
-20:01:39      #   pytest-cov
-20:01:39  pytest-cov==7.1.0
-20:01:39      # via -r scan/requirements.in
-20:01:39  python-dateutil==4.0.0
-20:01:39      # via botocore
-20:01:39  requests==2.34.2
-20:01:39      # via
-20:01:39      #   -r scan/requirements.in
-20:01:39      #   pygithub
-20:01:39  s3transfer==0.19.4
-20:01:39      # via boto3
-20:01:39  typing-extensions==4.16.0
-20:01:39      # via pygithub
-20:01:39  tzdata==2026.6
-20:01:39      # via python-dateutil
-20:01:39  urllib3==2.8.1
-20:01:39      # via
-20:01:39      #   botocore
-20:01:39      #   pygithub
-20:01:39      #   requests
-20:01:39  + echo 'Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...'
-20:01:39  Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...
-20:01:39  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity CRITICAL,HIGH --exit-code 1 ./scan/requirements.txt
-20:01:39  2026-12-17T02:01:39Z	INFO	[vuln] Vulnerability scanning is enabled
-20:01:39  2026-12-17T02:01:39Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
-20:01:40  
-20:01:40  Report Summary
-20:01:40  
-20:01:40  ┌──────────────────┬──────┬─────────────────┐
-20:01:40  │      Target      │ Type │ Vulnerabilities │
-20:01:40  ├──────────────────┼──────┼─────────────────┤
-20:01:40  │ requirements.txt │ pip  │        0        │
-20:01:40  └──────────────────┴──────┴─────────────────┘
-20:01:40  Legend:
-20:01:40  - '-': Not scanned
-20:01:40  - '0': Clean (no security findings detected)
-20:01:40  
-20:01:40  + [[ main == \m\a\i\n ]]
-20:01:40  + echo 'Scanning ./scan/requirements.txt for MEDIUM,LOW issues...'
-20:01:40  Scanning ./scan/requirements.txt for MEDIUM,LOW issues...
-20:01:40  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity MEDIUM,LOW --exit-code 0 ./scan/requirements.txt
-20:01:40  2026-12-17T02:01:40Z	INFO	[vuln] Vulnerability scanning is enabled
-20:01:40  2026-12-17T02:01:40Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
-20:01:40  
-20:01:40  Report Summary
-20:01:40  
-20:01:40  ┌──────────────────┬──────┬─────────────────┐
-20:01:40  │      Target      │ Type │ Vulnerabilities │
-20:01:40  ├──────────────────┼──────┼─────────────────┤
-20:01:40  │ requirements.txt │ pip  │        0        │
-20:01:40  └──────────────────┴──────┴─────────────────┘
-20:01:40  Legend:
-20:01:40  - '-': Not scanned
-20:01:40  - '0': Clean (no security findings detected)
-20:01:40  
-20:01:40  + rm -Rf ./scan
-20:01:40  [Pipeline] }
-20:01:40  [Pipeline] // withEnv
-20:01:40  [Pipeline] }
-20:01:40  [Pipeline] // stage
-20:01:40  [Pipeline] }
-20:01:40  [Pipeline] // ws
-20:01:40  [Pipeline] }
-20:01:41  [Pipeline] // node
-20:01:41  [Pipeline] ws
-20:01:41  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:41  [Pipeline] {
-20:01:41  [Pipeline] dir
-20:01:41  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215/admin/scripts
-20:01:41  [Pipeline] {
-20:01:41  [Pipeline] sh
-20:01:41  + /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target IMAC .terraform
-20:01:41  ======================================
-20:01:41  JENKINS EFS CLEANUP
-20:01:41  ======================================
-20:01:41  Scanning: /home/jenkins/workspace
-20:01:41  Targets: IMAC, .terraform
-20:01:41  Terraform cleanup: DELETE
-20:01:41  Workspace cleanup: DELETE
-20:01:41  Workspace retention: 1 days
-20:01:41  Found 0 .terraform directories
-20:01:41  Found 0 stale workspaces
-20:01:41  Calculating initial size...
-20:01:41  Cleaning targeted workspaces...
-20:01:41  Cleaning Terraform directories...
-20:01:41  Calculating final size...
-20:01:41  
-20:01:41  ======================================
-20:01:41  CLEANUP SUMMARY
-20:01:41  ======================================
-20:01:41  Terraform directories found   : 0
-20:01:41  Terraform directories deleted : 0
-20:01:41  IMAC workspaces found         : 0
-20:01:41  IMAC workspaces deleted       : 0
-20:01:41  Failed deletions              : 0
-20:01:41  Initial size                  : 0.00 GB
-20:01:41  Final size                    : 0.00 GB
-20:01:41  Freed space                   : 0.00 GB
-20:01:41  Cleanup status                : SUCCESS
-20:01:41  ======================================
-20:01:42  [Pipeline] }
-20:01:42  [Pipeline] // dir
-20:01:42  [Pipeline] }
-20:01:42  [Pipeline] // ws
-20:01:42  [Pipeline] }
-20:01:42  [Pipeline] // script
-20:01:42  [Pipeline] }
-20:01:42  [Pipeline] // stage
-20:01:43  [Pipeline] stage
-20:01:43  [Pipeline] { (Declarative: Post Actions)
-20:01:43  [Pipeline] echo
-20:01:43  EFS Cleanup completed successfully!
-20:01:43  [Pipeline] }
-20:01:43  [Pipeline] // stage
-20:01:43  [Pipeline] }
-20:01:43  [Pipeline] // withEnv
-20:01:43  [Pipeline] }
-20:01:44  [Pipeline] // node
-20:01:44  [JTE][@CleanUp - governance/cleanup_ws.call]
-20:01:44  [Pipeline] node
-20:01:44  Running on utility in /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main
-20:01:44  [Pipeline] {
-20:01:44  [Pipeline] ws
-20:01:44  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/main/215
-20:01:44  [Pipeline] {
-20:01:44  [Pipeline] stage
-20:01:44  [Pipeline] { (Cleanup Workspace)
-20:01:45  [Pipeline] echo
-20:01:45  Build status is SUCCESS. Cleaning workspace to free up disk space...
-20:01:45  [Pipeline] deleteDir
-20:01:45  [Pipeline] }
-20:01:45  [Pipeline] // stage
-20:01:45  [Pipeline] }
-20:01:45  [Pipeline] // ws
-20:01:45  [Pipeline] }
-20:01:45  [Pipeline] // node
-20:01:45  [Pipeline] End of Pipeline
-20:01:47  
-20:01:47  GitHub has been notified of this commit’s build result
-20:01:47  
-20:01:48  Finished: SUCCESS
+2:59 [2026-12-17T14:42:59.396Z] [JTE] Loading Library sast (show)
+08:43:07  [Pipeline] Start of Pipeline
+08:43:09  [Pipeline] node
+08:43:09  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+08:43:09  [Pipeline] {
+08:43:10  [Pipeline] stage
+08:43:10  [Pipeline] { (Declarative: Checkout SCM)
+08:43:10  [Pipeline] checkout
+08:43:10  The recommended git tool is: NONE
+08:43:10  using credential github_svc_account
+08:43:10  Cloning the remote Git repository
+08:43:10  Cloning with configured refspecs honoured and without tags
+08:43:10  Fetching without tags
+08:43:10  Checking out Revision 3aa32d11ca7434c9cdd89b276e42cc3e7ee8f946 (PR-39)
+08:43:10  Commit message: "Fixing EFS cleanup script"
+08:43:10  First time build. Skipping changelog.
+08:43:10  Cloning repository https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:10   > git init /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39 # timeout=10
+08:43:10  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:10   > git --version # timeout=10
+08:43:10   > git --version # 'git version 2.52.0'
+08:43:10  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+08:43:10   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:10   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+08:43:10   > git config --add remote.origin.fetch +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:10   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+08:43:10  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:10  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+08:43:10   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:10   > git config core.sparsecheckout # timeout=10
+08:43:10   > git checkout -f 3aa32d11ca7434c9cdd89b276e42cc3e7ee8f946 # timeout=10
+08:43:12  [Pipeline] }
+08:43:12  [Pipeline] // stage
+08:43:12  [Pipeline] withEnv
+08:43:12  [Pipeline] {
+08:43:12  [Pipeline] stage
+08:43:12  [Pipeline] { (Disable Concurrent Builds)
+08:43:12  [Pipeline] echo
+08:43:12  Disabling Concurrent Builds
+08:43:12  [Pipeline] script
+08:43:12  [Pipeline] {
+08:43:12  [JTE][Step - pipeline/disable_concurrent_builds.call()]
+08:43:12  [Pipeline] node
+08:43:12  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:12  [Pipeline] {
+08:43:12  [Pipeline] ws
+08:43:12  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:12  [Pipeline] {
+08:43:12  [Pipeline] stage
+08:43:12  [Pipeline] { (Disable Concurrent Builds)
+08:43:12  [Pipeline] echo
+08:43:12  PR build detected (#39)
+08:43:12  [Pipeline] properties
+08:43:12  [Pipeline] }
+08:43:13  [Pipeline] // stage
+08:43:13  [Pipeline] }
+08:43:13  [Pipeline] // ws
+08:43:14  [Pipeline] }
+08:43:14  [Pipeline] // node
+08:43:14  [Pipeline] }
+08:43:14  [Pipeline] // script
+08:43:14  [Pipeline] }
+08:43:14  [Pipeline] // stage
+08:43:14  [Pipeline] stage
+08:43:14  [Pipeline] { (Checkout)
+08:43:14  [Pipeline] script
+08:43:14  [Pipeline] {
+08:43:15  [JTE][Step - version_control/git_checkout.call()]
+08:43:15  [Pipeline] node
+08:43:15  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:15  [Pipeline] {
+08:43:15  [Pipeline] ws
+08:43:15  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:15  [Pipeline] {
+08:43:15  [Pipeline] stage
+08:43:15  [Pipeline] { (Git Checkout)
+08:43:15  [Pipeline] checkout
+08:43:15  The recommended git tool is: NONE
+08:43:15  using credential github_svc_account
+08:43:15  Cloning the remote Git repository
+08:43:15  Cloning with configured refspecs honoured and without tags
+08:43:16  Fetching without tags
+08:43:16  Checking out Revision 3aa32d11ca7434c9cdd89b276e42cc3e7ee8f946 (PR-39)
+08:43:16  Commit message: "Fixing EFS cleanup script"
+08:43:16  [Pipeline] echo
+08:43:16  Checking out source code @ 3aa32d11ca7434c9cdd89b276e42cc3e7ee8f946
+08:43:16  [Pipeline] }
+08:43:16  [Pipeline] // stage
+08:43:16  [Pipeline] }
+08:43:16  [Pipeline] // ws
+08:43:16  [Pipeline] }
+08:43:16  [Pipeline] // node
+08:43:15  Cloning repository https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:15   > git init /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1 # timeout=10
+08:43:15  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:15   > git --version # timeout=10
+08:43:15   > git --version # 'git version 2.52.0'
+08:43:15  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+08:43:15   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:15   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+08:43:15   > git config --add remote.origin.fetch +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:16   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+08:43:16  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+08:43:16  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+08:43:16   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+08:43:16   > git config core.sparsecheckout # timeout=10
+08:43:16   > git checkout -f 3aa32d11ca7434c9cdd89b276e42cc3e7ee8f946 # timeout=10
+08:43:16  [JTE][@AfterStep - governance/pipeline_policy_check.call]
+08:43:16  [Pipeline] node
+08:43:16  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:16  [Pipeline] {
+08:43:17  [Pipeline] ws
+08:43:17  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:17  [Pipeline] {
+08:43:17  [Pipeline] stage
+08:43:17  [Pipeline] { (Governance: Pipeline Policy Check)
+08:43:17  [Pipeline] echo
+08:43:17  [GOVERNANCE] Running pipeline OPA policy checks...
+08:43:17  [Pipeline] echo
+08:43:17  
+08:43:17  [Pipeline] withEnv
+08:43:17  [Pipeline] {
+08:43:18  [Pipeline] sh
+08:43:18  [GOVERNANCE] Needed paths: policies/cdo/pipelines
+08:43:18  [GOVERNANCE] Project: utility
+08:43:18  [GOVERNANCE] Initial sparse clone of policies...
+08:43:18  Cloning into 'governance/repos/imac-policies'...
+08:43:18  Already on 'main'
+08:43:18  Your branch is up to date with 'origin/main'.
+08:43:18  [GOVERNANCE] Copying policy files into bundle...
+08:43:18  [GOVERNANCE] Pipeline policies detected — fetching data for project 'utility'...
+08:43:18  Cloning into 'governance/repos/imac-jenkins-jobs'...
+08:43:18  Already on 'main'
+08:43:18  Your branch is up to date with 'origin/main'.
+08:43:18  [GOVERNANCE] Copying governance/repos/imac-jenkins-jobs/jobs/utility.json → opa_policies/defined_pipelines/data.json
+08:43:18  [GOVERNANCE] Bundle contents:
+08:43:18  opa_policies/policies/cdo/pipelines/restricted_steps/restricted_steps.rego
+08:43:18  opa_policies/policies/cdo/pipelines/restricted_steps/restricted_steps_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/seed_validation/seed_validation.rego
+08:43:18  opa_policies/policies/cdo/pipelines/seed_validation/seed_validation_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/deprecated_steps/deprecated_steps.rego
+08:43:18  opa_policies/policies/cdo/pipelines/deprecated_steps/deprecated_steps_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/github_settings/github_settings.rego
+08:43:18  opa_policies/policies/cdo/pipelines/github_settings/github_settings_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/required_steps/required_security_steps.rego
+08:43:18  opa_policies/policies/cdo/pipelines/required_steps/required_security_steps_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/required_steps/required_steps.rego
+08:43:18  opa_policies/policies/cdo/pipelines/required_steps/required_steps_test.rego
+08:43:18  opa_policies/policies/cdo/pipelines/required_steps/security_exceptions.rego
+08:43:18  opa_policies/defined_pipelines/data.json
+08:43:18  [GOVERNANCE] Fetch policies completed.
+08:43:18  [Pipeline] }
+08:43:18  [Pipeline] // withEnv
+08:43:18  [Pipeline] echo
+08:43:18  [GOVERNANCE] Seed validation check: generate pre-requisites...
+08:43:19  [Pipeline] writeFile
+08:43:19  [Pipeline] echo
+08:43:19  [GOVERNANCE] OPA input written to: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1/governance/seed_input.json
+08:43:19  [Pipeline] echo
+08:43:19  [GOVERNANCE] Seed validation check: Running OPA policy...
+08:43:19  [Pipeline] catchError
+08:43:19  [Pipeline] {
+08:43:19  [Pipeline] withEnv
+08:43:19  [Pipeline] {
+08:43:19  [Pipeline] sh
+08:43:19  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:19  [GOVERNANCE] Using decision: cdo/pipelines/seed_validation/violations
+08:43:19  [GOVERNANCE] Using input JSON: governance/seed_input.json
+08:43:19  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/seed_validation/violations
+08:43:19  {
+08:43:19    "result": [
+08:43:19      {
+08:43:19        "decision_id": "9689778d-d7f8-496c-9423-693a1b55d5b7",
+08:43:19        "path": "governance/seed_input.json",
+08:43:19        "result": []
+08:43:19      }
+08:43:19    ]
+08:43:19  }
+08:43:19  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/seed_validation/violations
+08:43:19  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:19  [Pipeline] }
+08:43:19  [Pipeline] // withEnv
+08:43:20  [Pipeline] }
+08:43:20  [Pipeline] // catchError
+08:43:21  [Pipeline] echo
+08:43:21  [GOVERNANCE] Seed validation check complete.
+08:43:21  [Pipeline] readJSON
+08:43:21  [Pipeline] echo
+08:43:21  [GOVERNANCE] GitHub repository settings check: generate pre-requisites...
+08:43:21  [Pipeline] catchError
+08:43:21  [Pipeline] {
+08:43:21  [Pipeline] withCredentials
+08:43:21  Masking supported pattern matches of $GH_TOKEN
+08:43:21  [Pipeline] {
+08:43:21  [Pipeline] withEnv
+08:43:21  [Pipeline] {
+08:43:21  [Pipeline] sh
+08:43:21  [GOVERNANCE] Fetching GitHub settings for target repository...
+08:43:22  [GOVERNANCE] Successfully fetched and consolidated GitHub settings.
+08:43:22  [Pipeline] echo
+08:43:22  [GOVERNANCE] GitHub settings check: Running OPA policy...
+08:43:22  [Pipeline] sh
+08:43:22  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:22  [GOVERNANCE] Using decision: cdo/pipelines/github_settings/deny
+08:43:22  [GOVERNANCE] Using input JSON: governance/github_settings_input.json
+08:43:22  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/github_settings/deny
+08:43:22  {
+08:43:22    "result": [
+08:43:22      {
+08:43:22        "decision_id": "6c407463-9a21-4620-9c11-59c705aad757",
+08:43:22        "path": "governance/github_settings_input.json",
+08:43:22        "result": []
+08:43:22      }
+08:43:22    ]
+08:43:22  }
+08:43:22  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/github_settings/deny
+08:43:22  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:22  [Pipeline] }
+08:43:22  [Pipeline] // withEnv
+08:43:22  [Pipeline] }
+08:43:22  [Pipeline] // withCredentials
+08:43:22  [Pipeline] }
+08:43:22  [Pipeline] // catchError
+08:43:22  [Pipeline] echo
+08:43:22  [GOVERNANCE] GitHub repository settings check complete.
+08:43:22  [Pipeline] echo
+08:43:22  [GOVERNANCE] NOTICE: Jenkinsfile path mismatch between seed data ('admin/pipelines/Jenkinsfile.cleanup_efs') and live lookup ('Jenkinsfile'). Using seed-derived value. If this appears frequently, investigate resolveJenkinsfilePath() / job model staleness.
+08:43:22  [Pipeline] echo
+08:43:22  [GOVERNANCE] Current Jenkinsfile path: admin/pipelines/Jenkinsfile.cleanup_efs
+08:43:22  [Pipeline] withEnv
+08:43:22  [Pipeline] {
+08:43:23  [Pipeline] echo
+08:43:23  [GOVERNANCE] Required steps check: generate pre-requisites...
+08:43:23  [Pipeline] sh
+08:43:24  [Pipeline] sh
+08:43:24  [GOVERNANCE] detect_pipeline_steps scanning:
+08:43:24  admin/pipelines/Jenkinsfile.cleanup_efs
+08:43:24  [GOVERNANCE] detect_pipeline_steps produced:
+08:43:24  {"gov_steps":["scan_dependencies","unit_test"]}
+08:43:24  [Pipeline] echo
+08:43:24  [GOVERNANCE] Required steps check: Running OPA policy...
+08:43:24  [Pipeline] catchError
+08:43:24  [Pipeline] {
+08:43:24  [Pipeline] withEnv
+08:43:24  [Pipeline] {
+08:43:24  [Pipeline] sh
+08:43:25  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:25  [GOVERNANCE] Using decision: cdo/pipelines/required_steps/deny
+08:43:25  [GOVERNANCE] Using input JSON: policy_input.json
+08:43:25  [GOVERNANCE] Merging tech stack + Jenkins pipeline steps into policy_input.json
+08:43:25  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_steps/deny
+08:43:25  {
+08:43:25    "result": [
+08:43:25      {
+08:43:25        "decision_id": "d436ef93-e5d4-4090-9499-e2c145f75bc5",
+08:43:25        "path": "policy_input.json",
+08:43:25        "result": []
+08:43:25      }
+08:43:25    ]
+08:43:25  }
+08:43:25  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_steps/deny
+08:43:25  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:25  [Pipeline] }
+08:43:25  [Pipeline] // withEnv
+08:43:25  [Pipeline] }
+08:43:25  [Pipeline] // catchError
+08:43:25  [Pipeline] echo
+08:43:25  [GOVERNANCE] Required steps check complete.
+08:43:25  [Pipeline] echo
+08:43:25  [GOVERNANCE] Deprecated steps check: generate pre-requisites...
+08:43:25  [Pipeline] sh
+08:43:25  [GOVERNANCE] detect_deprecated_steps scanning:
+08:43:25  admin/pipelines/Jenkinsfile.cleanup_efs
+08:43:25  [GOVERNANCE] Generated deprecated input: deprecated_input.json
+08:43:25  [Pipeline] echo
+08:43:25  [GOVERNANCE] Deprecated steps check: Running OPA policy...
+08:43:25  [Pipeline] sh
+08:43:26  + date +%s
+08:43:26  [Pipeline] sh
+08:43:26  + date -d 2026-07-01 +%s
+08:43:26  [Pipeline] echo
+08:43:26  [GOVERNANCE] Enforcement date 2026-07-01 has been reached. Violations will fail the build.
+08:43:26  [Pipeline] catchError
+08:43:26  [Pipeline] {
+08:43:26  [Pipeline] withEnv
+08:43:26  [Pipeline] {
+08:43:26  [Pipeline] sh
+08:43:26  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:26  [GOVERNANCE] Using decision: cdo/pipelines/deprecated_steps/deny
+08:43:26  [GOVERNANCE] Using input JSON: deprecated_input.json
+08:43:26  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/deprecated_steps/deny
+08:43:26  {
+08:43:26    "result": [
+08:43:26      {
+08:43:26        "decision_id": "0cda37d6-8380-45e8-a5d1-43cbd7b6c16b",
+08:43:26        "path": "deprecated_input.json",
+08:43:26        "result": []
+08:43:26      }
+08:43:26    ]
+08:43:26  }
+08:43:26  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/deprecated_steps/deny
+08:43:26  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:26  [Pipeline] }
+08:43:26  [Pipeline] // withEnv
+08:43:26  [Pipeline] }
+08:43:27  [Pipeline] // catchError
+08:43:27  [Pipeline] echo
+08:43:27  [GOVERNANCE] Deprecated steps check complete.
+08:43:27  [Pipeline] echo
+08:43:27  [GOVERNANCE] Restricted steps check: generate pre-requisites...
+08:43:27  [Pipeline] sh
+08:43:27  [GOVERNANCE] detect_restricted_steps scanning: admin/pipelines/Jenkinsfile.cleanup_efs
+08:43:27  [GOVERNANCE] detect_restricted_steps found calls: []
+08:43:27  [GOVERNANCE] Restricted steps input written to: restricted_input.json
+08:43:27  {
+08:43:27    "pipeline": {
+08:43:27      "folder": "IMAC",
+08:43:27      "subfolder": "",
+08:43:27      "name": "IMAC Jenkins Cleanup EFS",
+08:43:27      "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+08:43:27      "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
+08:43:27      "pipeline_config": "admin/pipelines/pipeline_config.groovy"
+08:43:27    },
+08:43:27    "jenkins": {
+08:43:27      "calls": []
+08:43:27    }
+08:43:27  }
+08:43:28  [Pipeline] echo
+08:43:28  [GOVERNANCE] Restricted steps check: Running OPA policy...
+08:43:28  [Pipeline] catchError
+08:43:28  [Pipeline] {
+08:43:28  [Pipeline] withEnv
+08:43:28  [Pipeline] {
+08:43:28  [Pipeline] sh
+08:43:28  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:28  [GOVERNANCE] Using decision: cdo/pipelines/restricted_steps/deny
+08:43:28  [GOVERNANCE] Using input JSON: restricted_input.json
+08:43:28  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/restricted_steps/deny
+08:43:28  {
+08:43:28    "result": [
+08:43:28      {
+08:43:28        "decision_id": "0f716359-c89b-4fab-a857-f1fe9d6c7e49",
+08:43:28        "path": "restricted_input.json",
+08:43:28        "result": []
+08:43:28      }
+08:43:28    ]
+08:43:28  }
+08:43:28  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/restricted_steps/deny
+08:43:28  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:28  [Pipeline] }
+08:43:28  [Pipeline] // withEnv
+08:43:28  [Pipeline] }
+08:43:28  [Pipeline] // catchError
+08:43:28  [Pipeline] echo
+08:43:28  [GOVERNANCE] Restricted steps check complete.
+08:43:28  [Pipeline] echo
+08:43:28  [GOVERNANCE] Security steps check (SAST/DAST): generate pre-requisites...
+08:43:28  [Pipeline] catchError
+08:43:28  [Pipeline] {
+08:43:28  [Pipeline] withEnv
+08:43:28  [Pipeline] {
+08:43:29  [Pipeline] sh
+08:43:29  [GOVERNANCE] detect_sast_dast scanning repo at: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:29  [GOVERNANCE] JENKINSFILE_PATH received: admin/pipelines/Jenkinsfile.cleanup_efs (resolved: admin/pipelines/Jenkinsfile.cleanup_efs)
+08:43:29  [GOVERNANCE] signals: is_frontend=false has_api_gateway=false has_http_listener=false target_url_output=<none>
+08:43:29  [GOVERNANCE] security steps INVOKED in admin/pipelines/Jenkinsfile.cleanup_efs: ["sast"]
+08:43:29  [GOVERNANCE] dast target URL from Jenkinsfile: <none>
+08:43:29  [GOVERNANCE] dast blocking mode: true
+08:43:29  [GOVERNANCE] security libraries LOADED in admin/pipelines/pipeline_config.groovy: ["sast"]
+08:43:29  [GOVERNANCE] SAST/DAST input written to: dast_input.json
+08:43:29  [Pipeline] }
+08:43:29  [Pipeline] // withEnv
+08:43:29  [Pipeline] }
+08:43:29  [Pipeline] // catchError
+08:43:30  [Pipeline] fileExists
+08:43:30  [Pipeline] sh
+08:43:30  + date +%s
+08:43:30  [Pipeline] sh
+08:43:31  + date -d 2026-11-01 +%s
+08:43:31  [Pipeline] echo
+08:43:31  [GOVERNANCE] Security steps enforcement date 2026-11-01 has been reached. SAST/DAST violations will fail the build.
+08:43:31  [Pipeline] echo
+08:43:31  [GOVERNANCE] Security steps check (SAST/DAST): Running OPA policies...
+08:43:31  [Pipeline] catchError
+08:43:31  [Pipeline] {
+08:43:31  [Pipeline] withEnv
+08:43:31  [Pipeline] {
+08:43:31  [Pipeline] sh
+08:43:31  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:31  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/warn
+08:43:31  [GOVERNANCE] Using input JSON: dast_input.json
+08:43:31  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/warn
+08:43:31  {
+08:43:31    "result": [
+08:43:31      {
+08:43:31        "decision_id": "0b51e7e9-59c1-4046-9eac-fdc572f2896a",
+08:43:31        "path": "dast_input.json",
+08:43:31        "result": []
+08:43:31      }
+08:43:31    ]
+08:43:31  }
+08:43:31  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/warn
+08:43:31  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:31  [Pipeline] }
+08:43:31  [Pipeline] // withEnv
+08:43:31  [Pipeline] }
+08:43:32  [Pipeline] // catchError
+08:43:32  [Pipeline] echo
+08:43:32  [GOVERNANCE] SAST enforcement active. Violations will stop the pipeline.
+08:43:32  [Pipeline] withEnv
+08:43:32  [Pipeline] {
+08:43:32  [Pipeline] sh
+08:43:32  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:32  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/sast_deny
+08:43:32  [GOVERNANCE] Using input JSON: dast_input.json
+08:43:32  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/sast_deny
+08:43:32  {
+08:43:32    "result": [
+08:43:32      {
+08:43:32        "decision_id": "62ef3ec0-6083-4ad5-b546-018b5b2badba",
+08:43:32        "path": "dast_input.json",
+08:43:32        "result": []
+08:43:32      }
+08:43:32    ]
+08:43:32  }
+08:43:32  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/sast_deny
+08:43:32  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:32  [Pipeline] }
+08:43:32  [Pipeline] // withEnv
+08:43:32  [Pipeline] readJSON
+08:43:33  [Pipeline] echo
+08:43:33  [GOVERNANCE] DAST is blocking. Violations will stop the pipeline.
+08:43:33  [Pipeline] withEnv
+08:43:33  [Pipeline] {
+08:43:33  [Pipeline] sh
+08:43:33  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+08:43:33  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/dast_deny
+08:43:33  [GOVERNANCE] Using input JSON: dast_input.json
+08:43:33  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/dast_deny
+08:43:33  {
+08:43:33    "result": [
+08:43:33      {
+08:43:33        "decision_id": "f2500f62-9103-4ff5-9679-771da7f92b2d",
+08:43:33        "path": "dast_input.json",
+08:43:33        "result": []
+08:43:33      }
+08:43:33    ]
+08:43:33  }
+08:43:33  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/dast_deny
+08:43:33  [GOVERNANCE] OPA pipeline policy evaluation complete.
+08:43:33  [Pipeline] }
+08:43:33  [Pipeline] // withEnv
+08:43:33  [Pipeline] echo
+08:43:33  [GOVERNANCE] Security steps check (SAST/DAST) complete.
+08:43:33  [Pipeline] }
+08:43:33  [Pipeline] // withEnv
+08:43:33  [Pipeline] }
+08:43:33  [Pipeline] // stage
+08:43:34  [Pipeline] }
+08:43:34  [Pipeline] // ws
+08:43:34  [Pipeline] }
+08:43:34  [Pipeline] // node
+08:43:34  [Pipeline] }
+08:43:34  [Pipeline] // script
+08:43:34  [Pipeline] }
+08:43:35  [Pipeline] // stage
+08:43:35  [Pipeline] stage
+08:43:35  [Pipeline] { (Run EFS Cleanup)
+08:43:35  [Pipeline] echo
+08:43:35  Starting EFS Cleanup...
+08:43:35  [Pipeline] script
+08:43:35  [Pipeline] {
+08:43:35  [JTE][Step - python/setup.call()]
+08:43:35  [Pipeline] stage
+08:43:35  [Pipeline] { (Py Setup)
+08:43:35  [Pipeline] node
+08:43:35  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:35  [Pipeline] {
+08:43:35  [Pipeline] ws
+08:43:35  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:35  [Pipeline] {
+08:43:35  [Pipeline] echo
+08:43:35  Installing Build Tool
+08:43:35  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+08:43:35  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named requirements (to a value of type String) which could lead to memory leaks or other issues.
+08:43:35  [Pipeline] withEnv
+08:43:35  [Pipeline] {
+08:43:36  [Pipeline] sh
+08:43:38  Activating Conda environment: python312
+08:43:38  + python --version
+08:43:38  Python 3.12.4
+08:43:38  + python -m pip --version
+08:43:38  pip 26.3.1 from /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pip (python 3.12)
+08:43:38  + PIP_INSTALL='python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir'
+08:43:38  + python -m pip check
+08:43:39  No broken requirements found.
+08:43:39  + for req_file in $REQUIREMENTS
+08:43:39  + find . -iname requirements.txt
+08:43:39  + IFS=
+08:43:39  + read -r requirements_file
+08:43:39  + eval 'python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r "./requirements.txt"'
+08:43:39  ++ python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r ./requirements.txt
+08:43:39  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+08:43:39  Requirement already satisfied: boto3 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 1)) (1.45.1)
+08:43:39  Requirement already satisfied: PyGithub in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 2)) (2.11.0)
+08:43:39  Requirement already satisfied: requests in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 3)) (2.34.2)
+08:43:39  Requirement already satisfied: pytest in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 4)) (8.3.3)
+08:43:39  Requirement already satisfied: pytest-cov in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 5)) (7.1.0)
+08:43:39  Requirement already satisfied: botocore<1.46.0,>=1.45.1 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (1.45.1)
+08:43:39  Requirement already satisfied: jmespath<2.0.0,>=0.7.1 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (1.1.0)
+08:43:39  Requirement already satisfied: s3transfer<0.20.0,>=0.19.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (0.19.4)
+08:43:39  Requirement already satisfied: python-dateutil<5,>=2.1 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from botocore<1.46.0,>=1.45.1->boto3->-r ./requirements.txt (line 1)) (4.0.0)
+08:43:39  Requirement already satisfied: urllib3!=2.2.0,<3,>=1.25.4 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from botocore<1.46.0,>=1.45.1->boto3->-r ./requirements.txt (line 1)) (2.7.0)
+08:43:39  Requirement already satisfied: tzdata in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from python-dateutil<5,>=2.1->botocore<1.46.0,>=1.45.1->boto3->-r ./requirements.txt (line 1)) (2026.6)
+08:43:39  Requirement already satisfied: pynacl>=1.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from PyGithub->-r ./requirements.txt (line 2)) (1.6.2)
+08:43:39  Requirement already satisfied: pyjwt>=2.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (2.15.1)
+08:43:39  Requirement already satisfied: typing-extensions>=4.5.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from PyGithub->-r ./requirements.txt (line 2)) (4.16.0)
+08:43:39  Requirement already satisfied: charset_normalizer<4,>=2 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (3.5.3)
+08:43:39  Requirement already satisfied: idna<4,>=2.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (3.22)
+08:43:39  Requirement already satisfied: certifi>=2023.5.7 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (2026.11.20)
+08:43:39  Requirement already satisfied: iniconfig in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (2.0.0)
+08:43:39  Requirement already satisfied: packaging in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (24.1)
+08:43:39  Requirement already satisfied: pluggy<2,>=1.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (1.5.0)
+08:43:39  Requirement already satisfied: coverage>=7.10.6 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from coverage[toml]>=7.10.6->pytest-cov->-r ./requirements.txt (line 5)) (7.18.0)
+08:43:39  Requirement already satisfied: cryptography>=3.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (50.0.1)
+08:43:39  Requirement already satisfied: cffi>=2.0.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from cryptography>=3.4.0->pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (2.1.1)
+08:43:39  Requirement already satisfied: pycparser in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from cffi>=2.0.0->cryptography>=3.4.0->pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (3.0)
+08:43:40  + IFS=
+08:43:40  + read -r requirements_file
+08:43:40  + for req_file in $REQUIREMENTS
+08:43:40  + find . -iname requirements-dev.txt
+08:43:40  + IFS=
+08:43:40  + read -r requirements_file
+08:43:40  [Pipeline] }
+08:43:40  [Pipeline] // withEnv
+08:43:40  [Pipeline] }
+08:43:40  [Pipeline] // ws
+08:43:40  [Pipeline] }
+08:43:40  [Pipeline] // node
+08:43:40  [Pipeline] }
+08:43:40  [Pipeline] // stage
+08:43:40  [JTE][Step - sast/sast.call(Boolean)]
+08:43:40  [Pipeline] node
+08:43:40  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:40  [Pipeline] {
+08:43:41  [Pipeline] ws
+08:43:41  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:41  [Pipeline] {
+08:43:41  [Pipeline] stage
+08:43:41  [Pipeline] { (OpenGrep)
+08:43:41  Did you forget the `def` keyword? JTE_sast_sast seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+08:43:41  [Pipeline] echo
+08:43:41  Running opengrep in block mode: FAILURE
+08:43:41  [Pipeline] withEnv
+08:43:41  [Pipeline] {
+08:43:41  [Pipeline] echo
+08:43:41  Scanning using opengrep...
+08:43:41  [Pipeline] sh
+08:43:42  + opengrep-core scan --allow-rule-timeout-control --error -f /home/jenkins/.opengrep/opengrep-rules --exclude-rule detected-aws-account-id --experimental --inline-metavariables --no-git-ignore --severity ERROR --taint-intrafile --timeout 300 .
+08:43:43  
+08:43:43  ┌──────────────┐
+08:43:43  │ Opengrep CLI │
+08:43:43  └──────────────┘
+08:43:43  
+08:43:43  [32m✔[39m [1mOpengrep OSS[0m
+08:43:43    [32m✔[39m Basic security coverage for first-party code vulnerabilities.
+08:43:43  
+08:43:43  [1m  Loading rules from local config...[0m
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-gemini.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-openai.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/kotlin/detect-gemini.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-gemini.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-openai.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/swift/detect-gemini.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-anthropic' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-anthropic.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-gemini.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-mistral' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-mistral.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-openai.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/rest-client.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-client.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:35:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/open-redirect.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/cookie-missing-httponly.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-md5.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-rc4' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-rc4.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-sha1.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/weak-rsa.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ldap-injection' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/ldap-injection.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-sql-string.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/eval-detected.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'insecure-document-method' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/insecure-document-method.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-href.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-script-src' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-src.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-tag.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/explicit-unescape.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/var-in-script-tag.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/explicit-unescape.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-href.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-script-tag.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/raw-html-format.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'hardcoded-jwt-secret' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-hardcode.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'jwt-none-alg' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-none-alg.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/correctness/useless-eqeq.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'detect-child-process' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/detect-child-process.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'build-gradle-password-hardcoded' (/home/jenkins/.opengrep/opengrep-rules/kotlin/gradle/security/build-gradle-password-hardcoded.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'anonymous-ldap-bind' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/anonymous-ldap-bind.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'bad-hexa-conversion' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/bad-hexa-conversion.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'command-injection-formatted-runtime-call' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/command-injection-formatted-runtime-call.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-httponly.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'cookie-missing-secure-flag' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-secure-flag.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'defaulthttpclient-is-deprecated' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/defaulthttpclient-is-deprecated.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ecb-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/ecb-cipher.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'gcm-detection' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/gcm-detection.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'no-null-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/no-null-cipher.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'unencrypted-socket' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/unencrypted-socket.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-md5.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-sha1.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/weak-rsa.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-exec' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/tainted-exec.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-spring/bypass-tls-verification.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/bypass-tls-verification.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/ftp-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/telnet-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/bypass-tls-verification.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions1' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions1.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions2' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions2.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/ftp-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'http-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/http-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/telnet-request.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'mysql-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/mysql-sqli.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-response.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'mass-assignment' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/mass-assignment.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/open-redirect.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/raw-html-format.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'csv-writer-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/csv-writer-injection.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'nan-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/nan-injection.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'path-traversal-open' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/path-traversal-open.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/raw-html-concat.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'subprocess-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/subprocess-injection.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/open-redirect.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'template-autoescape-off' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/xss/audit/template-autoescape-off.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'useless-if-conditional' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:2:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'useless-if-body' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:17:8) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/eval-detected.yaml:2:6) will be ignored.
+08:43:46  [03.59][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'avoid-bind-to-all-interfaces' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/network/bind.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'psycopg-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/sqli/psycopg-sqli.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'dangerous-spawn-process' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-spawn-process.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'dangerous-subprocess-use' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-subprocess-use.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'dangerous-system-call' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-system-call.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms-md5.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-cipher-algorithm-blowfish' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-cipher-algorithm-blowfish.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm-md5.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insufficient-dsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-dsa-key-size.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'crypto-mode-without-authentication' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/mode-without-authentication.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'disabled-cert-validation' (/home/jenkins/.opengrep/opengrep-rules/python/requests/security/disabled-cert-validation.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'avoid-content-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-content-tag.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'avoid-html-safe' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-html-safe.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'avoid-raw' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-raw.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-href.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-script-tag.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/raw-html-format.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/scala/lang/security/audit/tainted-sql-string.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-html-response.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'tainted-sql-from-http-request' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-sql-from-http-request.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'insecure-random' (/home/jenkins/.opengrep/opengrep-rules/swift/lang/crypto/insecure-random.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/template.yaml:2:8) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'aws-fsx-lustre-filesystem-encrypted-with-cmk' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/aws-fsx-lustre-filesystem-encrypted-with-cmk.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'wildcard-assume-role' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/wildcard-assume-role.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'azure-monitor-log-profile-retention-days' (/home/jenkins/.opengrep/opengrep-rules/terraform/azure/security/azure-monitor-log-profile-retention-days.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'curl-eval' (/home/jenkins/.opengrep/opengrep-rules/yaml/github-actions/security/curl-eval.yaml:2:6) will be ignored.
+08:43:46  [03.60][WARNING]: Duplicated rule id. Rule 'seccomp-confinement-disabled' (/home/jenkins/.opengrep/opengrep-rules/yaml/kubernetes/security/seccomp-confinement-disabled.yaml:2:6) will be ignored.
+08:43:46  
+08:43:46  
+08:43:46  ┌─────────────┐
+08:43:46  │ Scan Status │
+08:43:46  └─────────────┘
+08:43:46    Scanning 62 files with 393 Code rules:
+08:43:46  
+08:43:46    Language      Rules   Files          Origin   Rules
+08:43:46   ─────────────────────────────        ────────────────
+08:43:46    <multilang>      61      62          Custom     188
+08:43:46    json              3       9
+08:43:46    python          114       7
+08:43:46    yaml             10       1
+08:43:46  
+08:43:47  
+08:43:47  
+08:43:47  ┌──────────────┐
+08:43:47  │ Scan Summary │
+08:43:47  └──────────────┘
+08:43:47  Some files were skipped or only partially analyzed.
+08:43:47    Scan skipped: 1 files matching .semgrepignore patterns.
+08:43:47    For a full list of skipped files, run opengrep with the --verbose flag.
+08:43:47  
+08:43:47  Ran 393 rules on 62 files: 0 findings.
+08:43:47  [Pipeline] }
+08:43:47  [Pipeline] // withEnv
+08:43:47  [Pipeline] }
+08:43:47  [Pipeline] // stage
+08:43:48  [Pipeline] }
+08:43:48  [Pipeline] // ws
+08:43:48  [Pipeline] }
+08:43:48  [Pipeline] // node
+08:43:49  [JTE][Step - python/unit_test.call(Boolean)]
+08:43:49  [Pipeline] node
+08:43:49  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:49  [Pipeline] {
+08:43:49  [Pipeline] ws
+08:43:49  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:49  [Pipeline] {
+08:43:49  [Pipeline] stage
+08:43:49  [Pipeline] { (Unit Test: Python)
+08:43:49  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+08:43:49  [Pipeline] catchError
+08:43:49  [Pipeline] {
+08:43:50  [Pipeline] echo
+08:43:50  Running PyTest in block mode: SUCCESS
+08:43:50  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+08:43:50  [Pipeline] withEnv
+08:43:50  [Pipeline] {
+08:43:50  [Pipeline] sh
+08:43:50  + echo 'Exporting Redis container variables needed for executing redis-mock python tests'
+08:43:50  Exporting Redis container variables needed for executing redis-mock python tests
+08:43:50  + set +x
+08:43:50  + command -v /home/jenkins/anaconda3/bin/conda
+08:43:50  + echo 'Activating Conda python312'
+08:43:50  Activating Conda python312
+08:43:50  + set +x
+08:43:50  + python3 --version
+08:43:50  Python 3.12.4
+08:43:50  + python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
+08:43:51  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+08:43:51    self._warn("No data was collected.", slug="no-data-collected")
+08:43:51  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+08:43:51  
+08:43:51    warnings.warn(CovReportWarning(message), stacklevel=1)
+08:43:51  ============================= test session starts ==============================
+08:43:51  platform linux -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0
+08:43:51  rootdir: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:51  plugins: cov-7.1.0
+08:43:51  collected 0 items
+08:43:51  
+08:43:51  WARNING: Failed to generate report: No data to report.
+08:43:51  
+08:43:51  
+08:43:51  ============================ no tests ran in 0.10s =============================
+08:43:51  [Pipeline] }
+08:43:51  [Pipeline] // withEnv
+08:43:51  [Pipeline] }
+08:43:51  ERROR: script returned exit code 5
+08:43:51  [Pipeline] // catchError
+08:43:51  [Pipeline] }
+08:43:51  [Pipeline] // stage
+08:43:51  [Pipeline] }
+08:43:51  [Pipeline] // ws
+08:43:51  [Pipeline] }
+08:43:51  [Pipeline] // node
+08:43:51  [JTE][Step - python/scan_dependencies.call()]
+08:43:51  [Pipeline] node
+08:43:51  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39@2
+08:43:52  [Pipeline] {
+08:43:52  [Pipeline] ws
+08:43:52  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:43:52  [Pipeline] {
+08:43:52  [Pipeline] stage
+08:43:52  [Pipeline] { (Scan code)
+08:43:52  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+08:43:52  [Pipeline] echo
+08:43:52  Running scan code in block mode: FAILURE
+08:43:52  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named conda_python_version (to a value of type String) which could lead to memory leaks or other issues.
+08:43:52  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+08:43:52  [Pipeline] withEnv
+08:43:52  [Pipeline] {
+08:43:52  [Pipeline] echo
+08:43:52  Scanning dependencies for vulnerabilities...
+08:43:52  [Pipeline] sh
+08:43:52  + TRIVY_REPO=imac-policies
+08:43:52  + TRIVY_BRANCH=main
+08:43:52  + TRIVY_SERVER=http://trivy-server:4954
+08:43:52  + TRIVY_CACHE_BACKEND=redis://redis-container:6379
+08:43:52  + IGNORE_FILE=.trivyignore.yaml
+08:43:52  + '[' '!' -d trivy-ignores ']'
+08:43:52  + mkdir trivy-ignores
+08:43:52  + FIX_BRANCH=fix/correct-trivy-ignore-sections
+08:43:52  + curl -kfsL --output /dev/null https://raw.git.aws.hhsoig.gov/CDO/imac-policies/fix/correct-trivy-ignore-sections/trivy-ignores/global.yaml
+08:43:52  + echo 'Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.'
+08:43:52  Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.
+08:43:52  + set +e
+08:43:52  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/global.yaml
+08:43:52    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+08:43:52                                   Dload  Upload   Total   Spent    Left  Speed
+08:43:52  
+08:43:52    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+08:43:52  100  2921  100  2921    0     0  35901      0 --:--:-- --:--:-- --:--:-- 36061
+08:43:52  + [[ 0 -ne 0 ]]
+08:43:52  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/utility.yaml
+08:43:52    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+08:43:52                                   Dload  Upload   Total   Spent    Left  Speed
+08:43:52  
+08:43:52    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+08:43:52    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+08:43:52  curl: (22) The requested URL returned error: 404
+08:43:52  + [[ 22 -ne 0 ]]
+08:43:52  + echo 'No utility.yaml found in the imac-policies.'
+08:43:52  No utility.yaml found in the imac-policies.
+08:43:52  + set -e
+08:43:52  + '[' -f trivy-ignores/utility.yaml ']'
+08:43:52  + cp trivy-ignores/global.yaml .trivyignore.yaml
+08:43:52  ++ find . -type f -iname 'requirements*.txt' '!' -iname requirements-dev.txt
+08:43:52  + requirements_files=./requirements.txt
+08:43:52  + command -v /home/jenkins/anaconda3/bin/conda
+08:43:52  + echo 'Activating Conda python312'
+08:43:52  Activating Conda python312
+08:43:52  + set +x
+08:43:52  + pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov pip-tools
+08:43:53  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+08:43:53  Requirement already satisfied: pip-tools in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (7.7.0)
+08:43:53  Requirement already satisfied: build>=1.0.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (1.6.1)
+08:43:53  Requirement already satisfied: click>=8 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (8.1.7)
+08:43:53  Requirement already satisfied: pip>=26.2.2 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (26.3.1)
+08:43:53  Requirement already satisfied: pyproject_hooks in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (1.3.3)
+08:43:53  Requirement already satisfied: setuptools in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (84.0.0)
+08:43:53  Requirement already satisfied: wheel in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (0.48.0)
+08:43:53  Requirement already satisfied: packaging>=24.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from build>=1.0.0->pip-tools) (24.1)
+08:43:53  + for requirement_file in $requirements_files
+08:43:53  ++ dirname ./requirements.txt
+08:43:53  + scandir=./scan
+08:43:53  + scanfile=./scan/requirements.txt
+08:43:53  + mkdir ./scan
+08:43:53  + cp ./requirements.txt ./scan/requirements.in
+08:43:53  + python -m piptools compile ./scan/requirements.in -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --strip-extras
+08:44:01  #
+08:44:01  # This file is autogenerated by pip-compile with Python 3.12
+08:44:01  # by the following command:
+08:44:01  #
+08:44:01  #    pip-compile --index-url=https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --strip-extras --trusted-host=repo.platform.aws.hhsoig.gov ./scan/requirements.in
+08:44:01  #
+08:44:01  --index-url https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+08:44:01  --trusted-host repo.platform.aws.hhsoig.gov
+08:44:01  
+08:44:01  boto3==1.45.2
+08:44:01      # via -r scan/requirements.in
+08:44:01  botocore==1.45.2
+08:44:01      # via
+08:44:01      #   boto3
+08:44:01      #   s3transfer
+08:44:01  certifi==2026.11.20
+08:44:01      # via requests
+08:44:01  cffi==2.1.1
+08:44:01      # via
+08:44:01      #   cryptography
+08:44:01      #   pynacl
+08:44:01  charset-normalizer==3.5.3
+08:44:01      # via requests
+08:44:01  coverage==7.18.0
+08:44:01      # via pytest-cov
+08:44:01  cryptography==51.0.1
+08:44:01      # via pyjwt
+08:44:01  idna==3.22
+08:44:01      # via requests
+08:44:01  iniconfig==2.3.1
+08:44:01      # via pytest
+08:44:01  jmespath==1.1.0
+08:44:01      # via
+08:44:01      #   boto3
+08:44:01      #   botocore
+08:44:01  packaging==26.4
+08:44:01      # via pytest
+08:44:01  pluggy==1.7.0
+08:44:01      # via
+08:44:01      #   pytest
+08:44:01      #   pytest-cov
+08:44:01  pycparser==3.12
+08:44:01      # via cffi
+08:44:01  pygithub==2.11.0
+08:44:01      # via -r scan/requirements.in
+08:44:01  pygments==2.21.0
+08:44:01      # via pytest
+08:44:01  pyjwt==2.15.1
+08:44:01      # via pygithub
+08:44:01  pynacl==1.6.2
+08:44:01      # via pygithub
+08:44:01  pytest==9.2.0
+08:44:01      # via
+08:44:01      #   -r scan/requirements.in
+08:44:01      #   pytest-cov
+08:44:01  pytest-cov==7.1.0
+08:44:01      # via -r scan/requirements.in
+08:44:01  python-dateutil==4.0.0
+08:44:01      # via botocore
+08:44:01  requests==2.34.2
+08:44:01      # via
+08:44:01      #   -r scan/requirements.in
+08:44:01      #   pygithub
+08:44:01  s3transfer==0.19.4
+08:44:01      # via boto3
+08:44:01  typing-extensions==4.16.0
+08:44:01      # via pygithub
+08:44:01  tzdata==2026.6
+08:44:01      # via python-dateutil
+08:44:01  urllib3==2.8.1
+08:44:01      # via
+08:44:01      #   botocore
+08:44:01      #   pygithub
+08:44:01      #   requests
+08:44:01  + echo 'Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...'
+08:44:01  Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...
+08:44:01  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity CRITICAL,HIGH --exit-code 1 ./scan/requirements.txt
+08:44:02  2026-12-17T14:44:02Z	INFO	[vuln] Vulnerability scanning is enabled
+08:44:02  2026-12-17T14:44:02Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
+08:44:03  
+08:44:03  Report Summary
+08:44:03  
+08:44:03  ┌──────────────────┬──────┬─────────────────┐
+08:44:03  │      Target      │ Type │ Vulnerabilities │
+08:44:03  ├──────────────────┼──────┼─────────────────┤
+08:44:03  │ requirements.txt │ pip  │        0        │
+08:44:03  └──────────────────┴──────┴─────────────────┘
+08:44:03  Legend:
+08:44:03  - '-': Not scanned
+08:44:03  - '0': Clean (no security findings detected)
+08:44:03  
+08:44:03  + [[ PR-39 == \m\a\i\n ]]
+08:44:03  + rm -Rf ./scan
+08:44:03  [Pipeline] }
+08:44:03  [Pipeline] // withEnv
+08:44:03  [Pipeline] }
+08:44:03  [Pipeline] // stage
+08:44:03  [Pipeline] }
+08:44:03  [Pipeline] // ws
+08:44:03  [Pipeline] }
+08:44:03  [Pipeline] // node
+08:44:04  [Pipeline] ws
+08:44:04  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:44:04  [Pipeline] {
+08:44:04  [Pipeline] dir
+08:44:04  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1/admin/scripts
+08:44:04  [Pipeline] {
+08:44:04  [Pipeline] sh
+08:44:05  + /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target IMAC .terraform
+08:44:05  ======================================
+08:44:05  WORKSPACE STORAGE VALIDATION
+08:44:05  ======================================
+08:44:05  Configured root: /home/jenkins/workspace
+08:44:05  Resolved root: /home/jenkins/workspace
+08:44:05  Current directory: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1/admin/scripts
+08:44:05  Jenkins workspace: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:44:05  Jenkins node: utility
+08:44:05  Mount point: /home/jenkins/workspace
+08:44:05  Filesystem type: xfs
+08:44:05  Filesystem source: /dev/mapper/VolGroup00-varVol
+08:44:05  ERROR: Workspace root is not on an NFS filesystem.
+08:44:05  Cleanup stopped to protect local storage.
+08:44:05  [Pipeline] }
+08:44:05  [Pipeline] // dir
+08:44:05  [Pipeline] }
+08:44:05  [Pipeline] // ws
+08:44:05  [Pipeline] }
+08:44:05  [Pipeline] // script
+08:44:06  [Pipeline] }
+08:44:06  [Pipeline] // stage
+08:44:06  [Pipeline] stage
+08:44:06  [Pipeline] { (Declarative: Post Actions)
+08:44:06  [Pipeline] echo
+08:44:06  EFS Cleanup failed. Check console output for details.
+08:44:06  [Pipeline] }
+08:44:06  [Pipeline] // stage
+08:44:06  [Pipeline] }
+08:44:07  [Pipeline] // withEnv
+08:44:07  [Pipeline] }
+08:44:07  [Pipeline] // node
+08:44:08  [JTE][@CleanUp - governance/cleanup_ws.call]
+08:44:08  [Pipeline] node
+08:44:08  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+08:44:09  [Pipeline] {
+08:44:09  [Pipeline] ws
+08:44:09  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/1
+08:44:09  [Pipeline] {
+08:44:09  [Pipeline] stage
+08:44:09  [Pipeline] { (Cleanup Workspace)
+08:44:09  [Pipeline] echo
+08:44:09  Build status is SUCCESS. Cleaning workspace to free up disk space...
+08:44:09  [Pipeline] deleteDir
+08:44:10  [Pipeline] }
+08:44:10  [Pipeline] // stage
+08:44:10  [Pipeline] }
+08:44:10  [Pipeline] // ws
+08:44:10  [Pipeline] }
+08:44:10  [Pipeline] // node
+08:44:11  [Pipeline] End of Pipeline
+08:44:11  ERROR: script returned exit code 1
+08:44:12  
+08:44:12  GitHub has been notified of this commit’s build result
+08:44:12  
+08:44:13  Finished: FAILURE
