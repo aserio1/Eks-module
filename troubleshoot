@@ -1,32 +1,71 @@
-sh-5.2$ ls -l /home/jenkins/anaconda3/envs/python312/bin/python3
-
-df -hT /home/jenkins/workspace
-ls: cannot access '/home/jenkins/anaconda3/envs/python312/bin/python3': Permission denied
-df: /home/jenkins/workspace: Permission denied
-sh-5.2$ df -hT
-Filesystem                     Type      Size  Used Avail Use% Mounted on
-devtmpfs                       devtmpfs  4.0M     0  4.0M   0% /dev
-tmpfs                          tmpfs     3.9G     0  3.9G   0% /dev/shm
-tmpfs                          tmpfs     1.6G  8.8M  1.6G   1% /run
-efivarfs                       efivarfs  128K  2.7K  121K   3% /sys/firmware/efi/efivars
-/dev/nvme0n1p1                 xfs        20G  3.6G   17G  18% /
-/dev/mapper/VolGroup00-optVol  xfs        25G  957M   24G   4% /opt
-/dev/mapper/VolGroup00-homeVol xfs        10G  105M  9.9G   2% /home
-/dev/mapper/VolGroup00-tmpVol  xfs        15G  140M   15G   1% /tmp
-/dev/mapper/VolGroup00-varVol  xfs        40G  3.0G   38G   8% /var
-/dev/mapper/VolGroup00-logVol  xfs        20G  197M   20G   1% /var/log
-/dev/nvme0n1p128               vfat       10M  1.3M  8.7M  13% /boot/efi
-127.0.0.1:/                    nfs4      8.0E  939G  8.0E   1% /jenkins_jobs
-sh-5.2$ du -sh /home/jenkins/workspace
-du: cannot access '/home/jenkins/workspace': Permission denied
-sh-5.2$ ls -lah /home/jenkins/workspace/IMAC
-ls: cannot access '/home/jenkins/workspace/IMAC': Permission denied
-sh-5.2$ 
-
-
-also did you see this in the PR vidoe 
-JENKINS_JOBS_DIR="/var/jenkins_jobs"
-# Create local workspace
-mkdir -p $JENKINS_JOBS_DIR
-
-$JENKINS_JOBS_DIR:/home/jenkins/workspace 
+bash-5.2$ ls -lah /home/jenkins    
+total 52M
+drwxr-xr-x.    1 jenkins jenkins 4.0K Dec 17 21:07 .
+drwxr-xr-x.    1 root    root      21 Dec 10 22:08 ..
+drwxr-xr-x.    1 jenkins jenkins   17 Dec 10 22:08 .aws
+drwxr-xr-x.    1 jenkins jenkins   24 Dec 16 23:52 .cache
+drwxr-xr-x.    3 jenkins jenkins   18 Dec 17 14:52 .config
+drwxr-xr-x.    3 jenkins jenkins   20 Dec 16 23:52 .groovy
+drwxr-xr-x.    3 jenkins jenkins   19 Dec 16 23:52 .java
+-rw-r--r--.    1 jenkins jenkins    0 Dec 16 23:52 .lastStarted
+-rw-r--r--.    1 jenkins jenkins    1 Dec 17 20:14 .owner
+drwx------.    2 jenkins jenkins   48 Dec 17 00:00 .ssh
+drwxr-xr-x.    6 jenkins jenkins  190 Dec 17 14:07 caches
+-rwxrwxrwx.    1 jenkins jenkins  15K Dec 10 22:03 casc.yaml
+-rw-r--r--.    1 jenkins jenkins  17K Dec 16 23:52 config.xml
+-rw-r--r--.    1 jenkins jenkins  39K Dec 17 12:08 credentials.xml
+drwxr-xr-x.    6 jenkins jenkins   46 Dec 17 21:03 fingerprints
+-rw-r--r--.    1 jenkins jenkins  156 Dec 16 23:52 hudson.model.UpdateCenter.xml
+-rw-r--r--.    1 jenkins jenkins 1.3K Dec 17 00:08 hudson.plugins.emailext.ExtendedEmailPublisher.xml
+-rw-r--r--.    1 jenkins jenkins  370 Dec 16 23:52 hudson.plugins.git.GitTool.xml
+-rw-r--r--.    1 jenkins jenkins  570 Dec 16 23:52 hudson.plugins.sonar.SonarGlobalConfiguration.xml
+-rw-r--r--.    1 jenkins jenkins  381 Dec 16 23:52 hudson.plugins.timestamper.TimestamperConfig.xml
+-rw-------.    1 jenkins jenkins 1.7K Dec 16 23:52 identity.key.enc
+drwxr-xr-x.    1 jenkins jenkins   35 Dec 10 22:09 init.groovy.d
+-rw-r--r--.    1 jenkins jenkins  729 Dec 16 23:52 io.jenkins.plugins.credentials.secretsmanager.config.PluginConfiguration.xml
+-rw-r--r--.    1 jenkins jenkins    7 Dec 16 23:52 jenkins.install.InstallUtil.lastExecVersion
+-rw-r--r--.    1 jenkins jenkins    7 Dec 16 23:52 jenkins.install.UpgradeWizard.state
+-rw-r--r--.    1 jenkins jenkins  188 Dec 16 23:52 jenkins.model.JenkinsLocationConfiguration.xml
+-rw-r--r--.    1 jenkins jenkins  493 Dec 16 23:52 jenkins.security.QueueItemAuthenticatorConfiguration.xml
+-rwxr-xr-x.    1 jenkins jenkins  917 Dec 10 22:03 jenkins.sh
+-rw-r--r--.    1 jenkins jenkins  171 Dec 16 23:52 jenkins.telemetry.Correlator.xml
+-rw-rw-rw-.    1 jenkins jenkins  52M Dec  2 04:15 jenkins.war
+drwxr-xr-x. 1056 jenkins jenkins  78K Dec 16 21:46 jobs
+drwxr-xr-x.    2 jenkins jenkins   39 Dec 16 23:52 log
+drwxr-xr-x.    4 jenkins jenkins  170 Dec 17 17:23 logs
+-rw-r--r--.    1 jenkins jenkins 1.1K Dec 16 23:52 nodeMonitors.xml
+drwxr-xr-x.   13 jenkins jenkins  158 Dec 17 12:08 nodes
+-rw-r--r--.    1 jenkins jenkins 1.8K Dec 16 23:52 org.boozallen.plugins.jte.init.governance.TemplateGlobalConfig.xml
+-rw-r--r--.    1 jenkins jenkins  320 Dec 16 23:52 org.jenkinsci.plugins.gitclient.GitHostKeyVerificationConfiguration.xml
+drwxr-xr-x.    3 jenkins jenkins   57 Dec 16 23:55 org.jenkinsci.plugins.github_branch_source.GitHubSCMProbe.cache
+-rw-r--r--.    1 jenkins jenkins 2.9K Dec 16 23:52 org.jenkinsci.plugins.globalEventsPlugin.GlobalEventsPlugin.xml
+-rw-r--r--.    1 jenkins jenkins  208 Dec 17 21:04 org.jenkinsci.plugins.workflow.flow.FlowExecutionList.xml
+-rw-r--r--.    1 jenkins jenkins  315 Dec 16 23:52 org.jenkinsci.plugins.workflow.flow.GlobalDefaultFlowDurabilityLevel.xml
+drwxr-xr-x.    1 jenkins jenkins 4.0K Dec 16 23:52 plugins
+-rwxrwxrwx.    1 jenkins jenkins  709 Dec 10 22:03 plugins.txt
+-rw-r--r--.    1 jenkins jenkins  261 Dec 17 21:07 queue.xml
+-rw-r--r--.    1 jenkins jenkins  14K Dec 16 23:52 saml-idp-metadata.xml
+-rw-r--r--.    1 jenkins jenkins 2.7K Dec 16 23:55 saml-jenkins-keystore.jks
+-rw-r--r--.    1 jenkins jenkins  623 Dec 16 23:55 saml-jenkins-keystore.xml
+-rw-r--r--.    1 jenkins jenkins 6.0K Dec 17 20:26 saml-sp-metadata.xml
+-rw-r--r--.    1 jenkins jenkins  903 Dec 16 23:52 scriptApproval.xml
+-rw-r--r--.    1 jenkins jenkins   64 Dec 16 23:52 secret.key
+-rw-r--r--.    1 jenkins jenkins    0 Dec 16 23:52 secret.key.not-so-secret
+drwx------.    2 jenkins jenkins 4.0K Dec 17 03:44 secrets
+drwxr-xr-x.    2 jenkins jenkins  176 Dec 16 23:52 updates
+drwxr-xr-x.    2 jenkins jenkins   24 Dec 16 23:52 userContent
+drwxr-xr-x.   22 jenkins jenkins 4.0K Dec 17 18:00 users
+drwxr-xr-x.   10 jenkins jenkins 4.0K Dec 16 23:52 war
+bash-5.2$ df -hT
+Filesystem                    Type     Size  Used Avail Use% Mounted on
+overlay                       overlay   40G  3.0G   38G   8% /
+tmpfs                         tmpfs     64M     0   64M   0% /dev
+shm                           tmpfs     64M     0   64M   0% /dev/shm
+/dev/mapper/VolGroup00-varVol xfs       40G  3.0G   38G   8% /etc/hosts
+127.0.0.1:/                   nfs4     8.0E  939G  8.0E   1% /home/jenkins/jobs
+tmpfs                         tmpfs    4.0K     0  4.0K   0% /proc/acpi
+bash-5.2$ ls -lah /home/jenkins/workspace
+ls: cannot access '/home/jenkins/workspace': No such file or directory
+bash-5.2$ ls -lah /var/jenkins_jobs
+ls: cannot access '/var/jenkins_jobs': No such file or directory
+bash-5.2$ 
