@@ -22,3 +22,11 @@ du: cannot access '/home/jenkins/workspace': Permission denied
 sh-5.2$ ls -lah /home/jenkins/workspace/IMAC
 ls: cannot access '/home/jenkins/workspace/IMAC': Permission denied
 sh-5.2$ 
+
+
+also did you see this in the PR vidoe 
+JENKINS_JOBS_DIR="/var/jenkins_jobs"
+# Create local workspace
+mkdir -p $JENKINS_JOBS_DIR
+
+$JENKINS_JOBS_DIR:/home/jenkins/workspace 
