@@ -1,66 +1,86 @@
-Output for Jenkins controller
-#####################################
-sh-5.2$ find /home/jenkins/workspace -type d -name ".terraform" -print
-find: ‘/home/jenkins/workspace’: Permission denied
+sh-5.2$ df -hT
+Filesystem                     Type      Size  Used Avail Use% Mounted on
+devtmpfs                       devtmpfs  4.0M     0  4.0M   0% /dev
+tmpfs                          tmpfs     3.9G     0  3.9G   0% /dev/shm
+tmpfs                          tmpfs     1.6G  8.8M  1.6G   1% /run
+efivarfs                       efivarfs  128K  2.7K  121K   3% /sys/firmware/efi/efivars
+/dev/nvme0n1p1                 xfs        20G  3.6G   17G  18% /
+/dev/mapper/VolGroup00-homeVol xfs        10G  105M  9.9G   2% /home
+/dev/mapper/VolGroup00-tmpVol  xfs        15G  140M   15G   1% /tmp
+/dev/mapper/VolGroup00-varVol  xfs        40G  2.9G   38G   8% /var
+/dev/mapper/VolGroup00-optVol  xfs        25G  955M   25G   4% /opt
+/dev/mapper/VolGroup00-logVol  xfs        20G  210M   20G   2% /var/log
+/dev/nvme0n1p128               vfat       10M  1.3M  8.7M  13% /boot/efi
+127.0.0.1:/                    nfs4      8.0E  939G  8.0E   1% /jenkins_jobs
+sh-5.2$ du -xh --max-depth=1 /var | sort -hr | head -20
+du: cannot read directory '/var/cache/ldconfig': Permission denied
+du: cannot read directory '/var/cache/private': Permission denied
+du: cannot read directory '/var/db/sudo': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/Vault': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/daemons': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/dynamicconfig': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/i-0bc0d68fbb3834a61': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/i-0fcb9cc45e1e0e861': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/ipc': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/localcommands': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/runtimeconfig': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/i-0383c84d0d627ba64': Permission denied
+du: cannot read directory '/var/lib/amazon/ssm/telemetry': Permission denied
+du: cannot read directory '/var/lib/chrony': Permission denied
+du: cannot read directory '/var/lib/nfs/statd': Permission denied
+du: cannot read directory '/var/lib/portables': Permission denied
+du: cannot read directory '/var/lib/private': Permission denied
+du: cannot read directory '/var/lib/selinux/final': Permission denied
+du: cannot read directory '/var/lib/selinux/targeted/active': Permission denied
+du: cannot read directory '/var/lib/sss/db': Permission denied
+du: cannot read directory '/var/lib/sss/deskprofile': Permission denied
+du: cannot read directory '/var/lib/sss/pipes/private': Permission denied
+du: cannot read directory '/var/lib/sss/secrets': Permission denied
+du: cannot read directory '/var/lib/postfix': Permission denied
+du: cannot read directory '/var/lib/containerd': Permission denied
+du: cannot read directory '/var/lib/gssproxy/clients': Permission denied
+du: cannot read directory '/var/lib/gssproxy/rcache': Permission denied
+du: cannot read directory '/var/lib/docker': Permission denied
+du: cannot read directory '/var/spool/postfix/active': Permission denied
+du: cannot read directory '/var/spool/postfix/bounce': Permission denied
+du: cannot read directory '/var/spool/postfix/corrupt': Permission denied
+du: cannot read directory '/var/spool/postfix/defer': Permission denied
+du: cannot read directory '/var/spool/postfix/deferred': Permission denied
+du: cannot read directory '/var/spool/postfix/flush': Permission denied
+du: cannot read directory '/var/spool/postfix/hold': Permission denied
+du: cannot read directory '/var/spool/postfix/incoming': Permission denied
+du: cannot read directory '/var/spool/postfix/maildrop': Permission denied
+du: cannot read directory '/var/spool/postfix/private': Permission denied
+du: cannot read directory '/var/spool/postfix/public': Permission denied
+du: cannot read directory '/var/spool/postfix/saved': Permission denied
+du: cannot read directory '/var/spool/postfix/trace': Permission denied
+du: cannot read directory '/var/spool/cron': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-systemd-resolved.service-2IMWH3': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-policy-routes@ens5.service-yQvvLY': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-systemd-logind.service-ZCDZSv': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-dbus-broker.service-gquEE2': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-postfix.service-ySPUNd': Permission denied
+du: cannot read directory '/var/tmp/systemd-private-ca50e344b7d649f192158116655764bd-chronyd.service-ZpVkkX': Permission denied
+222M    /var
+199M    /var/cache
+23M     /var/lib
+24K     /var/spool
+4.0K    /var/tmp
+0       /var/yp
+0       /var/preserve
+0       /var/opt
+0       /var/nis
+0       /var/local
+0       /var/kerberos
+0       /var/games
+0       /var/ftp
+0       /var/empty
+0       /var/db
+0       /var/adm
+0       /var/account
+sh-5.2$ du -sh /var/jenkins_jobs
+du: cannot access '/var/jenkins_jobs': No such file or directory
 sh-5.2$ sudo docker exec -it jenkins bash
-bash-5.2$ find /home/jenkins/workspace -type d -name ".terraform" -print
-find: '/home/jenkins/workspace': No such file or directory
-bash-5.2$ find /home/jenkins/workspace/IMAC -type d -mmin +1440 -print
-find: '/home/jenkins/workspace/IMAC': No such file or directory
-bash-5.2$ du -h --max-depth=3 /home/jenkins/workspace | sort -hr | head -30
-du: cannot access '/home/jenkins/workspace': No such file or directory
-bash-5.2$ 
-
-
-output for jenkins agent 
-#######################################
-sh-5.2$ sudo docker exec -it jenkins bash
-[root@5ed2d3124e08 jenkins]# su jenkins
-bash-5.2$ find /home/jenkins/workspace -type d -name ".terraform" -print
-bash-5.2$ find /home/jenkins/workspace/IMAC -type d -mmin +1440 -print
-find: ‘/home/jenkins/workspace/IMAC’: No such file or directory
-bash-5.2$ du -h --max-depth=3 /home/jenkins/workspace | sort -hr | head -30
-0       /home/jenkins/workspace
-bash-5.2$ 
-
-
-
-
-output for utility agent
-##############
-sh-5.2$ sudo docker exec -it jenkins bash
-[root@00a59a338964 jenkins]# su jenkins
-bash-5.2$ find /home/jenkins/workspace -type d -name ".terraform" -print
-bash-5.2$ find /home/jenkins/workspace/IMAC -type d -mmin +1440 -print
-bash-5.2$ du -h --max-depth=3 /home/jenkins/workspace | sort -hr | head -30
-1.3M    /home/jenkins/workspace
-612K    /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
-588K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main
-300K    /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/.git
-276K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.git
-192K    /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/.git/objects
-168K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.git/objects
-108K    /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/audits
-108K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/audits
-100K    /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/admin
-100K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/admin
-80K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/audits/scripts
-80K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/admin/scripts
-80K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/audits/scripts
-80K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/admin/scripts
-68K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/.git/hooks
-68K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.git/hooks
-28K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/coder
-28K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/audits/pipelines
-28K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/coder
-28K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/audits/pipelines
-20K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/old-data
-20K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/admin/pipelines
-20K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/old-data
-20K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/admin/pipelines
-16K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/diagnostics/scripts
-16K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/diagnostics
-16K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/diagnostics/scripts
-16K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/diagnostics
-12K     /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39/security/asshole-assess
+bash-5.2$ du -sh /var/jenkins_jobs
+du: cannot access '/var/jenkins_jobs': No such file or directory
 bash-5.2$ 
