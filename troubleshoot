@@ -2,7 +2,7 @@ def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBE
 
 pipeline {
     agent {
-        label jte.keywords.project
+        label 'built-in'
     }
 
     triggers {
@@ -61,8 +61,3 @@ pipeline {
         }
     }
 }
-
-
-i think this pipeline is fine, here is what my teammate said the     agent {
-        label jte.keywords.project
-    }  has to change to use the built in agene and this is the path /home/jenkins/jobs and target the .terraform and IMAC workspace for delete 
