@@ -1,2 +1,68 @@
-sudo docker inspect jenkins \
-  --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+
+pipeline {
+    agent {
+        label jte.keywords.project
+    }
+
+    triggers {
+        cron('0 2 * * 1-5')
+    }
+
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
+
+        stage('Run Workspace Cleanup') {
+            steps {
+                echo "Starting Local Workspace Cleanup..."
+
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
+
+                    ws("${customPath}") {
+                        dir("admin/scripts") {
+                            sh """
+                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Workspace Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'Workspace Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
+
+
+i think this pipeline is fine, here is what my teammate said the     agent {
+        label jte.keywords.project
+    }  has to change to use the built in agene and this is the path /home/jenkins/jobs and target the .terraform and IMAC workspace for delete 
