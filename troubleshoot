@@ -1,27 +1,1211 @@
-bash-5.2$ du -sh /home/jenkins/workspace
-668K    /home/jenkins/workspace
-bash-5.2$ du -sm /home/jenkins/workspace
-1       /home/jenkins/workspace
-bash-5.2$ du -h --max-depth=2 /home/jenkins/workspace | sort -hr | head -30
-668K    /home/jenkins/workspace
-588K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main
-276K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.git
-108K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/audits
-100K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/admin
-28K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/coder
-20K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/old-data
-16K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/diagnostics
-12K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/security
-4.0K    /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS
-4.0K    /home/jenkins/workspace/IMAC
-4.0K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.github
-0       /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@tmp
-bash-5.2$ ls -lah /home/jenkins/workspace
-total 84K
-drwxr-xr-x.  5 jenkins jenkins  124 Dec 18 07:11 .
-drwxr-xr-x.  1 jenkins jenkins 4.0K Dec 18 02:00 ..
-drwx------. 10 jenkins jenkins 4.0K Dec 18 02:00 AC_IMAC_Jenkins_Cleanup_EFS_main
-drwx------.  2 jenkins jenkins    6 Dec 18 02:00 AC_IMAC_Jenkins_Cleanup_EFS_main@tmp
-drwx------.  3 jenkins jenkins   38 Dec 18 02:00 IMAC
--rw-------.  1 jenkins jenkins  76K Dec 18 07:11 workspaces.txt
-bash-5.2$ 
+def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
+
+pipeline {
+    agent {
+        label jte.keywords.project
+    }
+
+    triggers {
+        cron('0 2 * * 1-5')
+    }
+
+    stages {
+        stage('Disable Concurrent Builds') {
+            steps {
+                echo "Disabling Concurrent Builds"
+
+                script {
+                    disable_concurrent_builds()
+                }
+            }
+        }
+
+        stage('Checkout') {
+            steps {
+                script {
+                    git_checkout()
+                }
+            }
+        }
+
+        stage('Run Workspace Cleanup') {
+            steps {
+                echo "Starting Local Workspace Cleanup..."
+
+                script {
+                    setup()
+                    sast(true)
+                    unit_test(false)
+                    scan_dependencies()
+
+                    ws("${customPath}") {
+                        dir("admin/scripts") {
+                            sh """
+                                /home/jenkins/anaconda3/envs/python312/bin/python3 cleanup_jenkins_efs.py --target "IMAC" .terraform --dry-run
+                            """
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    post {
+        success {
+            echo 'Workspace Cleanup completed successfully!'
+        }
+
+        failure {
+            echo 'Workspace Cleanup failed. Check console output for details.'
+            // email_via_sns()
+        }
+    }
+}
+
+
+
+
+
+
+############################
+
+#!/usr/bin/env python3
+
+# Clean local Jenkins agent workspaces.
+# Recursively discover and remove .terraform directories.
+# Clean targeted stale PR workspaces older than one day.
+# Protect Jenkins job metadata, build history and current workspace.
+
+import argparse
+import os
+import re
+import shutil
+import time
+
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from threading import Lock
+
+
+ROOT_DIR = "/home/jenkins/workspace"
+
+MAX_WORKERS = 8
+STALE_DAYS = 1
+MAX_SIZE_SECONDS = 120
+
+PROTECTED_DIRS = {
+    "jobs",
+    "builds",
+    "terraform-mirror",
+    ".jenkins-cwagent",
+    "secrets",
+    "credentials",
+}
+
+PROTECTED_FILES = {
+    "config.xml",
+    "build.xml",
+    "nextBuildNumber",
+    "credentials.xml",
+    "copy_parameters.py",
+}
+
+SKIP_DIRS = {
+    ".git",
+    ".svn",
+    ".hg",
+    "node_modules",
+    "__pycache__",
+    ".venv",
+    "venv",
+    ".cache",
+    ".mypy_cache",
+    ".pytest_cache",
+    ".tox",
+    ".gradle",
+    ".m2",
+    ".idea",
+    ".vscode",
+}
+
+TARGET_WORKSPACES = set()
+PROTECTED_WORKSPACES = set()
+
+print_lock = Lock()
+
+
+def log(message):
+    with print_lock:
+        print(message, flush=True)
+
+
+def parse_arguments():
+    parser = argparse.ArgumentParser(
+        description="Clean local Jenkins agent workspaces."
+    )
+
+    parser.add_argument(
+        "--root",
+        default=ROOT_DIR,
+        help="Jenkins local workspace root directory",
+    )
+
+    parser.add_argument(
+        "--target",
+        nargs="+",
+        required=True,
+        help="Cleanup targets, for example IMAC .terraform",
+    )
+
+    parser.add_argument(
+        "--dry-run",
+        action="store_true",
+        help="Discover cleanup candidates without deleting them",
+    )
+
+    args = parser.parse_args()
+
+    for target in args.target:
+        if (
+            not target.strip()
+            or target in {".", ".."}
+            or any(char in target for char in "/\\*?")
+        ):
+            parser.error(f"Invalid cleanup target: {target}")
+
+    return args
+
+
+def format_size(size, complete=True):
+    """Display sizes using appropriate units."""
+
+    if size >= 1024 ** 3:
+        result = f"{size / (1024 ** 3):.2f} GB"
+
+    elif size >= 1024 ** 2:
+        result = f"{size / (1024 ** 2):.2f} MB"
+
+    elif size >= 1024:
+        result = f"{size / 1024:.2f} KB"
+
+    else:
+        result = f"{size} B"
+
+    if not complete:
+        result += " (PARTIAL)"
+
+    return result
+
+
+def is_inside(path, parent):
+    try:
+        return os.path.commonpath(
+            [path, parent]
+        ) == parent
+
+    except ValueError:
+        return False
+
+
+def initialize_protected_workspaces():
+    """Protect the currently executing Jenkins workspace."""
+
+    workspace = os.environ.get("WORKSPACE")
+
+    if workspace:
+        workspace = os.path.realpath(workspace)
+
+        PROTECTED_WORKSPACES.add(workspace)
+        PROTECTED_WORKSPACES.add(workspace + "@tmp")
+
+    script_workspace = os.path.realpath(
+        os.path.join(
+            os.path.dirname(__file__),
+            "..",
+            "..",
+        )
+    )
+
+    PROTECTED_WORKSPACES.add(script_workspace)
+    PROTECTED_WORKSPACES.add(script_workspace + "@tmp")
+
+
+def is_protected(path):
+    """Protect Jenkins metadata and the current workspace."""
+
+    path = os.path.abspath(path)
+
+    relative_path = os.path.relpath(
+        path,
+        ROOT_DIR,
+    )
+
+    parts = relative_path.split(os.sep)
+
+    if any(
+        part.lower() in PROTECTED_DIRS
+        for part in parts
+    ):
+        return True
+
+    for workspace in PROTECTED_WORKSPACES:
+        if is_inside(path, workspace):
+            return True
+
+    return False
+
+
+def contains_current_workspace(path):
+    path = os.path.abspath(path)
+
+    return any(
+        is_inside(workspace, path)
+        for workspace in PROTECTED_WORKSPACES
+    )
+
+
+def contains_job_metadata(path):
+    """Prevent deletion of Jenkins job metadata."""
+
+    try:
+        with os.scandir(path) as entries:
+            for entry in entries:
+
+                if entry.name in PROTECTED_FILES:
+                    return True
+
+                if entry.name.lower() in PROTECTED_DIRS:
+                    return True
+
+    except OSError:
+        return True
+
+    return False
+
+
+def get_dir_size_fast(path):
+    """Measure regular file sizes without following symlinks."""
+
+    total = 0
+    complete = True
+
+    deadline = time.monotonic() + MAX_SIZE_SECONDS
+
+    stack = [path]
+
+    while stack:
+
+        if time.monotonic() >= deadline:
+            complete = False
+            break
+
+        current = stack.pop()
+
+        try:
+            with os.scandir(current) as entries:
+
+                for entry in entries:
+
+                    if time.monotonic() >= deadline:
+                        return total, False
+
+                    try:
+                        if entry.is_symlink():
+                            continue
+
+                        if entry.is_file(
+                            follow_symlinks=False
+                        ):
+                            total += entry.stat(
+                                follow_symlinks=False
+                            ).st_size
+
+                        elif entry.is_dir(
+                            follow_symlinks=False
+                        ):
+                            if not os.path.ismount(
+                                entry.path
+                            ):
+                                stack.append(entry.path)
+
+                    except OSError:
+                        complete = False
+
+        except OSError:
+            complete = False
+
+    return total, complete
+
+
+def safe_cleanup_path(path):
+    """Ensure cleanup remains inside the local workspace."""
+
+    candidate = os.path.abspath(path)
+
+    if candidate == ROOT_DIR:
+        return False
+
+    if not is_inside(candidate, ROOT_DIR):
+        return False
+
+    if os.path.islink(candidate):
+        return False
+
+    if os.path.realpath(candidate) != candidate:
+        return False
+
+    if not os.path.isdir(candidate):
+        return False
+
+    if os.path.ismount(candidate):
+        return False
+
+    if is_protected(candidate):
+        return False
+
+    if contains_current_workspace(candidate):
+        return False
+
+    return True
+
+
+def get_workspace_target(path):
+    """Identify the team associated with a workspace."""
+
+    relative_path = os.path.relpath(
+        path,
+        ROOT_DIR,
+    )
+
+    first_part = relative_path.split(os.sep)[0].upper()
+
+    for target in sorted(
+        TARGET_WORKSPACES,
+        key=len,
+        reverse=True,
+    ):
+
+        if first_part == target:
+            return target
+
+        prefixes = (
+            f"{target}_",
+            f"{target}-",
+            f"{target} ",
+            f"C_{target}_",
+            f"AC_{target}_",
+        )
+
+        if first_part.startswith(prefixes):
+            return target
+
+    return None
+
+
+def is_team_folder(path):
+    relative_path = os.path.relpath(
+        path,
+        ROOT_DIR,
+    )
+
+    parts = relative_path.split(os.sep)
+
+    return (
+        len(parts) == 1
+        and parts[0].upper() in TARGET_WORKSPACES
+    )
+
+
+def is_target_workspace(path):
+    """Identify supported Jenkins PR workspace layouts."""
+
+    target = get_workspace_target(path)
+
+    if not target:
+        return False
+
+    if is_team_folder(path):
+        return False
+
+    relative_path = os.path.relpath(
+        path,
+        ROOT_DIR,
+    )
+
+    parts = relative_path.split(os.sep)
+
+    # Preserve main branch workspaces.
+    if any(
+        part.lower() == "main"
+        for part in parts
+    ):
+        return False
+
+    # Flat Jenkins workspace layout.
+    #
+    # Example:
+    # C_IMAC_Jenkins_Cleanup_EFS_PR-39
+    #
+    if len(parts) == 1:
+        return bool(
+            re.search(
+                r"PR-\d+(?:@\d+)?(?:@tmp)?$",
+                parts[0],
+                re.IGNORECASE,
+            )
+        )
+
+    # Nested Jenkins workspace layout.
+    #
+    # Example:
+    # IMAC/Job Name/PR-39/8
+    #
+    if (
+        len(parts) == 4
+        and parts[0].upper() == target
+        and re.fullmatch(
+            r"PR-\d+",
+            parts[2],
+            re.IGNORECASE,
+        )
+        and parts[3].isdigit()
+    ):
+        return True
+
+    # Support repeated branch folder layout.
+    if (
+        len(parts) == 5
+        and parts[0].upper() == target
+        and re.fullmatch(
+            r"PR-\d+",
+            parts[2],
+            re.IGNORECASE,
+        )
+        and parts[2] == parts[3]
+        and parts[4].isdigit()
+    ):
+        return True
+
+    return False
+
+
+def safe_workspace_path(path, cutoff):
+    """Validate a stale workspace before cleanup."""
+
+    if not safe_cleanup_path(path):
+        return False
+
+    if not is_target_workspace(path):
+        return False
+
+    if contains_job_metadata(path):
+        return False
+
+    try:
+        return os.path.getmtime(path) < cutoff
+
+    except OSError:
+        return False
+
+
+def inspect_workspace(path, cutoff=None):
+    """
+    Inspect a cleanup candidate.
+
+    Reject protected metadata, nested mounts and,
+    when a cutoff is supplied, recently modified files.
+    """
+
+    total = 0
+
+    deadline = time.monotonic() + MAX_SIZE_SECONDS
+
+    stack = [path]
+
+    while stack:
+
+        if time.monotonic() >= deadline:
+            return False, total
+
+        current = stack.pop()
+
+        try:
+            if os.path.ismount(current):
+                return False, total
+
+            if (
+                cutoff is not None
+                and os.path.getmtime(current) >= cutoff
+            ):
+                return False, total
+
+            with os.scandir(current) as entries:
+
+                for entry in entries:
+
+                    if time.monotonic() >= deadline:
+                        return False, total
+
+                    if (
+                        entry.name in PROTECTED_FILES
+                        or entry.name.lower()
+                        in PROTECTED_DIRS
+                    ):
+                        return False, total
+
+                    if entry.is_symlink():
+                        continue
+
+                    stat_result = entry.stat(
+                        follow_symlinks=False
+                    )
+
+                    if (
+                        cutoff is not None
+                        and stat_result.st_mtime >= cutoff
+                    ):
+                        return False, total
+
+                    if entry.is_dir(
+                        follow_symlinks=False
+                    ):
+                        stack.append(entry.path)
+
+                    elif entry.is_file(
+                        follow_symlinks=False
+                    ):
+                        total += stat_result.st_size
+
+        except OSError:
+            return False, total
+
+    return True, total
+
+
+def find_terraform_dirs(root, stats):
+    """Recursively discover .terraform directories."""
+
+    try:
+        with os.scandir(root) as entries:
+
+            for entry in entries:
+
+                if not entry.is_dir(
+                    follow_symlinks=False
+                ):
+                    continue
+
+                stats["scanned"] += 1
+
+                path = entry.path
+
+                if is_protected(path):
+                    continue
+
+                if os.path.ismount(path):
+                    continue
+
+                if entry.name == ".terraform":
+
+                    if safe_cleanup_path(path):
+                        log(f"FOUND Terraform: {path}")
+                        yield path
+
+                else:
+                    yield from find_terraform_dirs(
+                        path,
+                        stats,
+                    )
+
+    except OSError as error:
+        stats["errors"] += 1
+
+        log(
+            f"Cannot access {root}: {error}"
+        )
+
+
+def find_stale_workspaces(root, cutoff, stats):
+    """Discover stale workspaces for selected teams."""
+
+    stack = [root]
+
+    while stack:
+
+        current = stack.pop()
+
+        try:
+            with os.scandir(current) as entries:
+
+                for entry in entries:
+
+                    if not entry.is_dir(
+                        follow_symlinks=False
+                    ):
+                        continue
+
+                    stats["scanned"] += 1
+
+                    path = entry.path
+
+                    if entry.name in SKIP_DIRS:
+                        continue
+
+                    if entry.name == ".terraform":
+                        continue
+
+                    if is_protected(path):
+                        continue
+
+                    if os.path.ismount(path):
+                        continue
+
+                    if not get_workspace_target(path):
+                        continue
+
+                    if safe_workspace_path(
+                        path,
+                        cutoff,
+                    ):
+                        log(f"FOUND Workspace: {path}")
+                        yield path
+
+                    else:
+                        stack.append(path)
+
+        except OSError as error:
+            stats["errors"] += 1
+
+            log(
+                f"Cannot access {current}: {error}"
+            )
+
+
+def process_terraform(path, dry_run):
+    """Process one Terraform directory."""
+
+    result = {
+        "path": path,
+        "deleted": False,
+        "size": 0,
+        "error": False,
+        "skipped": False,
+    }
+
+    try:
+        if (
+            os.path.basename(path) != ".terraform"
+            or not safe_cleanup_path(path)
+        ):
+            result["skipped"] = True
+            return result
+
+        safe, size = inspect_workspace(path)
+
+        if not safe:
+            result["skipped"] = True
+
+            log(
+                f"SKIPPED Terraform: {path}"
+            )
+
+            return result
+
+        result["size"] = size
+
+        if dry_run:
+
+            log(
+                f"DRY RUN - Would delete Terraform: "
+                f"{path} ({format_size(size)})"
+            )
+
+            return result
+
+        if not safe_cleanup_path(path):
+            result["skipped"] = True
+            return result
+
+        shutil.rmtree(path)
+
+        if os.path.lexists(path):
+            raise OSError(
+                "Terraform directory still exists"
+            )
+
+        result["deleted"] = True
+
+        log(
+            f"DELETED Terraform: {path} "
+            f"({format_size(size)})"
+        )
+
+    except OSError as error:
+        result["error"] = True
+
+        log(
+            f"FAILED Terraform: {path}: {error}"
+        )
+
+    return result
+
+
+def process_workspace(path, cutoff, dry_run):
+    """Process one stale targeted workspace."""
+
+    result = {
+        "path": path,
+        "target": get_workspace_target(path),
+        "deleted": False,
+        "size": 0,
+        "error": False,
+        "skipped": False,
+    }
+
+    try:
+        if not safe_workspace_path(
+            path,
+            cutoff,
+        ):
+            result["skipped"] = True
+            return result
+
+        safe, size = inspect_workspace(
+            path,
+            cutoff,
+        )
+
+        if not safe:
+            result["skipped"] = True
+
+            log(
+                f"SKIPPED Workspace: {path} "
+                f"(recent activity or protected content)"
+            )
+
+            return result
+
+        result["size"] = size
+
+        if dry_run:
+
+            log(
+                f"DRY RUN - Would delete Workspace: "
+                f"{path} ({format_size(size)})"
+            )
+
+            return result
+
+        if not safe_workspace_path(
+            path,
+            cutoff,
+        ):
+            result["skipped"] = True
+            return result
+
+        shutil.rmtree(path)
+
+        if os.path.lexists(path):
+            raise OSError(
+                "Workspace directory still exists"
+            )
+
+        result["deleted"] = True
+
+        log(
+            f"DELETED Workspace: {path} "
+            f"({format_size(size)})"
+        )
+
+    except OSError as error:
+        result["error"] = True
+
+        log(
+            f"FAILED Workspace: {path}: {error}"
+        )
+
+    return result
+
+
+def remove_nested_candidates(paths):
+    """Avoid processing nested cleanup candidates twice."""
+
+    selected = []
+
+    for path in sorted(
+        set(paths),
+        key=lambda item: (
+            item.count(os.sep),
+            item,
+        ),
+    ):
+
+        if any(
+            is_inside(path, parent)
+            for parent in selected
+        ):
+            continue
+
+        selected.append(path)
+
+    return selected
+
+
+def main():
+
+    global ROOT_DIR
+    global TARGET_WORKSPACES
+
+    args = parse_arguments()
+
+    ROOT_DIR = os.path.realpath(args.root)
+
+    TARGET_WORKSPACES = {
+        target.upper()
+        for target in args.target
+        if target.lower() != ".terraform"
+    }
+
+    clean_terraform = any(
+        target.lower() == ".terraform"
+        for target in args.target
+    )
+
+    cutoff = time.time() - (
+        STALE_DAYS * 86400
+    )
+
+    # Restrict cleanup to the confirmed local agent root.
+    if (
+        ROOT_DIR != "/home/jenkins/workspace"
+        or not os.path.isdir(ROOT_DIR)
+    ):
+        log(
+            f"ERROR: Invalid local workspace root: "
+            f"{ROOT_DIR}"
+        )
+
+        return 1
+
+    initialize_protected_workspaces()
+
+    terraform_stats = {
+        "scanned": 0,
+        "errors": 0,
+    }
+
+    workspace_stats = {
+        "scanned": 0,
+        "errors": 0,
+    }
+
+    terraform_paths = []
+    workspace_paths = []
+
+    workspace_results = []
+    terraform_results = []
+
+    terraform_deleted = 0
+    failed_deletions = 0
+    skipped_deletions = 0
+
+    mode = (
+        "DRY RUN"
+        if args.dry_run
+        else "DELETE"
+    )
+
+    log("======================================")
+    log("JENKINS LOCAL WORKSPACE CLEANUP")
+    log("======================================")
+
+    log(
+        f"Jenkins node: "
+        f"{os.environ.get('NODE_NAME', 'unknown')}"
+    )
+
+    log(f"Scanning: {ROOT_DIR}")
+    log(f"Targets: {', '.join(args.target)}")
+    log(f"Cleanup mode: {mode}")
+    log(f"Workspace retention: {STALE_DAYS} day(s)")
+
+    log("Calculating initial size...")
+
+    initial_size, initial_complete = (
+        get_dir_size_fast(ROOT_DIR)
+    )
+
+    log(
+        f"Initial size: "
+        f"{format_size(initial_size, initial_complete)}"
+    )
+
+    if clean_terraform:
+
+        log(
+            "Scanning for .terraform directories..."
+        )
+
+        terraform_paths = list(
+            find_terraform_dirs(
+                ROOT_DIR,
+                terraform_stats,
+            )
+        )
+
+        terraform_paths = remove_nested_candidates(
+            terraform_paths
+        )
+
+    if TARGET_WORKSPACES:
+
+        log(
+            "Scanning targeted workspaces: "
+            + ", ".join(sorted(TARGET_WORKSPACES))
+        )
+
+        workspace_paths = list(
+            find_stale_workspaces(
+                ROOT_DIR,
+                cutoff,
+                workspace_stats,
+            )
+        )
+
+        workspace_paths = remove_nested_candidates(
+            workspace_paths
+        )
+
+    log(
+        f"Terraform directories scanned: "
+        f"{terraform_stats['scanned']}"
+    )
+
+    log(
+        f"Workspace directories scanned: "
+        f"{workspace_stats['scanned']}"
+    )
+
+    log(
+        f"Found {len(terraform_paths)} "
+        f".terraform directories"
+    )
+
+    log(
+        f"Found {len(workspace_paths)} "
+        f"stale workspaces"
+    )
+
+    # Do not delete anything if discovery was incomplete.
+    scan_errors = (
+        terraform_stats["errors"]
+        + workspace_stats["errors"]
+    )
+
+    if scan_errors and not args.dry_run:
+
+        log(
+            "ERROR: Workspace discovery was incomplete. "
+            "No cleanup performed."
+        )
+
+        return 1
+
+    log("Cleaning targeted workspaces...")
+
+    with ThreadPoolExecutor(
+        max_workers=MAX_WORKERS
+    ) as executor:
+
+        futures = [
+            executor.submit(
+                process_workspace,
+                path,
+                cutoff,
+                args.dry_run,
+            )
+            for path in workspace_paths
+        ]
+
+        for future in as_completed(futures):
+            workspace_results.append(
+                future.result()
+            )
+
+    deleted_workspaces = [
+        result["path"]
+        for result in workspace_results
+        if result["deleted"]
+    ]
+
+    remaining_terraform = []
+
+    for path in terraform_paths:
+
+        removed_with_workspace = any(
+            is_inside(path, workspace)
+            for workspace in deleted_workspaces
+        )
+
+        if removed_with_workspace:
+            terraform_deleted += 1
+
+        else:
+            remaining_terraform.append(path)
+
+    log("Cleaning Terraform directories...")
+
+    with ThreadPoolExecutor(
+        max_workers=MAX_WORKERS
+    ) as executor:
+
+        futures = [
+            executor.submit(
+                process_terraform,
+                path,
+                args.dry_run,
+            )
+            for path in remaining_terraform
+        ]
+
+        for future in as_completed(futures):
+            terraform_results.append(
+                future.result()
+            )
+
+    terraform_deleted += sum(
+        1
+        for result in terraform_results
+        if result["deleted"]
+    )
+
+    all_results = (
+        workspace_results
+        + terraform_results
+    )
+
+    failed_deletions = sum(
+        1
+        for result in all_results
+        if result["error"]
+    )
+
+    skipped_deletions = sum(
+        1
+        for result in all_results
+        if result["skipped"]
+    )
+
+    # Count only successfully deleted data.
+    # Terraform removed with a workspace is not counted twice.
+    freed_space = sum(
+        result["size"]
+        for result in all_results
+        if result["deleted"]
+    )
+
+    log("Calculating final size...")
+
+    final_size, final_complete = (
+        get_dir_size_fast(ROOT_DIR)
+    )
+
+    if (
+        failed_deletions
+        or skipped_deletions
+        or scan_errors
+        or not initial_complete
+        or not final_complete
+    ):
+        status = "PARTIAL"
+
+    elif args.dry_run:
+        status = "DRY RUN"
+
+    elif not terraform_paths and not workspace_paths:
+        status = "NO CANDIDATES FOUND"
+
+    else:
+        status = "SUCCESS"
+
+    dry_run_suffix = (
+        " (DRY RUN)"
+        if args.dry_run
+        else ""
+    )
+
+    log("")
+    log("======================================")
+    log("CLEANUP SUMMARY")
+    log("======================================")
+
+    log(
+        f"Terraform directories found   : "
+        f"{len(terraform_paths)}"
+    )
+
+    log(
+        f"Terraform directories deleted : "
+        f"{terraform_deleted}{dry_run_suffix}"
+    )
+
+    for target in sorted(TARGET_WORKSPACES):
+
+        found = sum(
+            1
+            for path in workspace_paths
+            if get_workspace_target(path) == target
+        )
+
+        deleted = sum(
+            1
+            for result in workspace_results
+            if result["target"] == target
+            and result["deleted"]
+        )
+
+        log(
+            f"{target + ' workspaces found':30}: "
+            f"{found}"
+        )
+
+        log(
+            f"{target + ' workspaces deleted':30}: "
+            f"{deleted}{dry_run_suffix}"
+        )
+
+    log(
+        f"Failed deletions              : "
+        f"{failed_deletions}"
+    )
+
+    log(
+        f"Initial size                  : "
+        f"{format_size(initial_size, initial_complete)}"
+    )
+
+    log(
+        f"Final size                    : "
+        f"{format_size(final_size, final_complete)}"
+    )
+
+    log(
+        f"Freed space                   : "
+        f"{format_size(freed_space)}"
+    )
+
+    log(
+        f"Cleanup status                : "
+        f"{status}"
+    )
+
+    log("======================================")
+
+    return (
+        1
+        if failed_deletions or scan_errors
+        else 0
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
