@@ -1,22 +1,27 @@
-sh-5.2$ sudo docker exec -it jenkins bash
-[root@00a59a338964 jenkins]# su jenkins
-bash-5.2$ du -sh /var/jenkins_jobs
-du: cannot access '/var/jenkins_jobs': No such file or directory
-bash-5.2$ df -hT /var/jenkins_jobs
-df: /var/jenkins_jobs: No such file or directory
-bash-5.2$ sudo docker inspect jenkins \
-  --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
-/root/.aws/config -> /home/jenkins/.aws/host_config
-/var/jenkins_jobs -> /home/jenkins/workspace
-/var/run/docker.sock -> /var/run/docker.sock
-/agent_ssh.pem -> /home/jenkins/agent_ssh.pem
-/var/lib/docker/volumes/f43644ea9ec1c8691002415b7f45575246e723aae8dca4eb972e13497e40ee52/_data -> /var/lib/containers
-/root/.ssh/authorized_keys -> /home/jenkins/.ssh/host_authorized_keys
-
-bash-5.2$ df -hT /home/jenkins/workspace
-Filesystem                    Type  Size  Used Avail Use% Mounted on
-/dev/mapper/VolGroup00-varVol xfs    40G  8.2G   32G  21% /home/jenkins/workspace
-bash-5.2$ find /home/jenkins/workspace -type d -name ".terraform" -print
-bash-5.2$ find /home/jenkins/workspace/IMAC \
-  -type d -mmin +1440 -print
+bash-5.2$ du -sh /home/jenkins/workspace
+668K    /home/jenkins/workspace
+bash-5.2$ du -sm /home/jenkins/workspace
+1       /home/jenkins/workspace
+bash-5.2$ du -h --max-depth=2 /home/jenkins/workspace | sort -hr | head -30
+668K    /home/jenkins/workspace
+588K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main
+276K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.git
+108K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/audits
+100K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/admin
+28K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/coder
+20K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/old-data
+16K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/diagnostics
+12K     /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/security
+4.0K    /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS
+4.0K    /home/jenkins/workspace/IMAC
+4.0K    /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main/.github
+0       /home/jenkins/workspace/AC_IMAC_Jenkins_Cleanup_EFS_main@tmp
+bash-5.2$ ls -lah /home/jenkins/workspace
+total 84K
+drwxr-xr-x.  5 jenkins jenkins  124 Dec 18 07:11 .
+drwxr-xr-x.  1 jenkins jenkins 4.0K Dec 18 02:00 ..
+drwx------. 10 jenkins jenkins 4.0K Dec 18 02:00 AC_IMAC_Jenkins_Cleanup_EFS_main
+drwx------.  2 jenkins jenkins    6 Dec 18 02:00 AC_IMAC_Jenkins_Cleanup_EFS_main@tmp
+drwx------.  3 jenkins jenkins   38 Dec 18 02:00 IMAC
+-rw-------.  1 jenkins jenkins  76K Dec 18 07:11 workspaces.txt
 bash-5.2$ 
