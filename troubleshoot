@@ -1,448 +1,162 @@
-infrastructure/terraform/modules/jenkins_agent/variables.tf
-##################################################################
+infrastructure/terraform/modules/jenkins_agent/iam.tf
+#############################################
 ################################################################################
-# modules/jenkins_agent/variables.tf
-################################################################################
-
-variable "prefix" {
-  type        = string
-  description = "Prefix for all resources created."
-}
-
-variable "project" {
-  type        = string
-  description = "Project to associate the node with. Should contain letters and '-', no spaces."
-}
-
-variable "jenkins_main_url" {
-  type        = string
-  description = "URL of the ALB for the main Jenkins node"
-}
-
-variable "ami_id" {
-  type        = string
-  description = "Hardened AMI to build off of"
-}
-
-variable "subnet_ids" {
-  type        = list(string)
-  description = "Subnet to build in"
-}
-
-variable "instance_type" {
-  type        = string
-  description = "AWS EC2 Instance Type"
-  default     = "t3.medium"
-}
-
-variable "ebs_size" {
-  type        = number
-  description = "Size of the root EBS node"
-}
-
-variable "security_group_ids" {
-  type        = list(any)
-  description = "SGs to associate with the agent"
-}
-
-variable "jenkins_controller_policies" {
-  type        = set(string)
-  description = "Additional policies needed for each agent. Not used when agent_type is 'scanner'."
-  default     = []
-}
-
-variable "environments" {
-  type        = list(map(string))
-  description = "List of all ENVs. Not used when agent_type is 'scanner'."
-  default     = []
-}
-
-variable "username" {
-  type        = string
-  description = "Admin username of the main instance"
-  default     = "SVC-Jenkins-Agent"
-}
-
-variable "efs_mount_target" {
-  type        = string
-  description = "Mount point for the EFS volume."
-}
-
-variable "ecr_repo_account_id" {
-  type        = string
-  description = "AWS Account ID of the ECR repo to pull from"
-}
-
-variable "agent_image" {
-  type        = string
-  description = "Docker Image to use for the Jenkins Agents"
-  default     = "jenkins_agent"
-}
-
-variable "agent_tag" {
-  type        = string
-  description = "Which version of the docker image to use"
-  default     = "latest"
-}
-
-variable "tags" {
-  type        = map(string)
-  description = "Default tags to apply to resources"
-}
-
-variable "kms_key_arn" {
-  description = "KMS key ARN for EBS encryption"
-  type        = string
-}
-
-variable "agent_asg_instance_size" {
-  type        = number
-  description = "Size of the Jenkins agent ASG min/max. Not used when agent_type is 'scanner' — hardcoded to 1."
-  default     = 1
-}
-
-variable "always_on_agent_nodes" {
-  type        = list(string)
-  description = "Jenkins agent nodes that need to keep running. Not used when agent_type is 'scanner'."
-  default     = []
-}
-
-variable "agent_type" {
-  type        = string
-  description = "Type of Jenkins agent. Controls user_data template and IAM policies applied."
-  default     = "regular"
-
-  validation {
-    condition     = contains(["regular", "scanner"], var.agent_type)
-    error_message = "agent_type must be either 'regular' or 'scanner'."
-  }
-}
-
-variable "reports_bucket_arn" {
-  type        = string
-  description = "ARN of the S3 bucket where scanner reports are written. Required when agent_type is 'scanner'."
-  default     = null
-}
-
-
-
-
-infrastructure/terraform/variables.tf
-############################################
-################################################################################
-# jenkins/variables.tf
+# CloudWatch Disk Space Monitoring — Regular and Scanner Agents
 ################################################################################
 
-variable "prefix" {
-  type        = string
-  description = "Prefix for all resources created."
-}
+data "aws_iam_policy_document" "jenkins_agent_disk_monitoring" {
+  statement {
+    sid    = "PublishDiskMetrics"
+    effect = "Allow"
 
-variable "allowed_agents" {
-  type        = list(string)
-  description = "List of agents to deploy.  Should be in the form of $team_$environment."
-  default     = []
-}
+    actions = [
+      "cloudwatch:PutMetricData"
+    ]
 
-variable "jenkins_controller_size" {
-  type        = string
-  description = "Instance size of the controller node."
-}
+    resources = ["*"]
 
-variable "jenkins_docker_tag" {
-  type        = string
-  description = "Docker image tag for Jenkins agents"
-}
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["IMAC/Jenkins"]
+    }
+  }
 
-variable "jenkins_controller_docker_tag" {
-  type        = string
-  description = "Optional Docker image tag for Jenkins controller. Defaults to jenkins_docker_tag when not specified."
-  default     = null
-}
+  statement {
+    sid    = "DescribeInstanceTags"
+    effect = "Allow"
 
-variable "jenkins_idp_entity_id" {
-  type        = string
-  description = "The SP Entity Identifier of the authentication identity provider application for Jenkins"
-}
+    actions = [
+      "ec2:DescribeTags"
+    ]
 
-variable "jenkins_idp_metadata_url" {
-  type        = string
-  description = "The metadata url of the authentication identity provider application for Jenkins"
-}
-
-variable "monitored_agent" {
-  type        = string
-  description = "Agent name to be monitored"
-}
-
-variable "team_email" {
-  type        = string
-  description = "Team email address for Jenkins alerts"
-}
-variable "jenkins_email_subscriptions" {
-  type = list(object({
-    email         = string
-    filter_policy = map(list(string))
-  }))
-  description = "List of email subscriptions with their filter policies"
-}
-
-variable "base_ami_id" {
-  description = <<-EOT
-    Pinned AMI ID for Jenkins, shared by the OCIO team from account 415774707382.
-    This is intentionally NOT a dynamic lookup (see https://alm.aws.hhsoig.gov/browse/IMAC-1341:
-    a `most_recent` lookup picked up a newly-published AMI which was later deleted,
-    causing an ASG scale-up failure).
-
-    To update: use the current stable AMI ID from the OCIO team (via email/teams)
-    and bump this value via PR. Do not revert to a dynamic data source lookup.
-  EOT
-  type        = string
-
-  validation {
-    condition     = can(regex("^ami-[a-f0-9]{8,17}$", var.base_ami_id))
-    error_message = "base_ami_id must be a valid AMI ID (e.g. ami-0123456789abcdef0)."
+    resources = ["*"]
   }
 }
 
-variable "agent_asg_instance_size" {
-  type        = number
-  description = "Size of the Jenkins agent instance min/max size"
+resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+  name        = "${var.prefix}_jenkins_agent_disk_monitoring_${var.project}"
+  description = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+  policy      = data.aws_iam_policy_document.jenkins_agent_disk_monitoring.json
 }
 
-variable "efs_threshold_gib" {
-  description = "Size threshold in GiB at which to alarm"
-  type        = number
+resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = aws_iam_policy.jenkins_agent_disk_monitoring.arn
 }
 
-variable "always_on_agent_nodes" {
-  type        = list(string)
-  description = "Jenkins agent nodes that need to keep running in an environment"
-}
 
-variable "cw_retention" {
-  description = "Cloudwatch log group retention days"
-  type        = number
-}
 
-variable "enable_cloudwatch_build_logs" {
-  description = "Set to true|false to include the cloudwatch agent configuration"
-  type        = bool
-}
+infrastructure/terraform/modules/jenkins_agent/monitoring.tf
+########################################################
+################################################################################
+# modules/jenkins_agent/monitoring.tf
+################################################################################
 
-variable "opensearch_log_destination_arn" {
-  type        = string
-  description = "CloudWatch Logs destination in the IMAC LZA account. Empty disables the subscription."
-  default     = ""
-}
-variable "enable_jenkins_plugin_cache_sync" {
-  description = "Enable Production-only Jenkins plugin cache synchronization."
-  type        = bool
-  default     = false
-}
-
-variable "is_shared_owner" {
-  description = "Set to true in dev.tfvars so dev manages account-wide shared resources"
-  type        = bool
-  default     = false
-}
-
-infrastructure/terraform/monitoring.tf
-###############################################
-# ------------------------------------------------------------------------
-# Keep monitored agents up and running during off-hours
-# When instance scheduler brings the monitored agents down,
-# the alarm on the asg capacity kicks off and runs an action through
-# a lambda to bring the agent back online
-# ------------------------------------------------------------------------
-
-# Data source to find the agent ASG
-data "aws_autoscaling_groups" "monitored_agent" {
-  filter {
-    name   = "tag:Name"
-    values = ["${var.prefix}-Jenkins Agent - ${var.monitored_agent}"]
-  }
-}
-
-# utility lambda
-data "aws_lambda_function" "utility_lambda" {
-  function_name = "${var.prefix}-imac-scale-up-utility-agent-asg"
-}
-
-# EC2 Instance Status Check Alarm for Utility Agent
-resource "aws_cloudwatch_metric_alarm" "asg_capacity_alarm" {
-  alarm_name          = "${var.prefix}-${var.monitored_agent}-jenkins-agent-asg-zero-capacity-alarm"
-  comparison_operator = "LessThanThreshold"
-  evaluation_periods  = "3"
-  metric_name         = "GroupDesiredCapacity"
-  namespace           = "AWS/AutoScaling"
-  period              = "60"
-  statistic           = "Minimum"
-  threshold           = "1"
-  alarm_description   = "Alert when the ASG desired capacity is 0"
-  alarm_actions       = [aws_sns_topic.jenkins_alerts.arn, data.aws_lambda_function.utility_lambda.arn]
-  ok_actions          = [aws_sns_topic.jenkins_alerts.arn]
-  treat_missing_data  = "breaching"
-
-  dimensions = {
-    AutoScalingGroupName = length(data.aws_autoscaling_groups.monitored_agent.names) == 1 ? data.aws_autoscaling_groups.monitored_agent.names[0] : "No unique ASG found"
-  }
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins agent monitoring"
-  })
-
-  lifecycle {
-    ignore_changes = [dimensions]
-  }
-}
-
-# ------------------------------------------------------------------------
-# EFS storage utilization alarm
-# Monitor total EFS storage across all storage classes
-# DEV threshold: 15 GiB
-# PROD threshold: 150 GiB
-# ------------------------------------------------------------------------
-
-resource "aws_cloudwatch_metric_alarm" "efs_storagebytes_high" {
-  alarm_name          = "efs-${module.base_infrastructure.efs_file_system_id}-storagebytes-${var.efs_threshold_gib}GiB-daily"
-  alarm_description   = "Alarm when EFS total storage reaches or exceeds ${var.efs_threshold_gib} GiB"
-  namespace           = "AWS/EFS"
-  metric_name         = "StorageBytes"
+# Monitor local EBS filesystem utilization on regular and scanner agents.
+resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+  alarm_name          = "${var.prefix}-jenkins-agent-${var.agent_type}-${var.project}-disk-usage-high"
+  alarm_description   = "Alert when local EBS disk utilization on Jenkins ${var.agent_type} agent ${var.project} reaches or exceeds 80 percent."
+  namespace           = "IMAC/Jenkins"
+  metric_name         = "disk_used_percent"
   comparison_operator = "GreaterThanOrEqualToThreshold"
-  threshold           = local.efs_threshold_bytes
-
-  # EFS publishes storage metrics every 15 minutes
-  period              = 900
+  threshold           = 80
+  period              = 60
   statistic           = "Maximum"
   evaluation_periods  = 1
   datapoints_to_alarm = 1
+  unit                = "Percent"
 
   dimensions = {
-    FileSystemId = module.base_infrastructure.efs_file_system_id
-    StorageClass = "Total"
+    AutoScalingGroupName = aws_autoscaling_group.jenkins_agent_node.name
   }
 
   actions_enabled    = true
-  treat_missing_data = "ignore"
+  treat_missing_data = "notBreaching"
 
   alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
+    var.jenkins_alerts_sns_topic_arn
   ]
 
   ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
+    var.jenkins_alerts_sns_topic_arn
   ]
 
-  tags = merge(local.tags, {
-    Purpose = "Jenkins EFS storage monitoring"
+  tags = merge(var.tags, {
+    Purpose   = "Jenkins agent local EBS disk space monitoring"
+    AgentType = var.agent_type
+    Project   = var.project
   })
 }
 
+
+infrastructure/terraform/modules/jenkins_agent/variables.tf
+###########################################################
+variable "jenkins_alerts_sns_topic_arn" {
+  type        = string
+  description = "SNS topic ARN for Jenkins agent disk space monitoring alerts."
+}
+
+
+infrastructure/terraform/modules/jenkins_agent/scripts/user_data.tpl
+#####################################################################
 # ------------------------------------------------------------------------
-# Jenkins CloudWatch heartbeat monitoring
-# Track heartbeat log events received by CloudWatch
+# CloudWatch Agent — Local EBS Disk Space Monitoring
 # ------------------------------------------------------------------------
+echo "Configuring CloudWatch Agent for disk space monitoring..."
 
-resource "aws_cloudwatch_log_metric_filter" "jenkins_heartbeat" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
+mkdir -p /opt/aws/amazon-cloudwatch-agent/etc
 
-  name           = "${var.prefix}-jenkins-heartbeat"
-  log_group_name = "/imac/jenkins/${var.prefix}/heartbeat"
-
-  pattern = "JENKINS_CW_HEARTBEAT"
-
-  metric_transformation {
-    name      = "JenkinsHeartbeat"
-    namespace = "IMAC/Jenkins"
-    value     = "1"
+cat << 'EOF' > /opt/aws/amazon-cloudwatch-agent/etc/jenkins-disk-monitoring.json
+{
+  "agent": {
+    "metrics_collection_interval": 60,
+    "run_as_user": "root"
+  },
+  "metrics": {
+    "namespace": "IMAC/Jenkins",
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
+    },
+    "aggregation_dimensions": [
+      ["AutoScalingGroupName"]
+    ],
+    "metrics_collected": {
+      "disk": {
+        "measurement": [
+          "used_percent"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": [
+          "/",
+          "/var"
+        ],
+        "ignore_file_system_types": [
+          "sysfs",
+          "devtmpfs",
+          "tmpfs",
+          "overlay",
+          "squashfs",
+          "nfs",
+          "nfs4"
+        ],
+        "drop_device": true
+      }
+    }
   }
 }
+EOF
 
+/opt/aws/amazon-cloudwatch-agent/bin/amazon-cloudwatch-agent-ctl \
+  -a fetch-config \
+  -m ec2 \
+  -s \
+  -c file:/opt/aws/amazon-cloudwatch-agent/etc/jenkins-disk-monitoring.json
+
+systemctl enable amazon-cloudwatch-agent
+
+echo "CloudWatch Agent disk space monitoring configured successfully."
 # ------------------------------------------------------------------------
-# Jenkins CloudWatch missing logs alarm
-# Alert when heartbeat logs stop arriving for 5 minutes
-# ------------------------------------------------------------------------
 
-resource "aws_cloudwatch_metric_alarm" "jenkins_logs_missing" {
-  count = var.enable_cloudwatch_build_logs ? 1 : 0
-
-  alarm_name = "${var.prefix}-jenkins-cloudwatch-logs-missing"
-
-  alarm_description = "No Jenkins heartbeat logs received in CloudWatch for 5 consecutive minutes. Check Jenkins controller, CloudWatch Agent container, IAM permissions and log delivery."
-
-  namespace           = "IMAC/Jenkins"
-  metric_name         = "JenkinsHeartbeat"
-  statistic           = "Sum"
-  period              = 60
-  evaluation_periods  = 5
-  datapoints_to_alarm = 5
-
-  comparison_operator = "LessThanThreshold"
-  threshold           = 1
-
-  treat_missing_data = "breaching"
-
-  alarm_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  ok_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  insufficient_data_actions = [
-    aws_sns_topic.jenkins_alerts.arn
-  ]
-
-  tags = merge(local.tags, {
-    Purpose = "Jenkins CloudWatch log delivery monitoring"
-  })
-}
-
-# ==============================================================================
-# 2. ECR PULL-THROUGH CACHE FAILURE ALERTS (Deployed once via dev state)
-# ==============================================================================
-
-resource "aws_cloudwatch_event_rule" "ecr_ptc_failure" {
-  count       = var.is_shared_owner ? 1 : 0
-  name        = "ecr-pull-through-cache-failures"
-  description = "Triggers when ECR BatchImportUpstreamImage fails with an errorCode"
-
-  event_pattern = jsonencode({
-    source      = ["aws.ecr"]
-    detail-type = ["AWS API Call via CloudTrail"]
-    detail = {
-      eventSource = ["ecr.amazonaws.com"]
-      eventName   = ["BatchImportUpstreamImage"]
-      errorCode = [{
-        exists = true
-      }]
-    }
-  })
-
-  tags = merge(local.tags, {
-    Purpose = "Alert on failing ECR BatchImportUpstreamImage events"
-  })
-}
-
-resource "aws_cloudwatch_event_target" "sns" {
-  count     = var.is_shared_owner ? 1 : 0
-  rule      = aws_cloudwatch_event_rule.ecr_ptc_failure[0].name
-  target_id = "SendToJenkinsAlerts"
-  arn       = aws_sns_topic.jenkins_alerts.arn
-
-  input_transformer {
-    input_paths = {
-      account   = "$.account"
-      region    = "$.region"
-      error     = "$.detail.errorCode"
-      message   = "$.detail.errorMessage"
-      repo      = "$.detail.requestParameters.repositoryName"
-      principal = "$.detail.userIdentity.arn"
-    }
-
-    input_template = "\"ECR Pull-Through Cache failed in <account> (<region>) for repo '<repo>'. Error: <error> - <message>. Caller: <principal>\""
-  }
-}
 
