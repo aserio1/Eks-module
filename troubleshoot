@@ -1,8 +1,39 @@
-this is how tag is used 
+################################################################################
+# modules/jenkins_agent/monitoring.tf
+################################################################################
 
-variable "tags" {
-  type        = map(string)
-  description = "Default tags to apply to resources"
+# Monitor local EBS filesystem utilization on regular and scanner agents.
+resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+  alarm_name          = "${var.prefix}-jenkins-agent-${var.agent_type}-${var.project}-disk-usage-high"
+  alarm_description   = "Alert when local EBS disk utilization on Jenkins ${var.agent_type} agent ${var.project} reaches or exceeds 80 percent."
+  namespace           = "IMAC/Jenkins"
+  metric_name         = "disk_used_percent"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = 80
+  period              = 60
+  statistic           = "Maximum"
+  evaluation_periods  = 1
+  datapoints_to_alarm = 1
+  unit                = "Percent"
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.jenkins_agent_node.name
+  }
+
+  actions_enabled    = true
+  treat_missing_data = "notBreaching"
+
+  alarm_actions = [
+    var.jenkins_alerts_sns_topic_arn
+  ]
+
+  ok_actions = [
+    var.jenkins_alerts_sns_topic_arn
+  ]
+
+  tags = merge(var.tags, {
+    Purpose      = "Jenkins agent local EBS disk space monitoring"
+    AgentType    = var.agent_type
+    AgentProject = var.project
+  })
 }
-
- tags                        = local.tags
