@@ -1,943 +1,1055 @@
-def customPath = "workspace/${env.JOB_NAME.replace('%2F','/')}/${env.BUILD_NUMBER}"
-
-pipeline {
-    agent {
-        label 'built-in'
-    }
-
-    triggers {
-        cron('0 2 * * 1-5')
-    }
-
-    stages {
-        stage('Disable Concurrent Builds') {
-            steps {
-                echo "Disabling Concurrent Builds"
-
-                script {
-                    disable_concurrent_builds()
-                }
-            }
-        }
-
-        stage('Checkout') {
-            steps {
-                script {
-                    git_checkout()
-                }
-            }
-        }
-
-        stage('Run EFS Cleanup') {
-            steps {
-                echo "Starting EFS Cleanup..."
-
-                script {
-                    setup()
-                    sast(true)
-                    unit_test(false)
-                    scan_dependencies()
-
-                    ws("${customPath}") {
-                        dir("admin/scripts") {
-                            sh """
-                                python3 -u cleanup_jenkins_efs.py --target "IMAC" .terraform
-                            """
-                        }
-                    }
-                }
-            }
-        }
-    }
-
-    post {
-        success {
-            echo 'EFS Cleanup completed successfully!'
-        }
-
-        failure {
-            echo 'EFS Cleanup failed. Check console output for details.'
-            // email_via_sns()
-        }
-    }
-}
-
-
-
-
-##############################
-#!/usr/bin/env python3
-
-# Recursively remove .terraform directories of any age.
-# Remove stale targeted PR workspaces older than 1 day.
-# Protect Jenkins job history and main workspaces.
-
-import argparse
-import os
-import shutil
-import time
-from concurrent.futures import ThreadPoolExecutor, as_completed
-from threading import Lock
-
-
-ROOT_DIR = "/home/jenkins/workspace"
-MAX_WORKERS = 8
-STALE_DAYS = 1
-MAX_SCAN_SECONDS = 600
-MAX_SIZE_SECONDS = 120
-PROGRESS_INTERVAL = 5000
-
-TERRAFORM_DRY_RUN = False
-WORKSPACE_DRY_RUN = False
-
-TARGET_WORKSPACES = set()
-CLEAN_TERRAFORM = False
-
-SKIP_DIRS = {
-    ".git", ".svn", ".hg", "node_modules", "__pycache__",
-    ".venv", "venv", ".cache", ".mypy_cache", ".pytest_cache",
-    ".tox", ".gradle", ".m2", ".idea", ".vscode"
-}
-
-PROTECTED_DIRS = {
-    "jobs",
-    "builds",
-    ".jenkins-cwagent"
-}
-
-PROTECTED_FILES = {
-    "config.xml",
-    "build.xml",
-    "nextBuildNumber"
-}
-
-PROTECTED_WORKSPACES = set()
-
-print_lock = Lock()
-
-
-def parse_arguments():
-    """Receive cleanup targets from the Jenkinsfile."""
-
-    parser = argparse.ArgumentParser(
-        description="Jenkins EFS workspace cleanup"
-    )
-
-    parser.add_argument(
-        "--target",
-        nargs="+",
-        required=True,
-        help="Workspace names and/or .terraform"
-    )
-
-    args = parser.parse_args()
-
-    for target in args.target:
-
-        if (
-            not target.strip()
-            or target in {".", ".."}
-            or "/" in target
-            or "\\" in target
-            or "*" in target
-            or "?" in target
-        ):
-            parser.error(f"Invalid cleanup target: {target}")
-
-    return args
-
-
-def log(message):
-    with print_lock:
-        print(message, flush=True)
-
-
-def format_size(size, complete=True):
-    value = f"{size / (1024 ** 3):.2f} GB"
-
-    if not complete:
-        value += " (PARTIAL)"
-
-    return value
-
-
-def is_inside(path, parent):
-    return os.path.commonpath([path, parent]) == parent
-
-
-def initialize_protected_workspaces():
-    """Calculate protected workspace paths once."""
-
-    current_workspace = os.environ.get("WORKSPACE")
-
-    if current_workspace:
-        current_workspace = os.path.realpath(current_workspace)
-
-        PROTECTED_WORKSPACES.add(current_workspace)
-        PROTECTED_WORKSPACES.add(current_workspace + "@tmp")
-
-    script_workspace = os.path.realpath(
-        os.path.join(os.path.dirname(__file__), "..", "..")
-    )
-
-    PROTECTED_WORKSPACES.add(script_workspace)
-    PROTECTED_WORKSPACES.add(script_workspace + "@tmp")
-
-
-def is_protected(path):
-    """Protect Jenkins history and the current workspace."""
-
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    if any(part.lower() in PROTECTED_DIRS for part in parts):
-        return True
-
-    for workspace in PROTECTED_WORKSPACES:
-        if is_inside(path, workspace):
-            return True
-
-    return False
-
-
-def contains_current_workspace(path):
-    return any(
-        is_inside(workspace, path)
-        for workspace in PROTECTED_WORKSPACES
-    )
-
-
-def get_dir_size_fast(path, deadline):
-    """Measure regular file sizes without following symlinks."""
-
-    total = 0
-    complete = True
-    stack = [path]
-
-    while stack:
-
-        if time.monotonic() >= deadline:
-            return total, False
-
-        current = stack.pop()
-
-        try:
-            with os.scandir(current) as entries:
-
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        return total, False
-
-                    try:
-                        if entry.is_symlink():
-                            continue
-
-                        if entry.is_file(follow_symlinks=False):
-                            total += entry.stat(
-                                follow_symlinks=False
-                            ).st_size
-
-                        elif entry.is_dir(follow_symlinks=False):
-                            stack.append(entry.path)
-
-                    except OSError:
-                        complete = False
-
-        except OSError:
-            complete = False
-
-    return total, complete
-
-
-def safe_cleanup_path(path):
-    """Validate the deletion target."""
-
-    root = os.path.realpath(ROOT_DIR)
-    candidate = os.path.abspath(path)
-
-    if candidate == root:
-        return False
-
-    if not is_inside(candidate, root):
-        return False
-
-    if os.path.islink(candidate):
-        return False
-
-    if os.path.realpath(candidate) != candidate:
-        return False
-
-    if not os.path.isdir(candidate):
-        return False
-
-    if os.path.ismount(candidate):
-        return False
-
-    if is_protected(candidate):
-        return False
-
-    if contains_current_workspace(candidate):
-        return False
-
-    return True
-
-
-def safe_terraform_path(path):
-    """Only allow deletion of .terraform directories."""
-
-    if not CLEAN_TERRAFORM:
-        return False
-
-    if os.path.basename(path) != ".terraform":
-        return False
-
-    return safe_cleanup_path(path)
-
-
-def get_workspace_target(path):
-    """Identify which configured target owns a workspace."""
-
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    first = parts[0].upper()
-
-    for target in sorted(
-        TARGET_WORKSPACES,
-        key=len,
-        reverse=True
-    ):
-
-        if first == target:
-            return target
-
-        if first.startswith(
-            (
-                f"{target}_",
-                f"{target}-",
-                f"{target} ",
-                f"C_{target}_"
-            )
-        ):
-            return target
-
-    return None
-
-
-def is_target_workspace(path):
-    """Identify targeted PR workspace directories."""
-
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    first = parts[0].upper()
-    target = get_workspace_target(path)
-
-    if not target:
-        return False
-
-    # Flat PR workspace directories.
-    if len(parts) == 1:
-
-        if first == target:
-            return False
-
-        return "PR-" in first
-
-    # Nested PR build workspace directories.
-    if first == target and len(parts) in (4, 5):
-
-        if not parts[-1].isdigit():
-            return False
-
-        if not parts[2].startswith("PR-"):
-            return False
-
-        if len(parts) == 5 and parts[2] != parts[3]:
-            return False
-
-        return True
-
-    return False
-
-
-def inspect_workspace(path, cutoff, deadline):
-    """
-    Verify that a workspace is stale and contains
-    no Jenkins history or recently modified files.
-    """
-
-    stack = [path]
-    total = 0
-
-    while stack:
-
-        if time.monotonic() >= deadline:
-            return False, total
-
-        current = stack.pop()
-
-        try:
-            if os.path.ismount(current):
-                return False, total
-
-            if os.stat(current).st_mtime >= cutoff:
-                return False, total
-
-            with os.scandir(current) as entries:
-
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        return False, total
-
-                    if entry.name in PROTECTED_FILES:
-                        return False, total
-
-                    if entry.name.lower() in PROTECTED_DIRS:
-                        return False, total
-
-                    if entry.is_symlink():
-                        continue
-
-                    stat_result = entry.stat(
-                        follow_symlinks=False
-                    )
-
-                    if stat_result.st_mtime >= cutoff:
-                        return False, total
-
-                    if entry.is_dir(follow_symlinks=False):
-                        stack.append(entry.path)
-
-                    elif entry.is_file(follow_symlinks=False):
-                        total += stat_result.st_size
-
-        except OSError:
-            return False, total
-
-    return True, total
-
-
-def safe_workspace_path(path, cutoff):
-    """Validate a targeted PR workspace."""
-
-    if not is_target_workspace(path):
-        return False
-
-    if not safe_cleanup_path(path):
-        return False
-
-    relative = os.path.relpath(path, ROOT_DIR)
-    parts = relative.split(os.sep)
-
-    if any(part.lower() == "main" for part in parts):
-        return False
-
-    try:
-        if os.stat(path).st_mtime >= cutoff:
-            return False
-
-    except OSError:
-        return False
-
-    return True
-
-
-def find_cleanup_dirs(root, cutoff):
-    """Discover Terraform and targeted workspace directories."""
-
-    terraform_dirs = []
-    workspace_dirs = []
-
-    stack = [root]
-
-    scanned = 0
-    errors = 0
-    timed_out = False
-
-    deadline = time.monotonic() + MAX_SCAN_SECONDS
-
-    while stack:
-
-        if time.monotonic() >= deadline:
-            timed_out = True
-            break
-
-        current = stack.pop()
-        scanned += 1
-
-        if scanned % PROGRESS_INTERVAL == 0:
-            log(
-                f"Scanned: {scanned} | "
-                f"Terraform found: {len(terraform_dirs)} | "
-                f"Workspaces found: {len(workspace_dirs)}"
-            )
-
-        child_dirs = []
-
-        try:
-            with os.scandir(current) as entries:
-
-                for entry in entries:
-
-                    if time.monotonic() >= deadline:
-                        timed_out = True
-                        break
-
-                    try:
-                        if not entry.is_dir(
-                            follow_symlinks=False
-                        ):
-                            continue
-
-                        if entry.name in SKIP_DIRS:
-                            continue
-
-                        if entry.name.lower() in PROTECTED_DIRS:
-                            continue
-
-                        if is_protected(entry.path):
-                            continue
-
-                        # Terraform cleanup is enabled only
-                        # when .terraform is a supplied target.
-                        if entry.name == ".terraform":
-
-                            if CLEAN_TERRAFORM:
-                                terraform_dirs.append(entry.path)
-
-                            continue
-
-                        # Discover stale targeted PR workspaces.
-                        if is_target_workspace(entry.path):
-
-                            modified = entry.stat(
-                                follow_symlinks=False
-                            ).st_mtime
-
-                            if modified < cutoff:
-                                workspace_dirs.append(entry.path)
-
-                        # Continue scanning for nested Terraform.
-                        # Without the Terraform target, restrict
-                        # discovery to the selected team folders.
-                        if (
-                            not CLEAN_TERRAFORM
-                            and current == root
-                            and not get_workspace_target(entry.path)
-                        ):
-                            continue
-
-                        child_dirs.append(entry.path)
-
-                    except OSError as error:
-                        errors += 1
-
-                        log(
-                            f"Cannot inspect {entry.path}: {error}"
-                        )
-
-        except OSError as error:
-            errors += 1
-
-            log(f"Cannot access {current}: {error}")
-
-        # Prioritize selected workspaces during discovery.
-        child_dirs.sort(
-            key=lambda path: (
-                get_workspace_target(path) is not None
-            )
-        )
-
-        stack.extend(child_dirs)
-
-    return terraform_dirs, workspace_dirs, {
-        "scanned": scanned,
-        "errors": errors,
-        "timed_out": timed_out
-    }
-
-
-def process_terraform(path, deadline):
-    """Delete a Terraform directory."""
-
-    result = {
-        "deleted": False,
-        "size": 0,
-        "complete": True,
-        "error": False
-    }
-
-    if TERRAFORM_DRY_RUN:
-        return result
-
-    if not safe_terraform_path(path):
-
-        log(f"SKIPPED - Unsafe Terraform directory: {path}")
-
-        result["error"] = True
-        return result
-
-    size, complete = get_dir_size_fast(path, deadline)
-
-    try:
-        if not safe_terraform_path(path):
-            raise OSError("Terraform path failed validation")
-
-        shutil.rmtree(path)
-
-        if os.path.lexists(path):
-            raise OSError("Terraform directory still exists")
-
-        result["deleted"] = True
-        result["size"] = size
-        result["complete"] = complete
-
-        log(
-            f"DELETED - Terraform: {path} "
-            f"({format_size(size, complete)})"
-        )
-
-    except OSError as error:
-        result["error"] = True
-        result["complete"] = False
-
-        log(f"FAILED - Terraform: {path} ({error})")
-
-    return result
-
-
-def process_workspace(path, cutoff, deadline):
-    """Delete an eligible stale targeted PR workspace."""
-
-    result = {
-        "deleted": False,
-        "size": 0,
-        "complete": True,
-        "error": False,
-        "skipped": False
-    }
-
-    if WORKSPACE_DRY_RUN:
-        return result
-
-    if not safe_workspace_path(path, cutoff):
-        result["skipped"] = True
-        return result
-
-    eligible, size = inspect_workspace(
-        path,
-        cutoff,
-        deadline
-    )
-
-    if not eligible:
-        result["skipped"] = True
-        return result
-
-    try:
-        if not safe_workspace_path(path, cutoff):
-            result["skipped"] = True
-            return result
-
-        shutil.rmtree(path)
-
-        if os.path.lexists(path):
-            raise OSError("Workspace directory still exists")
-
-        result["deleted"] = True
-        result["size"] = size
-
-        target = get_workspace_target(path)
-
-        log(
-            f"DELETED - {target}: {path} "
-            f"({format_size(size)})"
-        )
-
-    except OSError as error:
-        result["error"] = True
-        result["complete"] = False
-
-        log(f"FAILED - Workspace: {path} ({error})")
-
-    return result
-
-
-def main():
-
-    global TARGET_WORKSPACES
-    global CLEAN_TERRAFORM
-
-    args = parse_arguments()
-
-    TARGET_WORKSPACES = {
-        target.strip().upper()
-        for target in args.target
-        if target.strip().lower() != ".terraform"
-    }
-
-    CLEAN_TERRAFORM = any(
-        target.strip().lower() == ".terraform"
-        for target in args.target
-    )
-
-    cutoff = time.time() - STALE_DAYS * 86400
-
-    if not os.path.isdir(ROOT_DIR) or os.path.islink(ROOT_DIR):
-        log(f"ERROR: Invalid workspace directory: {ROOT_DIR}")
-        raise SystemExit(1)
-
-    initialize_protected_workspaces()
-
-    log("======================================")
-    log("JENKINS EFS CLEANUP")
-    log("======================================")
-    log(f"Scanning: {ROOT_DIR}")
-    log(f"Targets: {', '.join(args.target)}")
-
-    if CLEAN_TERRAFORM:
-        log(
-            "Terraform cleanup: "
-            + ("DRY RUN" if TERRAFORM_DRY_RUN else "DELETE")
-        )
-
-    if TARGET_WORKSPACES:
-        log(
-            "Workspace cleanup: "
-            + ("DRY RUN" if WORKSPACE_DRY_RUN else "DELETE")
-        )
-
-        log(f"Workspace retention: {STALE_DAYS} days")
-
-    # Discover cleanup candidates.
-    terraform_dirs, workspace_dirs, stats = find_cleanup_dirs(
-        ROOT_DIR,
-        cutoff
-    )
-
-    log(f"Found {len(terraform_dirs)} .terraform directories")
-    log(f"Found {len(workspace_dirs)} stale workspaces")
-
-    if stats["timed_out"]:
-        log(
-            "WARNING: Scan time limit reached. "
-            "Processing discovered candidates."
-        )
-
-    # Calculate initial workspace size.
-    log("Calculating initial size...")
-
-    initial_size, initial_complete = get_dir_size_fast(
-        ROOT_DIR,
-        time.monotonic() + MAX_SIZE_SECONDS
-    )
-
-    terraform_results = []
-    workspace_results = []
-
-    # Remove overlapping workspace candidates.
-    unique_workspaces = []
-
-    for path in sorted(
-        workspace_dirs,
-        key=lambda value: value.count(os.sep)
-    ):
-        if not any(
-            is_inside(path, parent)
-            for parent in unique_workspaces
-        ):
-            unique_workspaces.append(path)
-
-    # Clean targeted workspaces first to avoid counting
-    # their Terraform data twice.
-    log("Cleaning targeted workspaces...")
-
-    workspace_deadline = time.monotonic() + MAX_SIZE_SECONDS
-
-    deleted_workspace_paths = []
-
-    with ThreadPoolExecutor(max_workers=MAX_WORKERS) as executor:
-
-        futures = {
-            executor.submit(
-                process_workspace,
-                path,
-                cutoff,
-                workspace_deadline
-            ): path
-            for path in unique_workspaces
-        }
-
-        for future in as_completed(futures):
-
-            result = future.result()
-            path = futures[future]
-
-            result["target"] = get_workspace_target(path)
-
-            workspace_results.append(result)
-
-            if result["deleted"]:
-                deleted_workspace_paths.append(path)
-
-    # Terraform directories removed with workspaces.
-    terraform_removed_with_workspaces = [
-        path for path in terraform_dirs
-        if any(
-            is_inside(path, workspace)
-            for workspace in deleted_workspace_paths
-        )
-    ]
-
-    remaining_terraform = [
-        path for path in terraform_dirs
-        if path not in terraform_removed_with_workspaces
-    ]
-
-    # Delete remaining Terraform directories.
-    if CLEAN_TERRAFORM:
-
-        log("Cleaning Terraform directories...")
-
-        terraform_deadline = (
-            time.monotonic() + MAX_SIZE_SECONDS
-        )
-
-        with ThreadPoolExecutor(
-            max_workers=MAX_WORKERS
-        ) as executor:
-
-            futures = [
-                executor.submit(
-                    process_terraform,
-                    path,
-                    terraform_deadline
-                )
-                for path in remaining_terraform
-            ]
-
-            for future in as_completed(futures):
-                terraform_results.append(future.result())
-
-    terraform_deleted = (
-        sum(
-            result["deleted"]
-            for result in terraform_results
-        )
-        + len(terraform_removed_with_workspaces)
-    )
-
-    all_results = terraform_results + workspace_results
-
-    failed = sum(
-        result["error"]
-        for result in all_results
-    )
-
-    freed_space = sum(
-        result["size"]
-        for result in all_results
-        if result["deleted"]
-    )
-
-    freed_complete = (
-        all(
-            result["complete"]
-            for result in all_results
-            if result["deleted"]
-        )
-        and failed == 0
-    )
-
-    workspace_skipped = sum(
-        result.get("skipped", False)
-        for result in workspace_results
-    )
-
-    # Calculate final workspace size.
-    log("Calculating final size...")
-
-    final_size, final_complete = get_dir_size_fast(
-        ROOT_DIR,
-        time.monotonic() + MAX_SIZE_SECONDS
-    )
-
-    cleanup_status = (
-        "PARTIAL"
-        if (
-            failed
-            or stats["errors"]
-            or stats["timed_out"]
-            or workspace_skipped
-            or not initial_complete
-            or not final_complete
-            or not freed_complete
-        )
-        else "SUCCESS"
-    )
-
-    terraform_mode = (
-        " (DRY RUN)" if TERRAFORM_DRY_RUN else ""
-    )
-
-    workspace_mode = (
-        " (DRY RUN)" if WORKSPACE_DRY_RUN else ""
-    )
-
-    # Final cleanup summary.
-    print("\n======================================")
-    print("CLEANUP SUMMARY")
-    print("======================================")
-
-    if CLEAN_TERRAFORM:
-        print(
-            f"Terraform directories found   : "
-            f"{len(terraform_dirs)}"
-        )
-
-        print(
-            f"Terraform directories deleted : "
-            f"{terraform_deleted}{terraform_mode}"
-        )
-
-    # Generate workspace summary labels dynamically.
-    for target in sorted(TARGET_WORKSPACES):
-
-        target_found = sum(
-            get_workspace_target(path) == target
-            for path in unique_workspaces
-        )
-
-        target_deleted = sum(
-            result["deleted"]
-            for result in workspace_results
-            if result["target"] == target
-        )
-
-        print(
-            f"{target + ' workspaces found':<30}: "
-            f"{target_found}"
-        )
-
-        print(
-            f"{target + ' workspaces deleted':<30}: "
-            f"{target_deleted}{workspace_mode}"
-        )
-
-    print(f"Failed deletions              : {failed}")
-    print(f"Initial size                  : {format_size(initial_size, initial_complete)}")
-    print(f"Final size                    : {format_size(final_size, final_complete)}")
-    print(f"Freed space                   : {format_size(freed_space, freed_complete)}")
-    print(f"Cleanup status                : {cleanup_status}")
-    print("======================================")
-
-    if failed or stats["errors"]:
-        raise SystemExit(1)
-
-
-if __name__ == "__main__":
-    main()
-
+Started by user Joseph, Aseriobiome V (OIG/OMP) (CTR)
+09:37:57  Running as Joseph, Aseriobiome V (OIG/OMP) (CTR)
+09:37:57 [2026-12-21T15:37:57.797Z] [JTE] Pipeline Configuration Modifications (show)
+09:37:58 15:37:58  Connecting to https://git.aws.hhsoig.gov/api/v3 using aws_github_svc/****** (GitHub service account for Jenkins with token)
+09:37:58 [2026-12-21T15:37:58.738Z] [JTE] Obtained Template Configuration File (show)
+09:37:58 [2026-12-21T15:37:58.839Z] [JTE] Pipeline Configuration Modifications (show)
+09:37:59 [2026-12-21T15:37:59.550Z] [JTE] Obtained Repository Jenkinsfile (show)
+09:38:05 [2026-12-21T15:38:05.504Z] [JTE] Loading Library governance (show)
+09:38:07 [2026-12-21T15:38:07.537Z] [JTE] Loading Library version_control (show)
+09:38:09 [2026-12-21T15:38:09.269Z] [JTE] Loading Library utils (show)
+09:38:10 [2026-12-21T15:38:10.294Z] [JTE] Loading Library pipeline (show)
+09:38:12 [2026-12-21T15:38:12.150Z] [JTE] Loading Library python (show)
+09:38:14 [2026-12-21T15:38:14.115Z] [JTE] Loading Library sast (show)
+09:38:21  [Pipeline] Start of Pipeline
+09:38:22  [Pipeline] node
+09:38:22  Running on Jenkins in /home/jenkins/jobs/IMAC/jobs/IMAC Jenkins Cleanup EFS/branches/PR-39/workspace
+09:38:22  [Pipeline] {
+09:38:22  [Pipeline] stage
+09:38:22  [Pipeline] { (Declarative: Checkout SCM)
+09:38:23  [Pipeline] checkout
+09:38:23  The recommended git tool is: NONE
+09:38:23  using credential github_svc_account
+09:38:23   > git rev-parse --resolve-git-dir /home/jenkins/jobs/IMAC/jobs/IMAC Jenkins Cleanup EFS/branches/PR-39/workspace/.git # timeout=10
+09:38:23  Fetching changes from the remote Git repository
+09:38:23   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+09:38:23  Fetching without tags
+09:38:23  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+09:38:23   > git --version # timeout=10
+09:38:23   > git --version # 'git version 2.52.1'
+09:38:23  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+09:38:24   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+09:38:26  Checking out Revision 217ce8e74568af87ddf1ade3b689b2ddd1ce0633 (PR-39)
+09:38:26   > git config core.sparsecheckout # timeout=10
+09:38:26   > git checkout -f 217ce8e74568af87ddf1ade3b689b2ddd1ce0633 # timeout=10
+09:38:28  Commit message: "update"
+09:38:28   > git rev-list --no-walk 65995bd5e49ec82157df482dc58a5e8749c20ebd # timeout=10
+09:38:29  [Pipeline] }
+09:38:29  [Pipeline] // stage
+09:38:29  [Pipeline] withEnv
+09:38:29  [Pipeline] {
+09:38:29  [Pipeline] stage
+09:38:29  [Pipeline] { (Disable Concurrent Builds)
+09:38:30  [Pipeline] echo
+09:38:30  Disabling Concurrent Builds
+09:38:30  [Pipeline] script
+09:38:30  [Pipeline] {
+09:38:30  [JTE][Step - pipeline/disable_concurrent_builds.call()]
+09:38:30  [Pipeline] node
+09:38:30  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:38:31  [Pipeline] {
+09:38:31  [Pipeline] ws
+09:38:31  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:31  [Pipeline] {
+09:38:31  [Pipeline] stage
+09:38:31  [Pipeline] { (Disable Concurrent Builds)
+09:38:31  [Pipeline] echo
+09:38:31  PR build detected (#39)
+09:38:31  [Pipeline] properties
+09:38:31  [Pipeline] }
+09:38:31  [Pipeline] // stage
+09:38:31  [Pipeline] }
+09:38:31  [Pipeline] // ws
+09:38:31  [Pipeline] }
+09:38:31  [Pipeline] // node
+09:38:31  [Pipeline] }
+09:38:31  [Pipeline] // script
+09:38:31  [Pipeline] }
+09:38:32  [Pipeline] // stage
+09:38:32  [Pipeline] stage
+09:38:32  [Pipeline] { (Checkout)
+09:38:32  [Pipeline] script
+09:38:32  [Pipeline] {
+09:38:32  [JTE][Step - version_control/git_checkout.call()]
+09:38:32  [Pipeline] node
+09:38:32  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:38:32  [Pipeline] {
+09:38:32  [Pipeline] ws
+09:38:32  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:32  [Pipeline] {
+09:38:32  [Pipeline] stage
+09:38:32  [Pipeline] { (Git Checkout)
+09:38:33  [Pipeline] checkout
+09:38:33  The recommended git tool is: NONE
+09:38:33  using credential github_svc_account
+09:38:33  Cloning the remote Git repository
+09:38:33  Cloning with configured refspecs honoured and without tags
+09:38:33  Fetching without tags
+09:38:33  Checking out Revision 217ce8e74568af87ddf1ade3b689b2ddd1ce0633 (PR-39)
+09:38:33  Commit message: "update"
+09:38:34  [Pipeline] echo
+09:38:34  Checking out source code @ 217ce8e74568af87ddf1ade3b689b2ddd1ce0633
+09:38:34  [Pipeline] }
+09:38:33  Cloning repository https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+09:38:33   > git init /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23 # timeout=10
+09:38:33  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+09:38:33   > git --version # timeout=10
+09:38:33   > git --version # 'git version 2.52.0'
+09:38:33  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+09:38:33   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+09:38:33   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+09:38:33   > git config --add remote.origin.fetch +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+09:38:33   > git config remote.origin.url https://git.aws.hhsoig.gov/CDO/imac-scripts.git # timeout=10
+09:38:33  Fetching upstream changes from https://git.aws.hhsoig.gov/CDO/imac-scripts.git
+09:38:33  using GIT_ASKPASS to set credentials GitHub service account for Jenkins with token
+09:38:33   > git fetch --no-tags --force --progress -- https://git.aws.hhsoig.gov/CDO/imac-scripts.git +refs/pull/39/head:refs/remotes/origin/PR-39 # timeout=10
+09:38:33   > git config core.sparsecheckout # timeout=10
+09:38:33   > git checkout -f 217ce8e74568af87ddf1ade3b689b2ddd1ce0633 # timeout=10
+09:38:34  [Pipeline] // stage
+09:38:34  [Pipeline] }
+09:38:34  [Pipeline] // ws
+09:38:34  [Pipeline] }
+09:38:34  [Pipeline] // node
+09:38:34  [JTE][@AfterStep - governance/pipeline_build_data_collect.call]
+09:38:34  [Pipeline] node
+09:38:34  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:38:34  [Pipeline] {
+09:38:34  [Pipeline] ws
+09:38:34  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:34  [Pipeline] {
+09:38:34  [Pipeline] sh ([Get Commit])
+09:38:35  + git rev-parse HEAD
+09:38:35  [Pipeline] }
+09:38:35  [Pipeline] // ws
+09:38:35  [Pipeline] }
+09:38:36  [Pipeline] // node
+09:38:36  [JTE][@AfterStep - governance/pipeline_policy_check.call]
+09:38:36  [Pipeline] node
+09:38:36  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:38:36  [Pipeline] {
+09:38:37  [Pipeline] ws
+09:38:37  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:37  [Pipeline] {
+09:38:37  [Pipeline] stage
+09:38:37  [Pipeline] { (Governance: Pipeline Policy Check)
+09:38:37  [Pipeline] echo
+09:38:37  [GOVERNANCE] Running pipeline OPA policy checks...
+09:38:37  [Pipeline] echo
+09:38:37  
+09:38:37  [Pipeline] withEnv
+09:38:37  [Pipeline] {
+09:38:37  [Pipeline] sh
+09:38:37  [GOVERNANCE] Needed paths: policies/cdo/pipelines
+09:38:37  [GOVERNANCE] Project: utility
+09:38:37  [GOVERNANCE] Initial sparse clone of policies...
+09:38:37  Cloning into 'governance/repos/imac-policies'...
+09:38:38  Already on 'main'
+09:38:38  Your branch is up to date with 'origin/main'.
+09:38:38  [GOVERNANCE] Copying policy files into bundle...
+09:38:38  [GOVERNANCE] Pipeline policies detected — fetching data for project 'utility'...
+09:38:38  Cloning into 'governance/repos/imac-jenkins-jobs'...
+09:38:38  Already on 'main'
+09:38:38  Your branch is up to date with 'origin/main'.
+09:38:38  [GOVERNANCE] Copying governance/repos/imac-jenkins-jobs/jobs/utility.json → opa_policies/defined_pipelines/data.json
+09:38:38  [GOVERNANCE] Bundle contents:
+09:38:38  opa_policies/policies/cdo/pipelines/required_steps/required_security_steps.rego
+09:38:38  opa_policies/policies/cdo/pipelines/required_steps/required_security_steps_test.rego
+09:38:38  opa_policies/policies/cdo/pipelines/required_steps/required_steps.rego
+09:38:38  opa_policies/policies/cdo/pipelines/required_steps/required_steps_test.rego
+09:38:38  opa_policies/policies/cdo/pipelines/required_steps/security_exceptions.rego
+09:38:38  opa_policies/policies/cdo/pipelines/restricted_steps/restricted_steps.rego
+09:38:38  opa_policies/policies/cdo/pipelines/restricted_steps/restricted_steps_test.rego
+09:38:38  opa_policies/policies/cdo/pipelines/seed_validation/seed_validation.rego
+09:38:38  opa_policies/policies/cdo/pipelines/seed_validation/seed_validation_test.rego
+09:38:38  opa_policies/policies/cdo/pipelines/deprecated_steps/deprecated_steps.rego
+09:38:38  opa_policies/policies/cdo/pipelines/deprecated_steps/deprecated_steps_test.rego
+09:38:38  opa_policies/policies/cdo/pipelines/github_settings/github_settings.rego
+09:38:38  opa_policies/policies/cdo/pipelines/github_settings/github_settings_test.rego
+09:38:38  opa_policies/defined_pipelines/data.json
+09:38:38  [GOVERNANCE] Fetch policies completed.
+09:38:38  [Pipeline] }
+09:38:38  [Pipeline] // withEnv
+09:38:38  [Pipeline] echo
+09:38:38  [GOVERNANCE] Seed validation check: generate pre-requisites...
+09:38:38  [Pipeline] writeFile
+09:38:38  [Pipeline] echo
+09:38:38  [GOVERNANCE] OPA input written to: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23/governance/seed_input.json
+09:38:38  [Pipeline] echo
+09:38:38  [GOVERNANCE] Seed validation check: Running OPA policy...
+09:38:38  [Pipeline] catchError
+09:38:38  [Pipeline] {
+09:38:38  [Pipeline] withEnv
+09:38:38  [Pipeline] {
+09:38:38  [Pipeline] sh
+09:38:39  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:39  [GOVERNANCE] Using decision: cdo/pipelines/seed_validation/violations
+09:38:39  [GOVERNANCE] Using input JSON: governance/seed_input.json
+09:38:39  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/seed_validation/violations
+09:38:39  {
+09:38:39    "result": [
+09:38:39      {
+09:38:39        "decision_id": "9411754d-506b-485e-ba3d-1a65ace39d13",
+09:38:39        "path": "governance/seed_input.json",
+09:38:39        "result": []
+09:38:39      }
+09:38:39    ]
+09:38:39  }
+09:38:39  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/seed_validation/violations
+09:38:39  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:39  [Pipeline] }
+09:38:39  [Pipeline] // withEnv
+09:38:39  [Pipeline] }
+09:38:39  [Pipeline] // catchError
+09:38:39  [Pipeline] echo
+09:38:39  [GOVERNANCE] Seed validation check complete.
+09:38:39  [Pipeline] readJSON
+09:38:39  [Pipeline] echo
+09:38:39  [GOVERNANCE] GitHub repository settings check: generate pre-requisites...
+09:38:39  [Pipeline] catchError
+09:38:39  [Pipeline] {
+09:38:39  [Pipeline] withCredentials
+09:38:39  Masking supported pattern matches of $GH_TOKEN
+09:38:40  [Pipeline] {
+09:38:40  [Pipeline] withEnv
+09:38:40  [Pipeline] {
+09:38:40  [Pipeline] sh
+09:38:41  [GOVERNANCE] Fetching GitHub settings for target repository...
+09:38:41  [GOVERNANCE] Successfully fetched and consolidated GitHub settings.
+09:38:41  [Pipeline] echo
+09:38:41  [GOVERNANCE] GitHub settings check: Running OPA policy...
+09:38:41  [Pipeline] sh
+09:38:41  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:41  [GOVERNANCE] Using decision: cdo/pipelines/github_settings/deny
+09:38:41  [GOVERNANCE] Using input JSON: governance/github_settings_input.json
+09:38:41  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/github_settings/deny
+09:38:41  {
+09:38:41    "result": [
+09:38:41      {
+09:38:41        "decision_id": "0607978d-d6e7-4517-b170-48f6da1adb19",
+09:38:41        "path": "governance/github_settings_input.json",
+09:38:41        "result": []
+09:38:41      }
+09:38:41    ]
+09:38:41  }
+09:38:41  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/github_settings/deny
+09:38:41  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:41  [Pipeline] }
+09:38:42  [Pipeline] // withEnv
+09:38:42  [Pipeline] }
+09:38:42  [Pipeline] // withCredentials
+09:38:42  [Pipeline] }
+09:38:42  [Pipeline] // catchError
+09:38:42  [Pipeline] echo
+09:38:42  [GOVERNANCE] GitHub repository settings check complete.
+09:38:42  [Pipeline] echo
+09:38:42  [GOVERNANCE] NOTICE: Jenkinsfile path mismatch between seed data ('admin/pipelines/Jenkinsfile.cleanup_efs') and live lookup ('Jenkinsfile'). Using seed-derived value. If this appears frequently, investigate resolveJenkinsfilePath() / job model staleness.
+09:38:42  [Pipeline] echo
+09:38:42  [GOVERNANCE] Current Jenkinsfile path: admin/pipelines/Jenkinsfile.cleanup_efs
+09:38:42  [Pipeline] withEnv
+09:38:42  [Pipeline] {
+09:38:42  [Pipeline] echo
+09:38:42  [GOVERNANCE] Required steps check: generate pre-requisites...
+09:38:42  [Pipeline] sh
+09:38:43  [Pipeline] sh
+09:38:44  [GOVERNANCE] detect_pipeline_steps scanning:
+09:38:44  admin/pipelines/Jenkinsfile.cleanup_efs
+09:38:44  [GOVERNANCE] detect_pipeline_steps produced:
+09:38:44  {"gov_steps":["scan_dependencies","unit_test"]}
+09:38:44  [Pipeline] echo
+09:38:44  [GOVERNANCE] Required steps check: Running OPA policy...
+09:38:44  [Pipeline] catchError
+09:38:44  [Pipeline] {
+09:38:45  [Pipeline] withEnv
+09:38:45  [Pipeline] {
+09:38:45  [Pipeline] sh
+09:38:45  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:45  [GOVERNANCE] Using decision: cdo/pipelines/required_steps/deny
+09:38:45  [GOVERNANCE] Using input JSON: policy_input.json
+09:38:45  [GOVERNANCE] Merging tech stack + Jenkins pipeline steps into policy_input.json
+09:38:45  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_steps/deny
+09:38:45  {
+09:38:45    "result": [
+09:38:45      {
+09:38:45        "decision_id": "fe812508-be9e-4bd1-811e-191fc21fa246",
+09:38:45        "path": "policy_input.json",
+09:38:45        "result": []
+09:38:45      }
+09:38:45    ]
+09:38:45  }
+09:38:45  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_steps/deny
+09:38:45  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:45  [Pipeline] }
+09:38:45  [Pipeline] // withEnv
+09:38:45  [Pipeline] }
+09:38:45  [Pipeline] // catchError
+09:38:45  [Pipeline] echo
+09:38:45  [GOVERNANCE] Required steps check complete.
+09:38:45  [Pipeline] echo
+09:38:45  [GOVERNANCE] Deprecated steps check: generate pre-requisites...
+09:38:45  [Pipeline] sh
+09:38:45  [GOVERNANCE] detect_deprecated_steps scanning:
+09:38:45  admin/pipelines/Jenkinsfile.cleanup_efs
+09:38:45  [GOVERNANCE] Generated deprecated input: deprecated_input.json
+09:38:45  [Pipeline] echo
+09:38:45  [GOVERNANCE] Deprecated steps check: Running OPA policy...
+09:38:45  [Pipeline] sh
+09:38:46  + date +%s
+09:38:46  [Pipeline] sh
+09:38:46  + date -d 2026-07-01 +%s
+09:38:46  [Pipeline] echo
+09:38:46  [GOVERNANCE] Enforcement date 2026-07-01 has been reached. Violations will fail the build.
+09:38:46  [Pipeline] catchError
+09:38:46  [Pipeline] {
+09:38:46  [Pipeline] withEnv
+09:38:46  [Pipeline] {
+09:38:47  [Pipeline] sh
+09:38:47  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:47  [GOVERNANCE] Using decision: cdo/pipelines/deprecated_steps/deny
+09:38:47  [GOVERNANCE] Using input JSON: deprecated_input.json
+09:38:47  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/deprecated_steps/deny
+09:38:47  {
+09:38:47    "result": [
+09:38:47      {
+09:38:47        "decision_id": "12e3127e-972b-4019-9742-d9a938fafb0c",
+09:38:47        "path": "deprecated_input.json",
+09:38:47        "result": []
+09:38:47      }
+09:38:47    ]
+09:38:47  }
+09:38:47  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/deprecated_steps/deny
+09:38:47  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:47  [Pipeline] }
+09:38:47  [Pipeline] // withEnv
+09:38:47  [Pipeline] }
+09:38:48  [Pipeline] // catchError
+09:38:48  [Pipeline] echo
+09:38:48  [GOVERNANCE] Deprecated steps check complete.
+09:38:48  [Pipeline] echo
+09:38:48  [GOVERNANCE] Restricted steps check: generate pre-requisites...
+09:38:48  [Pipeline] sh
+09:38:48  [GOVERNANCE] detect_restricted_steps scanning: admin/pipelines/Jenkinsfile.cleanup_efs
+09:38:48  [GOVERNANCE] detect_restricted_steps found calls: []
+09:38:48  [GOVERNANCE] Restricted steps input written to: restricted_input.json
+09:38:48  {
+09:38:48    "pipeline": {
+09:38:48      "folder": "IMAC",
+09:38:48      "subfolder": "",
+09:38:48      "name": "IMAC Jenkins Cleanup EFS",
+09:38:48      "repo": "https://git.aws.hhsoig.gov/CDO/imac-scripts.git",
+09:38:48      "jenkinsfile": "admin/pipelines/Jenkinsfile.cleanup_efs",
+09:38:48      "pipeline_config": "admin/pipelines/pipeline_config.groovy"
+09:38:48    },
+09:38:48    "jenkins": {
+09:38:48      "calls": []
+09:38:48    }
+09:38:48  }
+09:38:48  [Pipeline] echo
+09:38:48  [GOVERNANCE] Restricted steps check: Running OPA policy...
+09:38:48  [Pipeline] catchError
+09:38:48  [Pipeline] {
+09:38:48  [Pipeline] withEnv
+09:38:48  [Pipeline] {
+09:38:48  [Pipeline] sh
+09:38:49  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:49  [GOVERNANCE] Using decision: cdo/pipelines/restricted_steps/deny
+09:38:49  [GOVERNANCE] Using input JSON: restricted_input.json
+09:38:49  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/restricted_steps/deny
+09:38:49  {
+09:38:49    "result": [
+09:38:49      {
+09:38:49        "decision_id": "766f9321-4ec4-4e57-9a7e-48d041ca5fa5",
+09:38:49        "path": "restricted_input.json",
+09:38:49        "result": []
+09:38:49      }
+09:38:49    ]
+09:38:49  }
+09:38:49  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/restricted_steps/deny
+09:38:49  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:49  [Pipeline] }
+09:38:49  [Pipeline] // withEnv
+09:38:49  [Pipeline] }
+09:38:49  [Pipeline] // catchError
+09:38:49  [Pipeline] echo
+09:38:49  [GOVERNANCE] Restricted steps check complete.
+09:38:49  [Pipeline] echo
+09:38:49  [GOVERNANCE] Security steps check (SAST/DAST): generate pre-requisites...
+09:38:49  [Pipeline] catchError
+09:38:49  [Pipeline] {
+09:38:49  [Pipeline] withEnv
+09:38:49  [Pipeline] {
+09:38:49  [Pipeline] sh
+09:38:50  [GOVERNANCE] detect_sast_dast scanning repo at: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:50  [GOVERNANCE] JENKINSFILE_PATH received: admin/pipelines/Jenkinsfile.cleanup_efs (resolved: admin/pipelines/Jenkinsfile.cleanup_efs)
+09:38:50  [GOVERNANCE] signals: is_frontend=false has_api_gateway=false has_http_listener=false target_url_output=<none>
+09:38:50  [GOVERNANCE] security steps INVOKED in admin/pipelines/Jenkinsfile.cleanup_efs: ["sast"]
+09:38:50  [GOVERNANCE] dast target URL from Jenkinsfile: <none>
+09:38:50  [GOVERNANCE] dast blocking mode: true
+09:38:50  [GOVERNANCE] security libraries LOADED in admin/pipelines/pipeline_config.groovy: ["sast"]
+09:38:50  [GOVERNANCE] SAST/DAST input written to: dast_input.json
+09:38:50  [Pipeline] }
+09:38:50  [Pipeline] // withEnv
+09:38:50  [Pipeline] }
+09:38:50  [Pipeline] // catchError
+09:38:50  [Pipeline] fileExists
+09:38:50  [Pipeline] sh
+09:38:50  + date +%s
+09:38:50  [Pipeline] sh
+09:38:50  + date -d 2026-11-01 +%s
+09:38:50  [Pipeline] echo
+09:38:50  [GOVERNANCE] Security steps enforcement date 2026-11-01 has been reached. SAST/DAST violations will fail the build.
+09:38:50  [Pipeline] echo
+09:38:50  [GOVERNANCE] Security steps check (SAST/DAST): Running OPA policies...
+09:38:50  [Pipeline] catchError
+09:38:50  [Pipeline] {
+09:38:51  [Pipeline] withEnv
+09:38:51  [Pipeline] {
+09:38:52  [Pipeline] sh
+09:38:52  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:52  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/warn
+09:38:52  [GOVERNANCE] Using input JSON: dast_input.json
+09:38:52  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/warn
+09:38:52  {
+09:38:52    "result": [
+09:38:52      {
+09:38:52        "decision_id": "6526ed03-0a8d-42ee-9c56-5a31b598d33c",
+09:38:52        "path": "dast_input.json",
+09:38:52        "result": []
+09:38:52      }
+09:38:52    ]
+09:38:52  }
+09:38:52  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/warn
+09:38:52  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:52  [Pipeline] }
+09:38:52  [Pipeline] // withEnv
+09:38:52  [Pipeline] }
+09:38:52  [Pipeline] // catchError
+09:38:52  [Pipeline] echo
+09:38:52  [GOVERNANCE] SAST enforcement active. Violations will stop the pipeline.
+09:38:52  [Pipeline] withEnv
+09:38:52  [Pipeline] {
+09:38:53  [Pipeline] sh
+09:38:53  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:53  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/sast_deny
+09:38:53  [GOVERNANCE] Using input JSON: dast_input.json
+09:38:53  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/sast_deny
+09:38:53  {
+09:38:53    "result": [
+09:38:53      {
+09:38:53        "decision_id": "a2559664-1aed-4c54-ad0e-32072482ca7f",
+09:38:53        "path": "dast_input.json",
+09:38:53        "result": []
+09:38:53      }
+09:38:53    ]
+09:38:53  }
+09:38:53  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/sast_deny
+09:38:53  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:53  [Pipeline] }
+09:38:53  [Pipeline] // withEnv
+09:38:53  [Pipeline] readJSON
+09:38:53  [Pipeline] echo
+09:38:53  [GOVERNANCE] DAST is blocking. Violations will stop the pipeline.
+09:38:53  [Pipeline] withEnv
+09:38:53  [Pipeline] {
+09:38:54  [Pipeline] sh
+09:38:54  [GOVERNANCE] Starting OPA pipeline policy evaluation...
+09:38:54  [GOVERNANCE] Using decision: cdo/pipelines/required_security_steps/dast_deny
+09:38:54  [GOVERNANCE] Using input JSON: dast_input.json
+09:38:54  [GOVERNANCE] Running OPA exec with decision: cdo/pipelines/required_security_steps/dast_deny
+09:38:54  {
+09:38:54    "result": [
+09:38:54      {
+09:38:54        "decision_id": "4df33a89-9c4a-4459-9eca-37e01949d24f",
+09:38:54        "path": "dast_input.json",
+09:38:54        "result": []
+09:38:54      }
+09:38:54    ]
+09:38:54  }
+09:38:54  [GOVERNANCE] OPA pipeline policy check PASSED: cdo/pipelines/required_security_steps/dast_deny
+09:38:54  [GOVERNANCE] OPA pipeline policy evaluation complete.
+09:38:54  [Pipeline] }
+09:38:54  [Pipeline] // withEnv
+09:38:54  [Pipeline] echo
+09:38:54  [GOVERNANCE] Security steps check (SAST/DAST) complete.
+09:38:54  [Pipeline] }
+09:38:54  [Pipeline] // withEnv
+09:38:54  [Pipeline] }
+09:38:54  [Pipeline] // stage
+09:38:54  [Pipeline] }
+09:38:55  [Pipeline] // ws
+09:38:55  [Pipeline] }
+09:38:55  [Pipeline] // node
+09:38:55  [Pipeline] }
+09:38:55  [Pipeline] // script
+09:38:55  [Pipeline] }
+09:38:56  [Pipeline] // stage
+09:38:56  [Pipeline] stage
+09:38:56  [Pipeline] { (Run EFS Cleanup)
+09:38:56  [Pipeline] echo
+09:38:56  Starting EFS Cleanup...
+09:38:56  [Pipeline] script
+09:38:56  [Pipeline] {
+09:38:56  [JTE][Step - python/setup.call()]
+09:38:56  [Pipeline] stage
+09:38:56  [Pipeline] { (Py Setup)
+09:38:57  [Pipeline] node
+09:38:57  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:38:57  [Pipeline] {
+09:38:57  [Pipeline] ws
+09:38:57  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:38:57  [Pipeline] {
+09:38:57  [Pipeline] echo
+09:38:57  Installing Build Tool
+09:38:57  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+09:38:57  Did you forget the `def` keyword? JTE_python_setup seems to be setting a field named requirements (to a value of type String) which could lead to memory leaks or other issues.
+09:38:57  [Pipeline] withEnv
+09:38:57  [Pipeline] {
+09:38:57  [Pipeline] sh
+09:38:58  Activating Conda environment: python312
+09:38:58  + python --version
+09:38:58  Python 3.12.4
+09:38:58  + python -m pip --version
+09:38:59  pip 26.3.1 from /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pip (python 3.12)
+09:38:59  + PIP_INSTALL='python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir'
+09:38:59  + python -m pip check
+09:38:59  No broken requirements found.
+09:38:59  + for req_file in $REQUIREMENTS
+09:38:59  + find . -iname requirements.txt
+09:38:59  + IFS=
+09:38:59  + read -r requirements_file
+09:38:59  + eval 'python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r "./requirements.txt"'
+09:38:59  ++ python -m pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --no-color --no-cache-dir -r ./requirements.txt
+09:39:00  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+09:39:00  Requirement already satisfied: boto3 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 1)) (1.45.5)
+09:39:00  Requirement already satisfied: PyGithub in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 2)) (2.11.0)
+09:39:00  Requirement already satisfied: requests in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 3)) (2.34.2)
+09:39:00  Requirement already satisfied: pytest in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 4)) (8.3.3)
+09:39:00  Requirement already satisfied: pytest-cov in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from -r ./requirements.txt (line 5)) (7.1.0)
+09:39:00  Requirement already satisfied: botocore<1.46.0,>=1.45.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (1.45.5)
+09:39:00  Requirement already satisfied: jmespath<2.0.0,>=0.7.1 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (1.1.0)
+09:39:00  Requirement already satisfied: s3transfer<0.20.0,>=0.19.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from boto3->-r ./requirements.txt (line 1)) (0.19.4)
+09:39:00  Requirement already satisfied: python-dateutil<5,>=2.1 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from botocore<1.46.0,>=1.45.5->boto3->-r ./requirements.txt (line 1)) (4.0.0)
+09:39:00  Requirement already satisfied: urllib3!=2.2.0,<3,>=1.25.4 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from botocore<1.46.0,>=1.45.5->boto3->-r ./requirements.txt (line 1)) (2.7.0)
+09:39:00  Requirement already satisfied: tzdata in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from python-dateutil<5,>=2.1->botocore<1.46.0,>=1.45.5->boto3->-r ./requirements.txt (line 1)) (2026.6)
+09:39:00  Requirement already satisfied: pynacl>=1.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from PyGithub->-r ./requirements.txt (line 2)) (1.6.2)
+09:39:00  Requirement already satisfied: pyjwt>=2.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (2.15.1)
+09:39:00  Requirement already satisfied: typing-extensions>=4.5.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from PyGithub->-r ./requirements.txt (line 2)) (4.16.0)
+09:39:00  Requirement already satisfied: charset_normalizer<4,>=2 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (3.5.3)
+09:39:00  Requirement already satisfied: idna<4,>=2.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (3.22)
+09:39:00  Requirement already satisfied: certifi>=2023.5.7 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from requests->-r ./requirements.txt (line 3)) (2026.11.20)
+09:39:00  Requirement already satisfied: iniconfig in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (2.0.0)
+09:39:00  Requirement already satisfied: packaging in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (24.1)
+09:39:00  Requirement already satisfied: pluggy<2,>=1.5 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pytest->-r ./requirements.txt (line 4)) (1.5.0)
+09:39:00  Requirement already satisfied: coverage>=7.10.6 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from coverage[toml]>=7.10.6->pytest-cov->-r ./requirements.txt (line 5)) (7.18.0)
+09:39:00  Requirement already satisfied: cryptography>=3.4.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (50.0.1)
+09:39:00  Requirement already satisfied: cffi>=2.0.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from cryptography>=3.4.0->pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (2.1.1)
+09:39:00  Requirement already satisfied: pycparser in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from cffi>=2.0.0->cryptography>=3.4.0->pyjwt[crypto]>=2.4.0->PyGithub->-r ./requirements.txt (line 2)) (3.0)
+09:39:00  + IFS=
+09:39:00  + read -r requirements_file
+09:39:00  + for req_file in $REQUIREMENTS
+09:39:00  + find . -iname requirements-dev.txt
+09:39:00  + IFS=
+09:39:00  + read -r requirements_file
+09:39:00  [Pipeline] }
+09:39:00  [Pipeline] // withEnv
+09:39:00  [Pipeline] }
+09:39:00  [Pipeline] // ws
+09:39:00  [Pipeline] }
+09:39:00  [Pipeline] // node
+09:39:00  [Pipeline] }
+09:39:00  [Pipeline] // stage
+09:39:00  [JTE][Step - sast/sast.call(Boolean)]
+09:39:01  [Pipeline] node
+09:39:01  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:39:01  [Pipeline] {
+09:39:01  [Pipeline] ws
+09:39:01  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:01  [Pipeline] {
+09:39:01  [Pipeline] stage
+09:39:01  [Pipeline] { (OpenGrep)
+09:39:01  Did you forget the `def` keyword? JTE_sast_sast seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+09:39:01  [Pipeline] echo
+09:39:01  Running opengrep in block mode: FAILURE
+09:39:01  [Pipeline] withEnv
+09:39:01  [Pipeline] {
+09:39:01  [Pipeline] echo
+09:39:01  Scanning using opengrep...
+09:39:01  [Pipeline] sh
+09:39:01  + opengrep-core scan --allow-rule-timeout-control --error -f /home/jenkins/.opengrep/opengrep-rules --exclude-rule detected-aws-account-id --experimental --inline-metavariables --no-git-ignore --severity ERROR --taint-intrafile --timeout 300 .
+09:39:01  
+09:39:01  ┌──────────────┐
+09:39:01  │ Opengrep CLI │
+09:39:01  └──────────────┘
+09:39:01  
+09:39:01  [32m✔[39m [1mOpengrep OSS[0m
+09:39:01    [32m✔[39m Basic security coverage for first-party code vulnerabilities.
+09:39:01  
+09:39:01  [1m  Loading rules from local config...[0m
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-gemini.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/go/detect-openai.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/kotlin/detect-gemini.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-gemini.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/python/detect-openai.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/swift/detect-gemini.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-anthropic' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-anthropic.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-gemini' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-gemini.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-mistral' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-mistral.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-openai' (/home/jenkins/.opengrep/opengrep-rules/ai/typescript/detect-openai.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/rest-client.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-client.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ssrf' (/home/jenkins/.opengrep/opengrep-rules/csharp/lang/security/ssrf/web-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/audit/crypto/use_of_weak_crypto.yaml:35:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/open-redirect.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/go/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/cookie-missing-httponly.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-md5.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-rc4' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-rc4.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/use-of-sha1.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/crypto/weak-rsa.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ldap-injection' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/ldap-injection.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/java/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-sql-string.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/java/spring/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/eval-detected.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'insecure-document-method' (/home/jenkins/.opengrep/opengrep-rules/javascript/browser/security/insecure-document-method.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-href.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-script-src' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-src.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/ejs/var-in-script-tag.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/explicit-unescape.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/mustache/var-in-script-tag.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'template-explicit-unescape' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/explicit-unescape.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-href.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/audit/xss/pug/var-in-script-tag.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/raw-html-format.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/javascript/express/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'hardcoded-jwt-secret' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-hardcode.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'jwt-none-alg' (/home/jenkins/.opengrep/opengrep-rules/javascript/jsonwebtoken/security/jwt-none-alg.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/correctness/useless-eqeq.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'detect-child-process' (/home/jenkins/.opengrep/opengrep-rules/javascript/lang/security/detect-child-process.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'build-gradle-password-hardcoded' (/home/jenkins/.opengrep/opengrep-rules/kotlin/gradle/security/build-gradle-password-hardcoded.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'anonymous-ldap-bind' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/anonymous-ldap-bind.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'bad-hexa-conversion' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/bad-hexa-conversion.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'command-injection-formatted-runtime-call' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/command-injection-formatted-runtime-call.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'cookie-missing-httponly' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-httponly.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'cookie-missing-secure-flag' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/cookie-missing-secure-flag.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'defaulthttpclient-is-deprecated' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/defaulthttpclient-is-deprecated.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ecb-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/ecb-cipher.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'gcm-detection' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/gcm-detection.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'no-null-cipher' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/no-null-cipher.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'unencrypted-socket' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/unencrypted-socket.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-md5' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-md5.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-sha1' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/use-of-sha1.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'use-of-weak-rsa-key' (/home/jenkins/.opengrep/opengrep-rules/kotlin/lang/security/weak-rsa.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-exec' (/home/jenkins/.opengrep/opengrep-rules/php/lang/security/tainted-exec.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-spring/bypass-tls-verification.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/bypass-tls-verification.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/ftp-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/java-stdlib/telnet-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'bypass-tls-verification' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/bypass-tls-verification.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions1' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions1.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'disallow-old-tls-versions2' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/disallow-old-tls-versions2.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'ftp-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/ftp-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'http-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/http-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'telnet-request' (/home/jenkins/.opengrep/opengrep-rules/problem-based-packs/insecure-transport/js-node/telnet-request.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'mysql-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/mysql-sqli.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-response.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-html-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-html-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'mass-assignment' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/mass-assignment.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/open-redirect.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/raw-html-format.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/django/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'csv-writer-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/csv-writer-injection.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'nan-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/nan-injection.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'path-traversal-open' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/path-traversal-open.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/raw-html-concat.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'subprocess-injection' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/subprocess-injection.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'open-redirect' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/open-redirect.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'template-autoescape-off' (/home/jenkins/.opengrep/opengrep-rules/python/flask/security/xss/audit/template-autoescape-off.yaml:2:6) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'useless-if-conditional' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:2:8) will be ignored.
+09:39:04  [02.44][WARNING]: Duplicated rule id. Rule 'useless-if-body' (/home/jenkins/.opengrep/opengrep-rules/python/lang/maintainability/useless-ifelse.yaml:17:8) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'eval-detected' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/eval-detected.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/md5-used-as-password.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'avoid-bind-to-all-interfaces' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/network/bind.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'psycopg-sqli' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/audit/sqli/psycopg-sqli.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'dangerous-spawn-process' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-spawn-process.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'dangerous-subprocess-use' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-subprocess-use.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'dangerous-system-call' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/dangerous-system-call.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms-md5.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/lang/security/insecure-hash-algorithms.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-cipher-algorithm-blowfish' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-cipher-algorithm-blowfish.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-md5' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm-md5.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-hash-algorithm-sha1' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insecure-hash-algorithm.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insufficient-dsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-dsa-key-size.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'crypto-mode-without-authentication' (/home/jenkins/.opengrep/opengrep-rules/python/pycryptodome/security/mode-without-authentication.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'disabled-cert-validation' (/home/jenkins/.opengrep/opengrep-rules/python/requests/security/disabled-cert-validation.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'pg-sqli' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/pg-sqli.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/aws-lambda/security/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insufficient-rsa-key-size' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/insufficient-rsa-key-size.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'md5-used-as-password' (/home/jenkins/.opengrep/opengrep-rules/ruby/lang/security/md5-used-as-password.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'avoid-content-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-content-tag.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'avoid-html-safe' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-html-safe.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'avoid-raw' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/avoid-raw.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'var-in-href' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-href.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'var-in-script-tag' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/audit/xss/templates/var-in-script-tag.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'raw-html-format' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/raw-html-format.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-url-host' (/home/jenkins/.opengrep/opengrep-rules/ruby/rails/security/injection/tainted-url-host.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-sql-string' (/home/jenkins/.opengrep/opengrep-rules/scala/lang/security/audit/tainted-sql-string.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-html-response' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-html-response.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'tainted-sql-from-http-request' (/home/jenkins/.opengrep/opengrep-rules/scala/play/security/tainted-sql-from-http-request.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'insecure-random' (/home/jenkins/.opengrep/opengrep-rules/swift/lang/crypto/insecure-random.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'eqeq-is-bad' (/home/jenkins/.opengrep/opengrep-rules/template.yaml:2:8) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'aws-fsx-lustre-filesystem-encrypted-with-cmk' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/aws-fsx-lustre-filesystem-encrypted-with-cmk.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'wildcard-assume-role' (/home/jenkins/.opengrep/opengrep-rules/terraform/aws/security/wildcard-assume-role.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'azure-monitor-log-profile-retention-days' (/home/jenkins/.opengrep/opengrep-rules/terraform/azure/security/azure-monitor-log-profile-retention-days.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'curl-eval' (/home/jenkins/.opengrep/opengrep-rules/yaml/github-actions/security/curl-eval.yaml:2:6) will be ignored.
+09:39:04  [02.45][WARNING]: Duplicated rule id. Rule 'seccomp-confinement-disabled' (/home/jenkins/.opengrep/opengrep-rules/yaml/kubernetes/security/seccomp-confinement-disabled.yaml:2:6) will be ignored.
+09:39:04  
+09:39:04  
+09:39:04  ┌─────────────┐
+09:39:04  │ Scan Status │
+09:39:04  └─────────────┘
+09:39:04    Scanning 62 files with 393 Code rules:
+09:39:04  
+09:39:04    Language      Rules   Files          Origin   Rules
+09:39:04   ─────────────────────────────        ────────────────
+09:39:04    <multilang>      61      62          Custom     188
+09:39:04    json              3       9
+09:39:04    python          114       7
+09:39:04    yaml             10       1
+09:39:04  
+09:39:05  
+09:39:05  
+09:39:05  ┌──────────────┐
+09:39:05  │ Scan Summary │
+09:39:05  └──────────────┘
+09:39:05  Some files were skipped or only partially analyzed.
+09:39:05    Scan skipped: 1 files matching .semgrepignore patterns.
+09:39:05    For a full list of skipped files, run opengrep with the --verbose flag.
+09:39:05  
+09:39:05  Ran 393 rules on 62 files: 0 findings.
+09:39:05  [Pipeline] }
+09:39:05  [Pipeline] // withEnv
+09:39:05  [Pipeline] }
+09:39:05  [Pipeline] // stage
+09:39:06  [Pipeline] }
+09:39:06  [Pipeline] // ws
+09:39:06  [Pipeline] }
+09:39:06  [Pipeline] // node
+09:39:06  [JTE][Step - python/unit_test.call(Boolean)]
+09:39:06  [Pipeline] node
+09:39:06  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:39:07  [Pipeline] {
+09:39:07  [Pipeline] ws
+09:39:07  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:07  [Pipeline] {
+09:39:07  [Pipeline] stage
+09:39:07  [Pipeline] { (Unit Test: Python)
+09:39:07  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+09:39:07  [Pipeline] catchError
+09:39:07  [Pipeline] {
+09:39:07  [Pipeline] echo
+09:39:07  Running PyTest in block mode: SUCCESS
+09:39:07  Did you forget the `def` keyword? JTE_python_unit_test seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+09:39:07  [Pipeline] withEnv
+09:39:07  [Pipeline] {
+09:39:07  [Pipeline] sh
+09:39:07  + echo 'Exporting Redis container variables needed for executing redis-mock python tests'
+09:39:07  Exporting Redis container variables needed for executing redis-mock python tests
+09:39:07  + set +x
+09:39:07  + command -v /home/jenkins/anaconda3/bin/conda
+09:39:07  + echo 'Activating Conda python312'
+09:39:07  Activating Conda python312
+09:39:07  + set +x
+09:39:08  + python3 --version
+09:39:08  Python 3.12.4
+09:39:08  + python3 -m pytest --cov --cov-report term --cov-report xml:coverage.xml --cov-config=.coveragerc
+09:39:08  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/coverage/control.py:981: CoverageWarning: No data was collected. (no-data-collected); see https://coverage.readthedocs.io/en/7.18.0/messages.html#warning-no-data-collected
+09:39:08    self._warn("No data was collected.", slug="no-data-collected")
+09:39:08  /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages/pytest_cov/plugin.py:366: CovReportWarning: Failed to generate report: No data to report.
+09:39:08  
+09:39:08    warnings.warn(CovReportWarning(message), stacklevel=1)
+09:39:08  ============================= test session starts ==============================
+09:39:08  platform linux -- Python 3.12.4, pytest-8.3.3, pluggy-1.5.0
+09:39:08  rootdir: /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:08  plugins: cov-7.1.0
+09:39:08  collected 0 items
+09:39:08  
+09:39:08  WARNING: Failed to generate report: No data to report.
+09:39:08  
+09:39:08  
+09:39:08  ============================ no tests ran in 0.08s =============================
+09:39:08  [Pipeline] }
+09:39:08  [Pipeline] // withEnv
+09:39:08  [Pipeline] }
+09:39:08  ERROR: script returned exit code 5
+09:39:08  [Pipeline] // catchError
+09:39:08  [Pipeline] }
+09:39:08  [Pipeline] // stage
+09:39:09  [Pipeline] }
+09:39:09  [Pipeline] // ws
+09:39:09  [Pipeline] }
+09:39:09  [Pipeline] // node
+09:39:09  [JTE][Step - python/scan_dependencies.call()]
+09:39:09  [Pipeline] node
+09:39:09  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:39:09  [Pipeline] {
+09:39:10  [Pipeline] ws
+09:39:10  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:10  [Pipeline] {
+09:39:10  [Pipeline] stage
+09:39:10  [Pipeline] { (Scan code)
+09:39:10  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named s (to a value of type CpsClosure2) which could lead to memory leaks or other issues.
+09:39:10  [Pipeline] echo
+09:39:10  Running scan code in block mode: FAILURE
+09:39:10  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named conda_python_version (to a value of type String) which could lead to memory leaks or other issues.
+09:39:10  Did you forget the `def` keyword? JTE_python_scan_dependencies seems to be setting a field named env_name (to a value of type String) which could lead to memory leaks or other issues.
+09:39:10  [Pipeline] withEnv
+09:39:10  [Pipeline] {
+09:39:10  [Pipeline] echo
+09:39:10  Scanning dependencies for vulnerabilities...
+09:39:10  [Pipeline] sh
+09:39:10  + TRIVY_REPO=imac-policies
+09:39:10  + TRIVY_BRANCH=main
+09:39:10  + TRIVY_SERVER=http://trivy-server:4954
+09:39:10  + TRIVY_CACHE_BACKEND=redis://redis-container:6379
+09:39:10  + IGNORE_FILE=.trivyignore.yaml
+09:39:10  + '[' '!' -d trivy-ignores ']'
+09:39:10  + mkdir trivy-ignores
+09:39:10  + FIX_BRANCH=fix/correct-trivy-ignore-sections
+09:39:10  + curl -kfsL --output /dev/null https://raw.git.aws.hhsoig.gov/CDO/imac-policies/fix/correct-trivy-ignore-sections/trivy-ignores/global.yaml
+09:39:10  + echo 'Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.'
+09:39:10  Branch fix/correct-trivy-ignore-sections not found (or global.yaml missing there), falling back to main.
+09:39:10  + set +e
+09:39:10  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/global.yaml
+09:39:10    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+09:39:10                                   Dload  Upload   Total   Spent    Left  Speed
+09:39:10  
+09:39:10    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+09:39:10  100  2921  100  2921    0     0  36216      0 --:--:-- --:--:-- --:--:-- 36512
+09:39:10  + [[ 0 -ne 0 ]]
+09:39:10  + curl -kfLO --output-dir ./trivy-ignores https://raw.git.aws.hhsoig.gov/CDO/imac-policies/main/trivy-ignores/utility.yaml
+09:39:10    % Total    % Received % Xferd  Average Speed   Time    Time     Time  Current
+09:39:10                                   Dload  Upload   Total   Spent    Left  Speed
+09:39:10  
+09:39:10    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+09:39:10    0     0    0     0    0     0      0      0 --:--:-- --:--:-- --:--:--     0
+09:39:10  curl: (22) The requested URL returned error: 404
+09:39:10  + [[ 22 -ne 0 ]]
+09:39:10  + echo 'No utility.yaml found in the imac-policies.'
+09:39:10  No utility.yaml found in the imac-policies.
+09:39:10  + set -e
+09:39:10  + '[' -f trivy-ignores/utility.yaml ']'
+09:39:10  + cp trivy-ignores/global.yaml .trivyignore.yaml
+09:39:10  ++ find . -type f -iname 'requirements*.txt' '!' -iname requirements-dev.txt
+09:39:10  + requirements_files=./requirements.txt
+09:39:10  + command -v /home/jenkins/anaconda3/bin/conda
+09:39:10  + echo 'Activating Conda python312'
+09:39:10  Activating Conda python312
+09:39:10  + set +x
+09:39:11  + pip install -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov pip-tools
+09:39:11  Looking in indexes: https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+09:39:11  Requirement already satisfied: pip-tools in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (7.7.0)
+09:39:11  Requirement already satisfied: build>=1.0.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (1.6.1)
+09:39:11  Requirement already satisfied: click>=8 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (8.1.7)
+09:39:11  Requirement already satisfied: pip>=26.2.2 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (26.3.1)
+09:39:11  Requirement already satisfied: pyproject_hooks in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (1.3.3)
+09:39:11  Requirement already satisfied: setuptools in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (84.0.0)
+09:39:11  Requirement already satisfied: wheel in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from pip-tools) (0.48.0)
+09:39:11  Requirement already satisfied: packaging>=24.0 in /home/jenkins/anaconda3/envs/python312/lib/python3.12/site-packages (from build>=1.0.0->pip-tools) (24.1)
+09:39:11  + for requirement_file in $requirements_files
+09:39:11  ++ dirname ./requirements.txt
+09:39:11  + scandir=./scan
+09:39:11  + scanfile=./scan/requirements.txt
+09:39:11  + mkdir ./scan
+09:39:11  + cp ./requirements.txt ./scan/requirements.in
+09:39:11  + python -m piptools compile ./scan/requirements.in -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --trusted-host repo.platform.aws.hhsoig.gov --strip-extras
+09:39:18  #
+09:39:18  # This file is autogenerated by pip-compile with Python 3.12
+09:39:18  # by the following command:
+09:39:18  #
+09:39:18  #    pip-compile --index-url=https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple --strip-extras --trusted-host=repo.platform.aws.hhsoig.gov ./scan/requirements.in
+09:39:18  #
+09:39:18  --index-url https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple
+09:39:18  --trusted-host repo.platform.aws.hhsoig.gov
+09:39:18  
+09:39:18  boto3==1.45.5
+09:39:18      # via -r scan/requirements.in
+09:39:18  botocore==1.45.5
+09:39:18      # via
+09:39:18      #   boto3
+09:39:18      #   s3transfer
+09:39:18  certifi==2026.11.20
+09:39:18      # via requests
+09:39:18  cffi==2.1.1
+09:39:18      # via
+09:39:18      #   cryptography
+09:39:18      #   pynacl
+09:39:18  charset-normalizer==3.5.3
+09:39:18      # via requests
+09:39:18  coverage==7.18.0
+09:39:18      # via pytest-cov
+09:39:18  cryptography==51.0.1
+09:39:18      # via pyjwt
+09:39:18  idna==3.22
+09:39:18      # via requests
+09:39:18  iniconfig==2.3.1
+09:39:18      # via pytest
+09:39:18  jmespath==1.1.0
+09:39:18      # via
+09:39:18      #   boto3
+09:39:18      #   botocore
+09:39:18  packaging==26.4
+09:39:18      # via pytest
+09:39:18  pluggy==1.7.0
+09:39:18      # via
+09:39:18      #   pytest
+09:39:18      #   pytest-cov
+09:39:18  pycparser==3.12
+09:39:18      # via cffi
+09:39:18  pygithub==2.11.0
+09:39:18      # via -r scan/requirements.in
+09:39:18  pygments==2.21.0
+09:39:18      # via pytest
+09:39:18  pyjwt==2.15.1
+09:39:18      # via pygithub
+09:39:18  pynacl==1.6.2
+09:39:18      # via pygithub
+09:39:18  pytest==9.2.0
+09:39:18      # via
+09:39:18      #   -r scan/requirements.in
+09:39:18      #   pytest-cov
+09:39:18  pytest-cov==7.1.0
+09:39:18      # via -r scan/requirements.in
+09:39:18  python-dateutil==4.0.0
+09:39:18      # via botocore
+09:39:18  requests==2.34.2
+09:39:18      # via
+09:39:18      #   -r scan/requirements.in
+09:39:18      #   pygithub
+09:39:18  s3transfer==0.19.4
+09:39:18      # via boto3
+09:39:18  typing-extensions==4.16.0
+09:39:18      # via pygithub
+09:39:18  tzdata==2026.6
+09:39:18      # via python-dateutil
+09:39:18  urllib3==2.8.1
+09:39:18      # via
+09:39:18      #   botocore
+09:39:18      #   pygithub
+09:39:18      #   requests
+09:39:18  + echo 'Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...'
+09:39:18  Scanning ./scan/requirements.txt for CRITICAL,HIGH issues...
+09:39:18  + trivy fs --ignorefile ./.trivyignore.yaml --server http://trivy-server:4954 --cache-backend redis://redis-container:6379 --timeout 30m --scanners vuln --format table --severity CRITICAL,HIGH --exit-code 1 ./scan/requirements.txt
+09:39:18  2026-12-21T15:39:18Z	INFO	[vuln] Vulnerability scanning is enabled
+09:39:18  2026-12-21T15:39:18Z	INFO	[python] Licenses acquired from one or more METADATA files may be subject to additional terms. Use `--debug` flag to see all affected packages.
+09:39:18  
+09:39:18  Report Summary
+09:39:18  
+09:39:18  ┌──────────────────┬──────┬─────────────────┐
+09:39:18  │      Target      │ Type │ Vulnerabilities │
+09:39:18  ├──────────────────┼──────┼─────────────────┤
+09:39:18  │ requirements.txt │ pip  │        0        │
+09:39:18  └──────────────────┴──────┴─────────────────┘
+09:39:18  Legend:
+09:39:18  - '-': Not scanned
+09:39:18  - '0': Clean (no security findings detected)
+09:39:18  
+09:39:18  + [[ PR-39 == \m\a\i\n ]]
+09:39:18  + rm -Rf ./scan
+09:39:18  [Pipeline] }
+09:39:19  [Pipeline] // withEnv
+09:39:19  [Pipeline] }
+09:39:19  [Pipeline] // stage
+09:39:19  [Pipeline] }
+09:39:20  [Pipeline] // ws
+09:39:20  [Pipeline] }
+09:39:20  [Pipeline] // node
+09:39:20  [Pipeline] ws
+09:39:20  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:20  [Pipeline] {
+09:39:20  [Pipeline] dir
+09:39:20  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23/admin/scripts
+09:39:20  [Pipeline] {
+09:39:20  [Pipeline] sh
+09:39:20  + python3 -u cleanup_jenkins_efs.py --target IMAC .terraform
+09:39:20  python3: can't open file '/home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23/admin/scripts/cleanup_jenkins_efs.py': [Errno 2] No such file or directory
+09:39:20  [Pipeline] }
+09:39:20  [Pipeline] // dir
+09:39:20  [Pipeline] }
+09:39:20  [Pipeline] // ws
+09:39:20  [Pipeline] }
+09:39:21  [Pipeline] // script
+09:39:21  [Pipeline] }
+09:39:21  [Pipeline] // stage
+09:39:22  [Pipeline] stage
+09:39:22  [Pipeline] { (Declarative: Post Actions)
+09:39:22  [Pipeline] echo
+09:39:22  EFS Cleanup failed. Check console output for details.
+09:39:22  [Pipeline] }
+09:39:22  [Pipeline] // stage
+09:39:22  [Pipeline] }
+09:39:22  [Pipeline] // withEnv
+09:39:23  [Pipeline] }
+09:39:23  [Pipeline] // node
+09:39:23  [JTE][@CleanUp - governance/cleanup_ws.call]
+09:39:23  [Pipeline] node
+09:39:23  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:39:23  [Pipeline] {
+09:39:23  [Pipeline] ws
+09:39:24  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:24  [Pipeline] {
+09:39:24  [Pipeline] stage
+09:39:24  [Pipeline] { (Cleanup Workspace)
+09:39:24  [Pipeline] echo
+09:39:24  Build failed! Workspace preserved for inspection on agent: utility
+09:39:24  [Pipeline] }
+09:39:24  [Pipeline] // stage
+09:39:24  [Pipeline] }
+09:39:24  [Pipeline] // ws
+09:39:24  [Pipeline] }
+09:39:24  [Pipeline] // node
+09:39:24  [JTE][@CleanUp - governance/pipeline_build_data_archive.call]
+09:39:24  [Pipeline] node
+09:39:24  Running on utility in /home/jenkins/workspace/C_IMAC_Jenkins_Cleanup_EFS_PR-39
+09:39:24  [Pipeline] {
+09:39:24  [Pipeline] ws
+09:39:24  Running in /home/jenkins/workspace/IMAC/IMAC Jenkins Cleanup EFS/PR-39/23
+09:39:24  [Pipeline] {
+09:39:24  [Pipeline] stage
+09:39:24  [Pipeline] { (Governance: Pipeline Build Data)
+09:39:24  [Pipeline] withEnv
+09:39:24  [Pipeline] {
+09:39:24  [Pipeline] sh ([Write Pipeline Build Data])
+09:39:25  [GOVERNANCE] Writing pipeline build data...
+09:39:25  [GOVERNANCE] Pipeline build data written: pipeline-build-data.json
+09:39:25  {"ci_system":"jenkins","pipeline":"IMAC/IMAC Jenkins Cleanup EFS/PR-39","run_id":"23","branch":"featureUd-IMAC-1457","commit":"217ce8e74568af87ddf1ade3b689b2ddd1ce0633","trigger":"pr","agent":"utility","result":"FAILURE","duration_ms":87378,"failed_step":null,"failed_stage":null,"url":"https://dev.jenkins.aws.hhsoig.gov/job/IMAC/job/IMAC%20Jenkins%20Cleanup%20EFS/job/PR-39/23/"}
+09:39:25  [Pipeline] }
+09:39:25  [Pipeline] // withEnv
+09:39:26  [Pipeline] archiveArtifacts
+09:39:26  Archiving artifacts
+09:39:26  [Pipeline] }
+09:39:26  [Pipeline] // stage
+09:39:26  [Pipeline] }
+09:39:26  [Pipeline] // ws
+09:39:26  [Pipeline] }
+09:39:26  [Pipeline] // node
+09:39:27  [Pipeline] End of Pipeline
+09:39:27  ERROR: script returned exit code 2
+09:39:28  
+09:39:28  GitHub has been notified of this commit’s build result
+09:39:28  
+09:39:28  Finished: FAILURE
