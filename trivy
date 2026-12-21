@@ -1,6 +1,4 @@
-/home/jenkins/anaconda3/envs/python312/bin/python -m pip install \
-  -i https://repo.platform.aws.hhsoig.gov/repository/pypi-all/simple \
-  --trusted-host repo.platform.aws.hhsoig.gov \
-  pip-tools
+Unexpected attribute: An attribute named "jenkins_agent_disk_usage_threshold" is not expected hereTerraform
+jenkins_agent_disk_usage_threshold required, number
 
-  /home/jenkins/anaconda3/envs/python312/bin/python -m pip show pip-tools
+Jenkins agent disk utilization alarm threshold percentage.
