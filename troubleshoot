@@ -1,5 +1,968 @@
-variable "jenkins_agent_disk_usage_threshold" {
-  type        = number
-  description = "Jenkins agent disk utilization alarm threshold percentage."
-  default     = 80
+infrastructure/terraform/jenkins_agents.tf
+####################
+################################################################################
+# jenkins/jenkins_agent.tf
+################################################################################
+
+locals {
+  agent_node_deprecated_map = [for agent in local.agent_nodes : {
+    agent_tag     = agent.agent_tag
+    agent_image   = agent.agent_image
+    project       = agent.project
+    instance_type = agent.instance_type
+    ebs_size      = agent.ebs_size
+    environments = [for environment in agent.environments : {
+      name                = environment.name
+      target_account      = environment.target_account
+      target_account_role = "arn:aws:iam::${environment.target_account}:role/prod_jenkins_role_${agent.project}_${environment.name}"
+    }]
+  }]
+
+  agent_nodes_map = {
+    for obj in local.agent_node_deprecated_map : obj.project => obj
+    if length(var.allowed_agents) < 1 || contains(var.allowed_agents, obj.project)
+  }
+
+  # Keyed by project so for_each works correctly.
+  # No environments — scanner does not assume cross-account roles.
+  scanner_agent_nodes_map = {
+    for agent in local.scanner_nodes : agent.project => {
+      agent_tag     = agent.agent_tag
+      agent_image   = agent.agent_image
+      project       = agent.project
+      instance_type = agent.instance_type
+      ebs_size      = agent.ebs_size
+    }
+  }
 }
+
+module "all_agent_nodes" {
+  source     = "./modules/jenkins_agent"
+  depends_on = [module.base_infrastructure]
+
+  for_each = local.agent_nodes_map
+
+  agent_type                  = "regular"
+  prefix                      = var.prefix
+  project                     = each.value.project
+  environments                = each.value.environments
+  jenkins_main_url            = module.base_infrastructure.jenkins_url
+  ami_id                      = var.base_ami_id
+  subnet_ids                  = data.aws_subnets.all_subnets.ids
+  jenkins_controller_policies = local.jenkins_controller_policies
+  security_group_ids          = module.base_infrastructure.agent_security_group_ids
+  tags                        = local.tags
+  ecr_repo_account_id         = local.ecr_repo_account_id
+  agent_image                 = each.value.agent_image
+  agent_tag                   = each.value.agent_tag
+  efs_mount_target            = module.base_infrastructure.efs_mount_target
+  instance_type               = each.value.instance_type
+  ebs_size                    = each.value.ebs_size
+  kms_key_arn                 = data.aws_kms_alias.ebs_kms_key.target_key_arn
+  always_on_agent_nodes       = var.always_on_agent_nodes
+  jenkins_alerts_sns_topic_arn = aws_sns_topic.jenkins_alerts.arn
+
+  agent_asg_instance_size = (
+    contains(var.always_on_agent_nodes, each.value.project)
+  ) ? 1 : var.agent_asg_instance_size
+}
+
+module "scanner_agent_nodes" {
+  source     = "./modules/jenkins_agent"
+  depends_on = [module.base_infrastructure]
+
+  for_each = local.scanner_agent_nodes_map
+
+  agent_type                  = "scanner"
+  prefix                      = var.prefix
+  project                     = each.value.project
+  jenkins_main_url            = module.base_infrastructure.jenkins_url
+  ami_id                      = var.base_ami_id
+  subnet_ids                  = data.aws_subnets.all_subnets.ids
+  security_group_ids          = module.base_infrastructure.scanner_agent_security_group_ids
+  tags                        = local.tags
+  ecr_repo_account_id         = local.ecr_repo_account_id
+  agent_image                 = each.value.agent_image
+  agent_tag                   = each.value.agent_tag
+  efs_mount_target            = module.base_infrastructure.efs_mount_target
+  instance_type               = each.value.instance_type
+  ebs_size                    = each.value.ebs_size
+  kms_key_arn                 = data.aws_kms_alias.ebs_kms_key.target_key_arn
+  reports_bucket_arn          = local.scanner_reports_bucket_arn
+  jenkins_alerts_sns_topic_arn = aws_sns_topic.jenkins_alerts.arn
+
+  # Intentionally omitted vs regular agent:
+  #   jenkins_controller_policies — scanner has least-privilege IAM only
+  #   always_on_agent_nodes       — scanner is always exactly 1 instance
+  #   agent_asg_instance_size     — hardcoded to 1 in ec2.tf via is_scanner local
+  #   environments                — scanner does not assume cross-account roles
+}
+
+
+
+
+infrastructure/terraform/modules/jenkins_agent/iam.tf
+###############################
+################################################################################
+# modules/jenkins_agent/iam.tf
+################################################################################
+
+resource "aws_iam_role" "jenkins_agent_role" {
+  name = "${var.prefix}_jenkins_agent_role_${var.project}"
+  assume_role_policy = jsonencode({
+    Version = "2012-10-17"
+    Statement = [{
+      Sid       = "AssumeRoleSID"
+      Effect    = "Allow"
+      Principal = { Service = "ec2.amazonaws.com" }
+      Action    = "sts:AssumeRole"
+    }]
+  })
+}
+
+# Regular agent — broad policy set from controller (unchanged)
+resource "aws_iam_role_policy_attachment" "jenkins_agent_policy_attachment" {
+  for_each = local.is_scanner ? [] : var.jenkins_controller_policies
+
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = "arn:aws:iam::aws:policy/${each.key}"
+}
+
+# Regular agent — cross-account role assumption
+data "aws_iam_policy_document" "agent_assume_target_role" {
+  dynamic "statement" {
+    for_each = var.environments
+    content {
+      actions   = ["sts:AssumeRole"]
+      resources = [statement.value.target_account_role]
+    }
+  }
+}
+
+resource "aws_iam_policy" "agent_assume_target_role" {
+  count = local.is_scanner ? 0 : 1
+
+  name        = "${var.prefix}_jenkins_agent_assume_target_policy_${var.project}"
+  description = "Allows Jenkins to assume all roles in the target accounts"
+  policy      = data.aws_iam_policy_document.agent_assume_target_role.json
+}
+
+resource "aws_iam_role_policy_attachment" "jenkins_agent_assume_target_role_policy_attachment" {
+  count = local.is_scanner ? 0 : 1
+
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = aws_iam_policy.agent_assume_target_role[0].arn
+}
+
+# ── Scanner-only policy ────────────────────────────────────────────────────
+data "aws_dynamodb_table" "imac_config" {
+  count = local.is_scanner ? 1 : 0
+
+  name = "dev-ImacConfigTable"
+}
+
+data "aws_iam_policy_document" "scanner_permissions" {
+  count = local.is_scanner ? 1 : 0
+
+  # ECR — pull agent image and trivy-db mirror only
+  statement {
+    sid       = "ECRAuth"
+    effect    = "Allow"
+    actions   = ["ecr:GetAuthorizationToken"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid    = "ECRPull"
+    effect = "Allow"
+    actions = [
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchGetImage",
+      "ecr:BatchImportUpstreamImage",
+      "ecr:BatchCheckLayerAvailability",
+    ]
+    resources = [
+      "arn:aws:ecr:us-east-1:${var.ecr_repo_account_id}:repository/${var.agent_image}",
+      "arn:aws:ecr:us-east-1:${var.ecr_repo_account_id}:repository/ecr-public/aquasecurity/trivy-db",
+    ]
+  }
+
+  # S3 — put reports only
+  statement {
+    sid       = "S3PutReports"
+    effect    = "Allow"
+    actions   = ["s3:PutObject"]
+    resources = ["${var.reports_bucket_arn}/scanning/*"]
+  }
+
+  # Secrets Manager — agent token only
+  statement {
+    sid       = "GetAgentToken"
+    effect    = "Allow"
+    actions   = ["secretsmanager:GetSecretValue"]
+    resources = ["arn:aws:secretsmanager:us-east-1:${var.ecr_repo_account_id}:secret:${var.prefix}-svc-jenkins-agent-token*"]
+  }
+
+  # DynamoDB — read single items only
+  statement {
+    sid       = "DynamoDBGetItem"
+    effect    = "Allow"
+    actions   = ["dynamodb:GetItem"]
+    resources = [data.aws_dynamodb_table.imac_config[0].arn]
+  }
+}
+
+resource "aws_iam_policy" "scanner" {
+  count = local.is_scanner ? 1 : 0
+
+  name   = "${var.prefix}_scanner_agent_${var.project}"
+  policy = data.aws_iam_policy_document.scanner_permissions[0].json
+}
+
+resource "aws_iam_role_policy_attachment" "scanner" {
+  count = local.is_scanner ? 1 : 0
+
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = aws_iam_policy.scanner[0].arn
+}
+
+# SSM Session Manager — console access without SSH
+resource "aws_iam_role_policy_attachment" "scanner_ssm" {
+  count = local.is_scanner ? 1 : 0
+
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = "arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore"
+}
+
+################################################################################
+# CloudWatch Disk Space Monitoring — Regular and Scanner Agents
+################################################################################
+
+data "aws_iam_policy_document" "jenkins_agent_disk_monitoring" {
+  statement {
+    sid    = "PublishDiskMetrics"
+    effect = "Allow"
+
+    actions = [
+      "cloudwatch:PutMetricData"
+    ]
+
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "cloudwatch:namespace"
+      values   = ["IMAC/Jenkins"]
+    }
+  }
+
+  statement {
+    sid    = "DescribeInstanceTags"
+    effect = "Allow"
+
+    actions = [
+      "ec2:DescribeTags"
+    ]
+
+    resources = ["*"]
+  }
+
+  # Pull only the approved CloudWatch Agent image from the ECR mirror.
+  statement {
+    sid    = "PullCloudWatchAgentImage"
+    effect = "Allow"
+
+    actions = [
+      "ecr:GetDownloadUrlForLayer",
+      "ecr:BatchGetImage",
+      "ecr:BatchCheckLayerAvailability",
+      "ecr:BatchImportUpstreamImage"
+    ]
+
+    resources = [
+      "arn:aws:ecr:us-east-1:${var.ecr_repo_account_id}:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+    ]
+  }
+}
+
+resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+  name        = "${var.prefix}_jenkins_agent_disk_monitoring_${var.project}"
+  description = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+  policy      = data.aws_iam_policy_document.jenkins_agent_disk_monitoring.json
+}
+
+resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+  role       = aws_iam_role.jenkins_agent_role.name
+  policy_arn = aws_iam_policy.jenkins_agent_disk_monitoring.arn
+}
+
+
+
+
+infrastructure/terraform/modules/jenkins_agent/monitoring.tf
+###############################
+################################################################################
+# modules/jenkins_agent/monitoring.tf
+################################################################################
+
+# Monitor local EBS filesystem utilization on regular and scanner agents.
+resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+  alarm_name          = "${var.prefix}-jenkins-agent-${var.agent_type}-${var.project}-disk-usage-high"
+  alarm_description   = "Alert when local EBS disk utilization on Jenkins ${var.agent_type} agent ${var.project} reaches or exceeds ${var.jenkins_agent_disk_usage_threshold} percent."
+  namespace           = "IMAC/Jenkins"
+  metric_name         = "disk_used_percent"
+  comparison_operator = "GreaterThanOrEqualToThreshold"
+  threshold           = var.jenkins_agent_disk_usage_threshold
+  period              = 60
+  statistic           = "Maximum"
+  evaluation_periods  = 1
+  datapoints_to_alarm = 1
+  unit                = "Percent"
+
+  dimensions = {
+    AutoScalingGroupName = aws_autoscaling_group.jenkins_agent_node.name
+  }
+
+  actions_enabled    = true
+  treat_missing_data = "notBreaching"
+
+  alarm_actions = [
+    var.jenkins_alerts_sns_topic_arn
+  ]
+
+  ok_actions = [
+    var.jenkins_alerts_sns_topic_arn
+  ]
+
+  tags = merge(var.tags, {
+    Purpose      = "Jenkins agent local EBS disk space monitoring"
+    AgentType    = var.agent_type
+    AgentProject = var.project
+  })
+}
+
+
+infrastructure/terraform/modules/jenkins_agent/scripts/user_data.tpl
+##############################
+#!/bin/bash
+
+set -euox pipefail
+
+################################################################################
+# jenkins_agent/scripts/user_data.tpl
+################################################################################
+
+exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
+
+# ------------------------------------------------------------------------
+# This AMI's root volume auto-expands, but other LVM volumes do not.
+# The following section extends the /var volume using available disk space.
+# ------------------------------------------------------------------------
+echo "Expanding /var partition..."
+growpart /dev/nvme0n1 2 || true
+pvresize /dev/nvme0n1p2
+lvextend -l +100%FREE /dev/VolGroup00/varVol || true
+xfs_growfs /var
+echo "/var partition successfully resized."
+# ------------------------------------------------------------------------
+
+# Enable privileged containers
+echo 4 > /proc/sys/user/max_user_namespaces
+
+dnf upgrade -y --exclude=kernel\*
+dnf install -y \
+  aws-cli \
+  jq \
+  python3 \
+  wget \
+  unzip \
+  docker
+
+# Docker is available in the default AL2023 package repository,
+# so you can install it directly with dnf.
+systemctl enable docker
+systemctl start docker
+
+JENKINS_JOBS_DIR="/var/jenkins_jobs"
+# Create local workspace
+mkdir -p $JENKINS_JOBS_DIR
+
+# Set shared workspace permissions
+groupadd -g 2000 jenkins
+useradd -N -u 2000 -g 2000 -l -m -s /bin/bash jenkins
+chown jenkins:jenkins $JENKINS_JOBS_DIR
+
+# Setup SSH key
+cat >> agent_ssh.pem << EOF
+${agent_pem}
+EOF
+
+# Get Jenkins agent password from Secrets Manager
+export PW=$(aws secretsmanager get-secret-value --secret-id ${prefix}-svc-jenkins-agent-token --region us-east-1 | jq -r .SecretString)
+
+# Login to ECR
+aws ecr get-login-password --region us-east-1 | docker login --username AWS --password-stdin ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com
+docker pull ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/${agent_image}:${agent_tag}
+
+# ------------------------------------------------------------------------
+# Tenable Agent Reset and Relink Configuration
+# ------------------------------------------------------------------------
+echo "Resetting and configuring Tenable Nessus Agent..."
+# Stop the agent service in case it started automatically on boot
+systemctl stop nessusagent
+
+# Prep agent to ensure a clean slate
+/opt/nessus_agent/sbin/nessuscli prepare-image
+
+# Link the agent to the Tenable manager using the proxy and the key from SSM
+/opt/nessus_agent/sbin/nessuscli agent link --host=tenable-proxy-lza.aws.hhsoig.gov --port=443 --key=${tenable_linking_key} --groups="AWS,Servers"
+
+# Start the agent service
+systemctl start nessusagent
+echo "Tenable Nessus Agent reset, re-linked, and started."
+# ------------------------------------------------------------------------
+
+# Set up AWS profiles
+mkdir -p ~/.aws
+cat >> ~/.aws/config << EOF
+%{for environment in environments ~}
+[profile ${environment.name}]
+role_arn = ${environment.target_account_role}
+credential_source = Ec2InstanceMetadata
+region = us-east-1
+%{ endfor ~}
+EOF
+
+# Fix Docker socket permissions for Jenkins
+chown jenkins /var/run/docker.sock
+chgrp jenkins /var/run/docker.sock
+
+# Detect instance type and set Redis memory accordingly
+INSTANCE_TYPE=$(ec2-metadata --instance-type | cut -d ' ' -f 2)
+
+case $INSTANCE_TYPE in
+  t3.small)
+    REDIS_MAXMEM="256mb"
+    ;;
+  t3.medium)
+    REDIS_MAXMEM="1gb"
+    ;;
+  t3.large)
+    REDIS_MAXMEM="2gb"
+    ;;
+  t3.xlarge)
+    REDIS_MAXMEM="4gb"
+    ;;
+  *)
+    # Default fallback
+    REDIS_MAXMEM="2gb"
+    ;;
+esac
+
+echo "Instance type: $INSTANCE_TYPE, Redis max memory: $REDIS_MAXMEM"
+
+# Create network
+docker network create jenkins-net
+
+# Start Redis container (Container hosted in OIG ECR repo as opposed to DockerHub)
+docker run -d \
+  --name redis-container \
+  --network jenkins-net \
+  --restart=always \
+  -p 6379:6379 \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/oig/imac/redis:latest redis-server \
+    --bind 0.0.0.0 \
+    --protected-mode no \
+    --maxmemory $REDIS_MAXMEM \
+    --maxmemory-policy allkeys-lru \
+    --save "" \
+    --appendonly no
+
+# Wait for Redis
+until docker exec redis-container redis-cli PING > /dev/null 2>&1; do
+  echo "Waiting for Redis..."
+  sleep 2
+done
+
+# Start Trivy server
+export TRIVY_VERSION=0.72.0
+docker run -d \
+  --name trivy-server \
+  --network jenkins-net \
+  --restart=always \
+  -p 0.0.0.0:4954:4954 \
+  -e AWS_REGION="us-east-1" \
+  -e TRIVY_CACHE_BACKEND=redis://redis-container:6379 \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/aquasecurity/trivy-security:$TRIVY_VERSION \
+    server \
+    --listen 0.0.0.0:4954 \
+    --cache-backend redis://redis-container:6379 \
+    --db-repository ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/aquasecurity/trivy-db:2
+
+# Wait for Trivy server
+until curl -sf http://localhost:4954/healthz > /dev/null 2>&1; do
+  echo "Waiting for Trivy server..."
+  sleep 2
+done
+
+# Test Redis from Trivy server container
+docker exec trivy-server ping -c 1 redis-container
+
+# Get Redis container IP
+redis_container_ip=$(docker inspect -f '{{range.NetworkSettings.Networks}}{{.IPAddress}}{{end}}' redis-container)
+
+###############################
+# Start Jenkins agent container
+###############################
+docker run -d -t \
+    --name jenkins \
+    --network jenkins-net \
+    --restart unless-stopped \
+    --cap-add=sys_admin \
+    --cap-add mknod \
+    --device=/dev/fuse \
+    --security-opt seccomp=unconfined \
+    --security-opt label=disable \
+    --privileged \
+    -p 8022:22 \
+    -p 8080:8080 \
+    -e JENKINS_MAIN_IP=${jenkins_main_url} \
+    -e AGENT_IP=$(ip -o -4 addr list ens5 | head -n1 | awk '{print $4}' | cut -d/ -f1) \
+    -e PASSWORD=$PW \
+    -e USERNAME=${username} \
+    -e NODE_NAME=${project} \
+    -e PROJECT=${project} \
+    -e ACCOUNT_ID=$(aws sts get-caller-identity | jq --raw-output .Account) \
+    -e REDIS_CONTAINER_IP=$redis_container_ip \
+    -v /agent_ssh.pem:/home/jenkins/agent_ssh.pem \
+    -v /root/.ssh/authorized_keys:/home/jenkins/.ssh/host_authorized_keys \
+    -v /root/.aws/config:/home/jenkins/.aws/host_config \
+    -v $JENKINS_JOBS_DIR:/home/jenkins/workspace \
+    -v /var/run/docker.sock:/var/run/docker.sock \
+    ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/${agent_image}:${agent_tag}
+
+until [ "$(docker inspect -f '{{.State.Running}}' jenkins 2>/dev/null)" == "true" ]; do
+  echo "Waiting jenkins container to be running..."
+  sleep 2
+done
+
+echo "Jenkins container is up"
+echo "Reset password and restart container"
+docker exec jenkins chage -M -1 -E -1 jenkins
+docker exec jenkins passwd -d jenkins
+docker restart jenkins
+
+# ------------------------------------------------------------------------
+# Jenkins Agent Auto-Reconnection & Health Monitor
+# ------------------------------------------------------------------------
+echo "Configuring Systemd Health Monitor for Jenkins..."
+
+SCRIPT_PATH="/usr/local/bin/check-agent-health.sh"
+
+# Create the health check script. Notice the clean, minimized layout.
+cat << 'EOF' > "$SCRIPT_PATH"
+#!/bin/bash
+CONTAINER="jenkins"
+
+# Check if container is running. If not, start it.
+if [ ! "$(docker ps -q -f name=$CONTAINER)" ]; then
+    echo "Jenkins agent container is down. Restarting..." | systemd-cat -t jenkins-monitor -p warning
+    docker restart "$CONTAINER" || docker start "$CONTAINER"
+    exit 0
+fi
+
+# Inspect the tail of the log (last 10 lines) for disconnection states
+# This catches "Connection closed", "Connection refused", "Terminated", etc., even if the outage lasted hours.
+LAST_LOGS=$(docker logs --tail 10 "$CONTAINER" 2>&1)
+
+if echo "$LAST_LOGS" | grep -E -iq "closed|refused|failed|terminated|broken|severe|ioexception"; then
+    echo "Disconnection state detected in log tail. Cycling container..." | systemd-cat -t jenkins-monitor -p err
+    # Print the triggering logs to the system journal for visibility
+    echo "Triggering logs: $(echo "$LAST_LOGS" | tail -n 3)" | systemd-cat -t jenkins-monitor -p info
+    docker restart "$CONTAINER"
+    exit 0
+fi
+EOF
+
+chmod +x "$SCRIPT_PATH"
+
+# Write the systemd monitoring service definition
+cat << EOF > /etc/systemd/system/jenkins-agent-monitor.service
+[Unit]
+Description=Monitor Jenkins Agent Container Connectivity
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$SCRIPT_PATH
+EOF
+
+# Write the systemd scheduler (Timer fires precisely every 2 minutes)
+cat << EOF > /etc/systemd/system/jenkins-agent-monitor.timer
+[Unit]
+Description=Run Jenkins Agent Health Check Timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+EOF
+
+# Apply the new Systemd configuration
+systemctl daemon-reload
+systemctl enable --now jenkins-agent-monitor.timer
+
+echo "Jenkins reconnect daemon successfully registered with systemd."
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch Agent container
+# Leave the preconfigured AL2023 host CloudWatch Agent untouched.
+# ------------------------------------------------------------------------
+echo "Configuring Jenkins CloudWatch Agent container..."
+
+# Expose empty directories on the host filesystems, not the host root,
+# /var contents, or the Jenkins workspaces themselves.
+install -d -m 0755 /.jenkins-disk-probe /var/.jenkins-disk-probe
+install -d -m 0755 /opt/jenkins-cwagent
+
+cat > /opt/jenkins-cwagent/config.json <<'EOF'
+{
+  "agent": {
+    "metrics_collection_interval": 60
+  },
+  "metrics": {
+    "namespace": "IMAC/Jenkins",
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
+    },
+    "aggregation_dimensions": [
+      ["AutoScalingGroupName"]
+    ],
+    "metrics_collected": {
+      "disk": {
+        "measurement": [
+          "used_percent"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": [
+          "/host-root",
+          "/host-var"
+        ],
+        "ignore_file_system_types": [
+          "sysfs",
+          "devtmpfs",
+          "tmpfs",
+          "overlay",
+          "squashfs",
+          "nfs",
+          "nfs4"
+        ],
+        "drop_device": true
+      }
+    }
+  }
+}
+EOF
+
+docker rm -f jenkins-cwagent 2>/dev/null || true
+
+docker run -d \
+  --name jenkins-cwagent \
+  --restart unless-stopped \
+  -e AWS_REGION=us-east-1 \
+  --mount type=bind,source=/opt/jenkins-cwagent,target=/etc/cwagentconfig,readonly \
+  --mount type=bind,source=/.jenkins-disk-probe,target=/host-root,readonly \
+  --mount type=bind,source=/var/.jenkins-disk-probe,target=/host-var,readonly \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/cloudwatch-agent/cloudwatch-agent:latest
+
+echo "Jenkins CloudWatch Agent container started."
+# ------------------------------------------------------------------------
+
+echo "User data completed successfully."
+
+
+
+
+infrastructure/terraform/modules/jenkins_agent/scripts/scanner_user_data.tpl
+########################
+#!/bin/bash
+set -euox pipefail
+################################################################################
+# scanner_agent/scripts/user_data.tpl
+################################################################################
+
+exec > >(tee /var/log/user-data.log|logger -t user-data -s 2>/dev/console) 2>&1
+
+# ------------------------------------------------------------------------
+# Expand /var partition
+# ------------------------------------------------------------------------
+echo "Expanding /var partition..."
+growpart /dev/nvme0n1 2 || true
+pvresize /dev/nvme0n1p2
+lvextend -l +100%FREE /dev/VolGroup00/varVol || true
+xfs_growfs /var
+echo "/var partition successfully resized."
+
+# ------------------------------------------------------------------------
+# Packages
+# ------------------------------------------------------------------------
+dnf upgrade -y --exclude=kernel*
+dnf install -y \
+  aws-cli \
+  jq \
+  python3 \
+  wget \
+  unzip \
+  docker \
+  cronie
+
+systemctl enable docker
+systemctl start docker
+
+groupadd -g 2000 jenkins
+useradd -N -u 2000 -g 2000 -l -m -s /bin/bash jenkins
+
+# ── NO EFS mount for scanner — use local EC2 storage instead ─────────────────
+# Packages under scan must not be stored on shared EFS accessible to other agents.
+mkdir -p /scanner_workspace
+chown jenkins:jenkins /scanner_workspace
+chmod 700 /scanner_workspace
+
+# Fix Docker socket permissions for Jenkins
+chown jenkins /var/run/docker.sock
+chgrp jenkins /var/run/docker.sock
+
+# ------------------------------------------------------------------------
+# SSH key for controller-initiated agent launch
+# ------------------------------------------------------------------------
+cat >> agent_ssh.pem << EOF
+${agent_pem}
+EOF
+
+# ------------------------------------------------------------------------
+# Secrets + ECR login
+# ------------------------------------------------------------------------
+export PW=$(aws secretsmanager get-secret-value \
+  --secret-id ${prefix}-svc-jenkins-agent-token \
+  --region us-east-1 | jq -r .SecretString)
+
+aws ecr get-login-password --region us-east-1 \
+  | docker login --username AWS --password-stdin \
+    ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com
+
+# ------------------------------------------------------------------------
+# Trivy DB — downloaded at boot into a host directory.
+# Scan containers mount this as read-only so they need no network access.
+# Refreshed nightly via cron (fetch has network; scan does not).
+# ------------------------------------------------------------------------
+# Configuration
+TRIVY_DIR="/opt/trivy-db"
+
+mkdir -p "$TRIVY_DIR"
+
+# Pull Trivy DB from ECR mirror (no public internet needed here —
+# ECR is reachable via VPC endpoint)
+docker run --rm \
+  -v "$TRIVY_DIR":/root/.cache/trivy \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/${agent_image}:${agent_tag} \
+  trivy image \
+    --db-repository ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/aquasecurity/trivy-db:2 \
+    --download-db-only \
+    --cache-dir /root/.cache/trivy
+
+chown -R jenkins:jenkins "$TRIVY_DIR"
+
+# ------------------------------------------------------------------------
+# Tenable — unchanged from regular agent
+# ------------------------------------------------------------------------
+echo "Resetting and configuring Tenable Nessus Agent..."
+systemctl stop nessusagent
+/opt/nessus_agent/sbin/nessuscli prepare-image
+/opt/nessus_agent/sbin/nessuscli agent link \
+  --host=tenable-proxy-lza.aws.hhsoig.gov \
+  --port=443 \
+  --key=${tenable_linking_key} \
+  --groups="AWS,Servers"
+systemctl start nessusagent
+echo "Tenable Nessus Agent reset, re-linked, and started."
+
+# ------------------------------------------------------------------------
+# Jenkins agent container
+#
+# Key differences from regular agent:
+#   - No --privileged
+#   - No --cap-add sys_admin / mknod
+#   - No --security-opt seccomp=unconfined
+#   - No Redis container
+#   - No Trivy server container (DB is mounted from host instead)
+#   - Trivy DB mounted read-only from /opt/trivy-db
+#   - Workspace uses local EBS storage (/scanner_workspace)
+# ------------------------------------------------------------------------
+docker run -d -t \
+  --name jenkins \
+  --restart always \
+  -p 8022:22 \
+  -e JENKINS_MAIN_IP=${jenkins_main_url} \
+  -e AGENT_IP=$(ip -o -4 addr list ens5 | head -n1 | awk '{print $4}' | cut -d/ -f1) \
+  -e PASSWORD=$PW \
+  -e USERNAME=${username} \
+  -e NODE_NAME=${project} \
+  -e PROJECT=${project} \
+  -e ACCOUNT_ID=$(aws sts get-caller-identity | jq --raw-output .Account) \
+  -e TRIVY_CACHE_DIR="$TRIVY_DIR" \
+  -v $(pwd)/agent_ssh.pem:/home/jenkins/agent_ssh.pem \
+  -v /root/.ssh/authorized_keys:/home/jenkins/.ssh/host_authorized_keys \
+  -v /root/.aws/config:/home/jenkins/.aws/host_config \
+  -v /scanner_workspace:/home/jenkins/workspace \
+  -v /var/run/docker.sock:/var/run/docker.sock \
+  -v /opt/trivy-db:/opt/trivy-db:ro \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/${agent_image}:${agent_tag}
+
+until [ "$(docker inspect -f '{{.State.Running}}' jenkins 2>/dev/null)" == "true" ]; do
+  echo "Waiting jenkins container to be running..."
+  sleep 2
+done
+
+# Workaround for jenkins user password expiration
+echo "Jenkins container is up"
+echo "Reset password and restart container"
+docker exec jenkins chage -M -1 -E -1 jenkins
+docker exec jenkins passwd -d jenkins
+docker restart jenkins
+
+# ------------------------------------------------------------------------
+# Jenkins Agent Auto-Reconnection & Health Monitor
+# ------------------------------------------------------------------------
+echo "Configuring Systemd Health Monitor for Jenkins..."
+
+SCRIPT_PATH="/usr/local/bin/check-agent-health.sh"
+
+# Create the health check script. Notice the clean, minimized layout.
+cat << 'EOF' > "$SCRIPT_PATH"
+#!/bin/bash
+CONTAINER="jenkins"
+
+# Check if container is running. If not, start it.
+if [ ! "$(docker ps -q -f name=$CONTAINER)" ]; then
+    echo "Jenkins agent container is down. Restarting..." | systemd-cat -t jenkins-monitor -p warning
+    docker restart "$CONTAINER" || docker start "$CONTAINER"
+    exit 0
+fi
+
+# Inspect the tail of the log (last 10 lines) for disconnection states
+# This catches "Connection closed", "Connection refused", "Terminated", etc., even if the outage lasted hours.
+LAST_LOGS=$(docker logs --tail 10 "$CONTAINER" 2>&1)
+
+if echo "$LAST_LOGS" | grep -E -iq "closed|refused|failed|terminated|broken|severe|ioexception"; then
+    echo "Disconnection state detected in log tail. Cycling container..." | systemd-cat -t jenkins-monitor -p err
+    # Print the triggering logs to the system journal for visibility
+    echo "Triggering logs: $(echo "$LAST_LOGS" | tail -n 3)" | systemd-cat -t jenkins-monitor -p info
+    docker restart "$CONTAINER"
+    exit 0
+fi
+EOF
+
+chmod +x "$SCRIPT_PATH"
+
+# Write the systemd monitoring service definition
+cat << EOF > /etc/systemd/system/jenkins-agent-monitor.service
+[Unit]
+Description=Monitor Jenkins Agent Container Connectivity
+After=docker.service
+
+[Service]
+Type=oneshot
+ExecStart=$SCRIPT_PATH
+EOF
+
+# Write the systemd scheduler (Timer fires precisely every 2 minutes)
+cat << EOF > /etc/systemd/system/jenkins-agent-monitor.timer
+[Unit]
+Description=Run Jenkins Agent Health Check Timer
+
+[Timer]
+OnBootSec=2min
+OnUnitActiveSec=2min
+AccuracySec=1s
+
+[Install]
+WantedBy=timers.target
+EOF
+
+# Apply the new Systemd configuration
+systemctl daemon-reload
+systemctl enable --now jenkins-agent-monitor.timer
+
+echo "Jenkins reconnect daemon successfully registered with systemd."
+
+# ------------------------------------------------------------------------
+# Jenkins CloudWatch Agent container
+# Leave the preconfigured AL2023 host CloudWatch Agent untouched.
+# ------------------------------------------------------------------------
+echo "Configuring Jenkins CloudWatch Agent container..."
+
+# Expose empty directories on the host filesystems, not the host root,
+# /var contents, or the Jenkins workspaces themselves.
+install -d -m 0755 /.jenkins-disk-probe /var/.jenkins-disk-probe
+install -d -m 0755 /opt/jenkins-cwagent
+
+cat > /opt/jenkins-cwagent/config.json <<'EOF'
+{
+  "agent": {
+    "metrics_collection_interval": 60
+  },
+  "metrics": {
+    "namespace": "IMAC/Jenkins",
+    "append_dimensions": {
+      "InstanceId": "$${aws:InstanceId}",
+      "AutoScalingGroupName": "$${aws:AutoScalingGroupName}"
+    },
+    "aggregation_dimensions": [
+      ["AutoScalingGroupName"]
+    ],
+    "metrics_collected": {
+      "disk": {
+        "measurement": [
+          "used_percent"
+        ],
+        "metrics_collection_interval": 60,
+        "resources": [
+          "/host-root",
+          "/host-var"
+        ],
+        "ignore_file_system_types": [
+          "sysfs",
+          "devtmpfs",
+          "tmpfs",
+          "overlay",
+          "squashfs",
+          "nfs",
+          "nfs4"
+        ],
+        "drop_device": true
+      }
+    }
+  }
+}
+EOF
+
+docker rm -f jenkins-cwagent 2>/dev/null || true
+
+docker run -d \
+  --name jenkins-cwagent \
+  --restart unless-stopped \
+  -e AWS_REGION=us-east-1 \
+  --mount type=bind,source=/opt/jenkins-cwagent,target=/etc/cwagentconfig,readonly \
+  --mount type=bind,source=/.jenkins-disk-probe,target=/host-root,readonly \
+  --mount type=bind,source=/var/.jenkins-disk-probe,target=/host-var,readonly \
+  ${ecr_repo_account_id}.dkr.ecr.us-east-1.amazonaws.com/ecr-public/cloudwatch-agent/cloudwatch-agent:latest
+
+echo "Jenkins CloudWatch Agent container started."
+# ------------------------------------------------------------------------
+
+echo "User data completed successfully."
+
