@@ -1,12 +1,11 @@
-sh-5.2$ 
-sh-5.2$ docker ps 
-permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.44/containers/json": dial unix /var/run/docker.sock: connect: permission denied
-sh-5.2$ cloud-init status --long
-status: done
-time: Wed, 23 Dec 2026 12:05:58 +0000
-detail:
-DataSourceEc2
-sh-5.2$ grep -nE 'jenkins-cwagent|jenkins-disk-cwagent' \^C
-sh-5.2$ sudo grep -nE 'jenkins-cwagent|jenkins-disk-cwagent' \
-  /var/lib/cloud/instance/user-data.txt
-sh-5.2$ 
+aws autoscaling describe-auto-scaling-groups \
+  --region us-east-1 \
+  --query "AutoScalingGroups[?starts_with(AutoScalingGroupName, 'dev-jenkins-agent-asg-')].{
+    ASG:AutoScalingGroupName,
+    DesiredVersion:LaunchTemplate.Version,
+    Instances:Instances[].{
+      InstanceID:InstanceId,
+      RunningVersion:LaunchTemplate.Version
+    }
+  }" \
+  --output json
