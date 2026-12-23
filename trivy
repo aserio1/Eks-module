@@ -1,4 +1,14 @@
-aws autoscaling describe-auto-scaling-groups \
+sh-5.2$ docker ps -a
+permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.44/containers/json?all=1": dial unix /var/run/docker.sock: connect: permission denied
+sh-5.2$ sh-5.2$ docker ps -a
+permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.44/containers/json?all=1": dial unix /var/run/docker.sock: connect: permission denied
+sh-5.2$ aws autoscaling describe-auto-scaling-groups \
+  --region us-east-1 \
+  --query "AutoScalingGroups[?starts_with(AutoScalingGroupName, 'dev-jenkins-agent-asg-')].{
+    ASG:AutoScalingGroupName,
+sh-5.2$ docker ps -a
+permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.44/containers/json?all=1": dial unix /var/run/docker.sock: connect: permission denied
+sh-5.2$ aws autoscaling describe-auto-scaling-groups \
   --region us-east-1 \
   --query "AutoScalingGroups[?starts_with(AutoScalingGroupName, 'dev-jenkins-agent-asg-')].{
     ASG:AutoScalingGroupName,
@@ -9,3 +19,75 @@ aws autoscaling describe-auto-scaling-groups \
     }
   }" \
   --output json
+[
+    {
+        "ASG": "dev-jenkins-agent-asg-cgap20260109123845615800000009",
+        "DesiredVersion": "105",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-data_workbench20251103214039997000000009",
+        "DesiredVersion": "114",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-gis20251103214039951200000008",
+        "DesiredVersion": "113",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-ides20251212164853306100000003",
+        "DesiredVersion": "112",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-imac20240203210646216900000016",
+        "DesiredVersion": "212",
+        "Instances": [
+            {
+                "InstanceID": "i-0c17d946c33c3f82d",
+                "RunningVersion": "212"
+            }
+        ]
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-ml-engineering20260109123845591500000008",
+        "DesiredVersion": "104",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-oams20260109123845501500000007",
+        "DesiredVersion": "104",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-salt20260518181054518100000003",
+        "DesiredVersion": "46",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-sia20260623040953636500000015",
+        "DesiredVersion": "27",
+        "Instances": [
+            {
+                "InstanceID": "i-0d5dedfe5c2ba2305",
+                "RunningVersion": "27"
+            }
+        ]
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-sie20251103214039890200000007",
+        "DesiredVersion": "113",
+        "Instances": []
+    },
+    {
+        "ASG": "dev-jenkins-agent-asg-utility20250106144703497800000014",
+        "DesiredVersion": "211",
+        "Instances": [
+            {
+                "InstanceID": "i-0b08e29e04a7befb3",
+                "RunningVersion": "211"
+            }
+        ]
+    }
+]
