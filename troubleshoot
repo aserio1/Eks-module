@@ -1,18 +1,29 @@
-sudo du -xh --max-depth=1 /jenkins_jobs | sort -hr | head -30
-
-sudo du -xh --max-depth=2 /jenkins_jobs/IMAC | sort -hr | head -40
-
-
-sudo find /jenkins_jobs -xdev \
+sh-5.2$ du -xh --max-depth=1 /jenkins_jobs | sort -hr | head -30
+du: cannot read directory '/jenkins_jobs/_New_Seed_Job_imac-566-seed-jobs@tmp': Permission denied
+^C
+sh-5.2$  du -xh --max-depth=2 /jenkins_jobs/IMAC | sort -hr | head -40
+du: cannot read directory '/jenkins_jobs/IMAC/test-for-slowness@tmp': Permission denied
+du: cannot read directory '/jenkins_jobs/IMAC/IMAC GitHub Repositories Audit': Permission denied
+du: cannot read directory '/jenkins_jobs/IMAC/IMAC Jenkins Cleanup EFS': Permission denied
+^C
+sh-5.2$ sudo find /jenkins_jobs -xdev \
   -type d \( -name builds -o -name terraform-mirror -o -name .jenkins-cwagent \) -prune -o \
   -type d -name ".terraform" -print -prune
-
-  sudo find /jenkins_jobs/IMAC/jobs -xdev \
+^C
+sh-5.2$ find /jenkins_jobs/IMAC/jobs -xdev \
   -type d -name builds -prune -o \
   -type d \
   \( -name workspace -o -name 'workspace@[0-9]*' \) \
   -print
-
-
-  sudo docker inspect jenkins \
+/jenkins_jobs/IMAC/jobs/IMAC Jenkins Cleanup EFS/branches/PR-39/workspace
+sh-5.2$ find /jenkins_jobs -xdev \
+  -type d \( -name builds -o -name terraform-mirror -o -name .jenkins-cwagent \) -prune -o \
+  -type d -name ".terraform" -print -prune
+find: ‘/jenkins_jobs/_New_Seed_Job_imac-566-seed-jobs@tmp’: Permission denied
+find: ‘/jenkins_jobs/tility_Seed_Job_-_Plan_Only_main’: Permission denied
+find: ‘/jenkins_jobs/Utility/imac-jenkins-instance-refresh’: Permission denied
+find: ‘/jenkins_jobs/ture_Scanning_trivy-setup-ignore’: Permission denied
+^C
+sh-5.2$ sudo docker inspect jenkins \
   --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
+/jenkins_jobs -> /home/jenkins/jobs
