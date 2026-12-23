@@ -1,21 +1,2 @@
-[root@ed7237fb4ce6 jenkins]# exit
-exit
-sh-5.2$ if [ -f /.dockerenv ]; then
-  echo "Inside Docker container"
-else
-  echo "On EC2 host"
-fi
-On EC2 host
-sh-5.2$ docker ps -a
-permission denied while trying to connect to the Docker daemon socket at unix:///var/run/docker.sock: Get "http://%2Fvar%2Frun%2Fdocker.sock/v1.44/containers/json?all=1": dial unix /var/run/docker.sock: connect: permission denied
-sh-5.2$ sudo docker exec -it jenkins bash
-[root@ed7237fb4ce6 jenkins]# docker ps -a
-CONTAINER ID   IMAGE                                                                                                                  COMMAND                  CREATED       STATUS       PORTS                                                                                  NAMES
-ed7237fb4ce6   213141505949.dkr.ecr.us-east-1.amazonaws.com/oig/imac/jenkins/jenkins-agent:59f04798f1e6e889fafedb6dec7cf5f3aa6e7384   "./register.sh"          4 hours ago   Up 4 hours   0.0.0.0:8080->8080/tcp, [::]:8080->8080/tcp, 0.0.0.0:8022->22/tcp, [::]:8022->22/tcp   jenkins
-717727e14468   213141505949.dkr.ecr.us-east-1.amazonaws.com/ecr-public/aquasecurity/trivy-security:0.72.0                             "trivy server --list…"   4 hours ago   Up 4 hours   0.0.0.0:4954->4954/tcp                                                                 trivy-server
-5f54ff9fe357   213141505949.dkr.ecr.us-east-1.amazonaws.com/oig/imac/redis:latest                                                     "docker-entrypoint.s…"   4 hours ago   Up 4 hours   0.0.0.0:6379->6379/tcp, [::]:6379->6379/tcp                                            redis-container
-[root@ed7237fb4ce6 jenkins]# docker ps -a --filter name=jenkinscwagent
-CONTAINER ID   IMAGE     COMMAND   CREATED   STATUS    PORTS     NAMES
-[root@ed7237fb4ce6 jenkins]# cloud-init status --long
-bash: cloud-init: command not found
-[root@ed7237fb4ce6 jenkins]# 
+sudo grep -nE 'jenkins-cwagent|jenkins-disk-cwagent' \
+  /var/lib/cloud/instance/user-data.txt
