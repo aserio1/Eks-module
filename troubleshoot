@@ -1,6 +1,26 @@
-sudo docker exec --user jenkins jenkins \
+sh-5.2$ 
+sh-5.2$ 
+sh-5.2$ sudo docker exec --user jenkins jenkins \
   find /home/jenkins/jobs/IMAC \
   -xdev -regextype posix-extended -maxdepth 3 \
   -type d -regex '/home/jenkins/jobs/IMAC/[^/]+/main/[0-9]+' \
   -mmin +1440 \
   -printf '%TY-%Tm-%Td %TH:%TM %p\n'
+2026-11-16 16:18 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/8
+2026-12-02 21:10 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/17
+2026-12-14 16:14 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/22
+2026-11-12 20:46 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/4
+2026-11-25 15:32 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/13
+2026-11-05 23:10 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/2
+2026-11-18 19:29 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/11
+2026-11-25 22:27 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/15
+2026-11-05 15:59 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/1
+2026-11-16 17:08 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/10
+2026-11-16 16:39 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/9
+2026-11-12 20:57 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/5
+2026-11-12 19:50 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/3
+2026-11-18 20:23 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/12
+2026-11-16 15:57 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/7
+2026-11-25 23:08 /home/jenkins/jobs/IMAC/IMAC Jenkins Infrastructure Scanning/main/16
+2026-11-24 23:56 /home/jenkins/jobs/IMAC/IMAC Jenkins Release/main/244
+sh-5.2$ 
