@@ -19,3 +19,1842 @@ sudo grep -nE \
 /var/lib/cloud/instance/user-data.txt
 grep: /var/lib/cloud/instance/user-data.txt: No such file or directory
 bash-5.2$ 
+
+
+here is the plan and it was applied 
+id=dev_jenkins_agent_role_gis/arn:aws:iam::aws:policy/AmazonEC2FullAccess]
+11:40:34  module.all_agent_nodes["data_workbench"].aws_iam_role_policy_attachment.jenkins_agent_policy_attachment["AmazonSSMManagedInstanceCore"]: Refreshing state... [id=dev_jenkins_agent_role_data_workbench/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+11:40:34  module.all_agent_nodes["imac"].aws_iam_role_policy_attachment.jenkins_agent_policy_attachment["SecretsManagerReadWrite"]: Refreshing state... [id=dev_jenkins_agent_role_imac-2025042114282300380000000a]
+11:40:34  module.all_agent_nodes["ml-engineering"].aws_iam_role_policy_attachment.jenkins_agent_policy_attachment["AmazonEC2ContainerRegistryFullAccess"]: Refreshing state... [id=dev_jenkins_agent_role_ml-engineering/arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryFullAccess]
+11:40:34  module.scanner_agent_nodes["sia"].aws_iam_instance_profile.jenkins_agent_role: Refreshing state... [id=dev_jenkins_agent_sia_role]
+11:40:34  module.scanner_agent_nodes["sia"].aws_iam_role_policy_attachment.scanner_ssm[0]: Refreshing state... [id=dev_jenkins_agent_role_sia/arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore]
+11:40:34  module.all_agent_nodes["ml-engineering"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_ml-engineering]
+11:40:34  module.all_agent_nodes["oams"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_oams]
+11:40:34  module.all_agent_nodes["utility"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_utility]
+11:40:34  module.all_agent_nodes["data_workbench"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_data_workbench]
+11:40:34  module.all_agent_nodes["gis"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_gis]
+11:40:34  module.all_agent_nodes["salt"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_salt]
+11:40:34  module.all_agent_nodes["ides"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_ides]
+11:40:34  module.all_agent_nodes["imac"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_imac]
+11:40:34  module.all_agent_nodes["sie"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_sie]
+11:40:34  module.all_agent_nodes["cgap"].aws_iam_policy.agent_assume_target_role[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_cgap]
+11:40:34  module.jenkins_controller.aws_cloudwatch_log_group.jenkins_build_logs[0]: Refreshing state... [id=/imac/jenkins/dev/builds]
+11:40:34  module.jenkins_controller.aws_cloudwatch_log_group.jenkins_heartbeat_logs[0]: Refreshing state... [id=/imac/jenkins/dev/heartbeat]
+11:40:34  module.jenkins_controller.aws_kms_alias.observability_logs: Refreshing state... [id=alias/imac-dev-observability-logs]
+11:40:34  module.scanner_agent_nodes["sia"].aws_iam_policy.scanner[0]: Refreshing state... [id=arn:aws:iam::213141505949:policy/dev_scanner_agent_sia]
+11:40:34  module.all_agent_nodes["utility"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-070711528e3727e91]
+11:40:34  module.all_agent_nodes["ides"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-0eda7bd9bbcf2126c]
+11:40:34  module.all_agent_nodes["cgap"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-01778f34a52a2159f]
+11:40:34  module.all_agent_nodes["imac"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-092c16c5ca5fa8ccb]
+11:40:34  module.all_agent_nodes["data_workbench"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-04d53c874cc3a2a52]
+11:40:34  module.all_agent_nodes["ml-engineering"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-085e5b6d9114f9e59]
+11:40:34  module.all_agent_nodes["sie"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-07fdd700a4f7cb6f2]
+11:40:34  module.all_agent_nodes["gis"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-0e23f4884f0e5d05f]
+11:40:34  module.all_agent_nodes["oams"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-040702dc4d4437b0f]
+11:40:34  module.all_agent_nodes["salt"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-09427dcac7593a4ad]
+11:40:34  module.scanner_agent_nodes["sia"].aws_launch_template.jenkins_agent_node: Refreshing state... [id=lt-0e40b83153d48497f]
+11:40:34  module.all_agent_nodes["data_workbench"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_data_workbench/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_data_workbench]
+11:40:34  module.all_agent_nodes["imac"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_imac/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_imac]
+11:40:34  module.all_agent_nodes["utility"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_utility/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_utility]
+11:40:34  module.all_agent_nodes["cgap"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_cgap/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_cgap]
+11:40:34  module.all_agent_nodes["ml-engineering"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_ml-engineering/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_ml-engineering]
+11:40:34  module.all_agent_nodes["oams"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_oams/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_oams]
+11:40:34  module.all_agent_nodes["ides"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_ides/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_ides]
+11:40:34  module.all_agent_nodes["gis"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_gis/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_gis]
+11:40:34  module.all_agent_nodes["salt"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_salt/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_salt]
+11:40:34  module.all_agent_nodes["sie"].aws_iam_role_policy_attachment.jenkins_agent_assume_target_role_policy_attachment[0]: Refreshing state... [id=dev_jenkins_agent_role_sie/arn:aws:iam::213141505949:policy/dev_jenkins_agent_assume_target_policy_sie]
+11:40:34  module.scanner_agent_nodes["sia"].aws_iam_role_policy_attachment.scanner[0]: Refreshing state... [id=dev_jenkins_agent_role_sia/arn:aws:iam::213141505949:policy/dev_scanner_agent_sia]
+11:40:34  module.jenkins_controller.aws_cloudwatch_log_subscription_filter.jenkins_build_logs[0]: Refreshing state... [id=cwlsf-96855266]
+11:40:34  module.scanner_agent_nodes["sia"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-sia20260623040953636500000015]
+11:40:34  module.all_agent_nodes["utility"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-utility20250106144703497800000014]
+11:40:34  module.all_agent_nodes["sie"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-sie20251103214039890200000007]
+11:40:34  module.all_agent_nodes["cgap"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-cgap20260109123845615800000009]
+11:40:34  module.all_agent_nodes["ides"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-ides20251212164853306100000003]
+11:40:34  module.all_agent_nodes["imac"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-imac20240203210646216900000016]
+11:40:34  module.all_agent_nodes["data_workbench"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-data_workbench20251103214039997000000009]
+11:40:35  module.all_agent_nodes["oams"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-oams20260109123845501500000007]
+11:40:35  module.all_agent_nodes["gis"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-gis20251103214039951200000008]
+11:40:35  module.all_agent_nodes["ml-engineering"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-ml-engineering20260109123845591500000008]
+11:40:35  module.all_agent_nodes["salt"].aws_autoscaling_group.jenkins_agent_node: Refreshing state... [id=dev-jenkins-agent-asg-salt20260518181054518100000003]
+11:40:35  module.jenkins_controller.aws_launch_template.jenkins_controller_node: Refreshing state... [id=lt-083cc52ecc250930d]
+11:40:35  module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node: Refreshing state... [id=dev-jenkins-asg20251017232325402400000008]
+11:40:36  
+11:40:36  Terraform used the selected providers to generate the following execution
+11:40:36  plan. Resource actions are indicated with the following symbols:
+11:40:36    + create
+11:40:36    ~ update in-place
+11:40:36  
+11:40:36  Terraform will perform the following actions:
+11:40:36  
+11:40:36    # aws_s3_bucket.jenkins_binaries will be updated in-place
+11:40:36    ~ resource "aws_s3_bucket" "jenkins_binaries" {
+11:40:36          id                          = "jenkins-binaries-213141505949"
+11:40:36        ~ tags                        = {
+11:40:36            - "Created"     = "2026-01-19T17:45:45Z" -> null
+11:40:36            - "Environment" = "prod" -> null
+11:40:36          }
+11:40:36        ~ tags_all                    = {
+11:40:36            ~ "Created"         = "2026-01-19T17:45:45Z" -> "2026-01-19T17:20:15Z"
+11:40:36            ~ "Environment"     = "prod" -> "dev"
+11:40:36              # (8 unchanged elements hidden)
+11:40:36          }
+11:40:36          # (13 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (5 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["cgap"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-cgap20260109123845615800000009"
+11:40:36          name                             = "dev-jenkins-agent-asg-cgap20260109123845615800000009"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-01778f34a52a2159f"
+11:40:36              name    = "dev-jenkins-agent-node-cgap20260109123839570500000005"
+11:40:36            ~ version = "105" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["cgap"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent cgap reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-cgap-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-cgap20260109123845615800000009"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "cgap"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "cgap"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["cgap"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_cgap"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["cgap"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_cgap"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["cgap"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-01778f34a52a2159f"
+11:40:36        ~ latest_version                       = 105 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-cgap20260109123839570500000005"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["data_workbench"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-data_workbench20251103214039997000000009"
+11:40:36        ~ max_size                         = 1 -> 0
+11:40:36        ~ min_size                         = 1 -> 0
+11:40:36          name                             = "dev-jenkins-agent-asg-data_workbench20251103214039997000000009"
+11:40:36          # (30 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-04d53c874cc3a2a52"
+11:40:36              name    = "dev-jenkins-agent-node-data_workbench20251103214034119900000005"
+11:40:36            ~ version = "114" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["data_workbench"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent data_workbench reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-data_workbench-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-data_workbench20251103214039997000000009"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "data_workbench"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "data_workbench"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["data_workbench"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_data_workbench"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["data_workbench"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_data_workbench"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["data_workbench"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-04d53c874cc3a2a52"
+11:40:36        ~ latest_version                       = 114 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-data_workbench20251103214034119900000005"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["gis"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-gis20251103214039951200000008"
+11:40:36          name                             = "dev-jenkins-agent-asg-gis20251103214039951200000008"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-0e23f4884f0e5d05f"
+11:40:36              name    = "dev-jenkins-agent-node-gis20251103214034096400000001"
+11:40:36            ~ version = "113" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["gis"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent gis reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-gis-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-gis20251103214039951200000008"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "gis"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "gis"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["gis"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_gis"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["gis"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_gis"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["gis"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-0e23f4884f0e5d05f"
+11:40:36        ~ latest_version                       = 113 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-gis20251103214034096400000001"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ides"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-ides20251212164853306100000003"
+11:40:36          name                             = "dev-jenkins-agent-asg-ides20251212164853306100000003"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-0eda7bd9bbcf2126c"
+11:40:36              name    = "dev-jenkins-agent-node-ides20251212164847535600000001"
+11:40:36            ~ version = "112" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ides"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent ides reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-ides-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-ides20251212164853306100000003"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "ides"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "ides"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ides"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_ides"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ides"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_ides"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ides"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-0eda7bd9bbcf2126c"
+11:40:36        ~ latest_version                       = 112 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-ides20251212164847535600000001"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["imac"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-imac20240203210646216900000016"
+11:40:36          name                             = "dev-jenkins-agent-asg-imac20240203210646216900000016"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-092c16c5ca5fa8ccb"
+11:40:36              name    = "dev-jenkins-agent-node-imac2025010614470301460000000c"
+11:40:36            ~ version = "212" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["imac"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent imac reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-imac-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-imac20240203210646216900000016"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "imac"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "imac"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["imac"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_imac"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["imac"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_imac"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["imac"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-092c16c5ca5fa8ccb"
+11:40:36        ~ latest_version                       = 212 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-imac2025010614470301460000000c"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ml-engineering"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-ml-engineering20260109123845591500000008"
+11:40:36          name                             = "dev-jenkins-agent-asg-ml-engineering20260109123845591500000008"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-085e5b6d9114f9e59"
+11:40:36              name    = "dev-jenkins-agent-node-ml-engineering20260109123839554800000003"
+11:40:36            ~ version = "104" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ml-engineering"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent ml-engineering reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-ml-engineering-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-ml-engineering20260109123845591500000008"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "ml-engineering"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "ml-engineering"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ml-engineering"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_ml-engineering"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ml-engineering"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_ml-engineering"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["ml-engineering"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-085e5b6d9114f9e59"
+11:40:36        ~ latest_version                       = 104 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-ml-engineering20260109123839554800000003"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["oams"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-oams20260109123845501500000007"
+11:40:36          name                             = "dev-jenkins-agent-asg-oams20260109123845501500000007"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-040702dc4d4437b0f"
+11:40:36              name    = "dev-jenkins-agent-node-oams20260109123839524700000001"
+11:40:36            ~ version = "104" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["oams"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent oams reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-oams-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-oams20260109123845501500000007"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "oams"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "oams"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["oams"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_oams"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["oams"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_oams"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["oams"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-040702dc4d4437b0f"
+11:40:36        ~ latest_version                       = 104 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-oams20260109123839524700000001"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["salt"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-salt20260518181054518100000003"
+11:40:36          name                             = "dev-jenkins-agent-asg-salt20260518181054518100000003"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-09427dcac7593a4ad"
+11:40:36              name    = "dev-jenkins-agent-node-salt20260518181048806000000001"
+11:40:36            ~ version = "46" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["salt"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent salt reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-salt-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-salt20260518181054518100000003"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "salt"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "salt"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["salt"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_salt"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["salt"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_salt"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["salt"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-09427dcac7593a4ad"
+11:40:36        ~ latest_version                       = 46 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-salt20260518181048806000000001"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["sie"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-sie20251103214039890200000007"
+11:40:36        ~ max_size                         = 1 -> 0
+11:40:36        ~ min_size                         = 1 -> 0
+11:40:36          name                             = "dev-jenkins-agent-asg-sie20251103214039890200000007"
+11:40:36          # (30 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-07fdd700a4f7cb6f2"
+11:40:36              name    = "dev-jenkins-agent-node-sie20251103214034102200000003"
+11:40:36            ~ version = "113" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["sie"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent sie reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-sie-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-sie20251103214039890200000007"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "sie"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "sie"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["sie"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_sie"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["sie"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_sie"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["sie"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-07fdd700a4f7cb6f2"
+11:40:36        ~ latest_version                       = 113 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-sie20251103214034102200000003"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["utility"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-utility20250106144703497800000014"
+11:40:36          name                             = "dev-jenkins-agent-asg-utility20250106144703497800000014"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-070711528e3727e91"
+11:40:36              name    = "dev-jenkins-agent-node-utility20250106144703124300000012"
+11:40:36            ~ version = "211" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["utility"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins regular agent utility reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-regular-utility-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-utility20250106144703497800000014"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "utility"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "utility"
+11:40:36            + "AgentType"       = "regular"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["utility"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_utility"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["utility"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_utility"
+11:40:36      }
+11:40:36  
+11:40:36    # module.all_agent_nodes["utility"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-070711528e3727e91"
+11:40:36        ~ latest_version                       = 211 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-utility20250106144703124300000012"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.jenkins_controller.aws_autoscaling_group.jenkins_controller_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_controller_node" {
+11:40:36          id                               = "dev-jenkins-asg20251017232325402400000008"
+11:40:36          name                             = "dev-jenkins-asg20251017232325402400000008"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        - tag {
+11:40:36            - key                 = "ImagePushedAt" -> null
+11:40:36            - propagate_at_launch = true -> null
+11:40:36            - value               = "1796941814" -> null
+11:40:36          }
+11:40:36        + tag {
+11:40:36            + key                 = "ImagePushedAt"
+11:40:36            + propagate_at_launch = true
+11:40:36            + value               = "1797467419"
+11:40:36          }
+11:40:36  
+11:40:36          # (16 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.jenkins_controller.aws_cloudwatch_log_group.jenkins_pipeline_events[0] will be created
+11:40:36    + resource "aws_cloudwatch_log_group" "jenkins_pipeline_events" {
+11:40:36        + arn               = (known after apply)
+11:40:36        + id                = (known after apply)
+11:40:36        + kms_key_id        = "arn:aws:kms:us-east-1:213141505949:key/7c03bd57-d61f-43bf-904e-187a011068ac"
+11:40:36        + log_group_class   = (known after apply)
+11:40:36        + name              = "/imac/jenkins/dev/pipeline-events"
+11:40:36        + name_prefix       = (known after apply)
+11:40:36        + region            = "us-east-1"
+11:40:36        + retention_in_days = 7
+11:40:36        + skip_destroy      = false
+11:40:36        + tags_all          = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.jenkins_controller.aws_cloudwatch_log_stream.jenkins_pipeline_events[0] will be created
+11:40:36    + resource "aws_cloudwatch_log_stream" "jenkins_pipeline_events" {
+11:40:36        + arn            = (known after apply)
+11:40:36        + id             = (known after apply)
+11:40:36        + log_group_name = "/imac/jenkins/dev/pipeline-events"
+11:40:36        + name           = "jenkins-pipeline-events"
+11:40:36        + region         = "us-east-1"
+11:40:36      }
+11:40:36  
+11:40:36    # module.jenkins_controller.aws_cloudwatch_log_subscription_filter.jenkins_pipeline_events[0] will be created
+11:40:36    + resource "aws_cloudwatch_log_subscription_filter" "jenkins_pipeline_events" {
+11:40:36        + destination_arn = "arn:aws:logs:us-east-1:055694273479:destination:dev-imac-log-destination"
+11:40:36        + distribution    = "ByLogStream"
+11:40:36        + id              = (known after apply)
+11:40:36        + log_group_name  = "/imac/jenkins/dev/pipeline-events"
+11:40:36        + name            = "to-imac-opensearch"
+11:40:36        + region          = "us-east-1"
+11:40:36        + role_arn        = (known after apply)
+11:40:36          # (1 unchanged attribute hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.scanner_agent_nodes["sia"].aws_autoscaling_group.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_autoscaling_group" "jenkins_agent_node" {
+11:40:36          id                               = "dev-jenkins-agent-asg-sia20260623040953636500000015"
+11:40:36          name                             = "dev-jenkins-agent-asg-sia20260623040953636500000015"
+11:40:36          # (32 unchanged attributes hidden)
+11:40:36  
+11:40:36        ~ launch_template {
+11:40:36              id      = "lt-0e40b83153d48497f"
+11:40:36              name    = "dev-jenkins-agent-node-sia20260623040947278400000013"
+11:40:36            ~ version = "26" -> (known after apply)
+11:40:36          }
+11:40:36  
+11:40:36          # (17 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36    # module.scanner_agent_nodes["sia"].aws_cloudwatch_metric_alarm.jenkins_agent_disk_usage will be created
+11:40:36    + resource "aws_cloudwatch_metric_alarm" "jenkins_agent_disk_usage" {
+11:40:36        + actions_enabled                       = true
+11:40:36        + alarm_actions                         = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + alarm_description                     = "Alert when local EBS disk utilization on Jenkins scanner agent sia reaches or exceeds 80 percent."
+11:40:36        + alarm_name                            = "dev-jenkins-agent-scanner-sia-disk-usage-high"
+11:40:36        + arn                                   = (known after apply)
+11:40:36        + comparison_operator                   = "GreaterThanOrEqualToThreshold"
+11:40:36        + datapoints_to_alarm                   = 1
+11:40:36        + dimensions                            = {
+11:40:36            + "AutoScalingGroupName" = "dev-jenkins-agent-asg-sia20260623040953636500000015"
+11:40:36          }
+11:40:36        + evaluate_low_sample_count_percentiles = (known after apply)
+11:40:36        + evaluation_periods                    = 1
+11:40:36        + id                                    = (known after apply)
+11:40:36        + metric_name                           = "disk_used_percent"
+11:40:36        + namespace                             = "IMAC/Jenkins"
+11:40:36        + ok_actions                            = [
+11:40:36            + "arn:aws:sns:us-east-1:213141505949:dev-utility-jenkins-alerts",
+11:40:36          ]
+11:40:36        + period                                = 60
+11:40:36        + region                                = "us-east-1"
+11:40:36        + statistic                             = "Maximum"
+11:40:36        + tags                                  = {
+11:40:36            + "AgentProject"    = "sia"
+11:40:36            + "AgentType"       = "scanner"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + tags_all                              = {
+11:40:36            + "AgentProject"    = "sia"
+11:40:36            + "AgentType"       = "scanner"
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Purpose"         = "Jenkins agent local EBS disk space monitoring"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36        + threshold                             = 80
+11:40:36        + treat_missing_data                    = "notBreaching"
+11:40:36        + unit                                  = "Percent"
+11:40:36      }
+11:40:36  
+11:40:36    # module.scanner_agent_nodes["sia"].aws_iam_policy.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_policy" "jenkins_agent_disk_monitoring" {
+11:40:36        + arn              = (known after apply)
+11:40:36        + attachment_count = (known after apply)
+11:40:36        + description      = "Allows Jenkins agents to publish CloudWatch disk utilization metrics"
+11:40:36        + id               = (known after apply)
+11:40:36        + name             = "dev_jenkins_agent_disk_monitoring_sia"
+11:40:36        + name_prefix      = (known after apply)
+11:40:36        + path             = "/"
+11:40:36        + policy           = jsonencode(
+11:40:36              {
+11:40:36                + Statement = [
+11:40:36                    + {
+11:40:36                        + Action    = "cloudwatch:PutMetricData"
+11:40:36                        + Condition = {
+11:40:36                            + StringEquals = {
+11:40:36                                + "cloudwatch:namespace" = "IMAC/Jenkins"
+11:40:36                              }
+11:40:36                          }
+11:40:36                        + Effect    = "Allow"
+11:40:36                        + Resource  = "*"
+11:40:36                        + Sid       = "PublishDiskMetrics"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = "ec2:DescribeTags"
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "*"
+11:40:36                        + Sid      = "DescribeInstanceTags"
+11:40:36                      },
+11:40:36                    + {
+11:40:36                        + Action   = [
+11:40:36                            + "ecr:GetDownloadUrlForLayer",
+11:40:36                            + "ecr:BatchImportUpstreamImage",
+11:40:36                            + "ecr:BatchGetImage",
+11:40:36                            + "ecr:BatchCheckLayerAvailability",
+11:40:36                          ]
+11:40:36                        + Effect   = "Allow"
+11:40:36                        + Resource = "arn:aws:ecr:us-east-1:213141505949:repository/ecr-public/cloudwatch-agent/cloudwatch-agent"
+11:40:36                        + Sid      = "PullCloudWatchAgentImage"
+11:40:36                      },
+11:40:36                  ]
+11:40:36                + Version   = "2012-10-17"
+11:40:36              }
+11:40:36          )
+11:40:36        + policy_id        = (known after apply)
+11:40:36        + tags_all         = {
+11:40:36            + "ApplicationName" = "IMAC Jenkins"
+11:40:36            + "BusinessUnit"    = "cdo"
+11:40:36            + "Created"         = "2026-01-19T17:20:15Z"
+11:40:36            + "CreatedBy"       = "terraform"
+11:40:36            + "Environment"     = "dev"
+11:40:36            + "FISMABoundary"   = "dsgss"
+11:40:36            + "Owner"           = "Katie Rose"
+11:40:36            + "OwnerContact"    = "imac@oig.hhs.gov"
+11:40:36            + "Project"         = "imac"
+11:40:36            + "Version"         = "1.0"
+11:40:36          }
+11:40:36      }
+11:40:36  
+11:40:36    # module.scanner_agent_nodes["sia"].aws_iam_role_policy_attachment.jenkins_agent_disk_monitoring will be created
+11:40:36    + resource "aws_iam_role_policy_attachment" "jenkins_agent_disk_monitoring" {
+11:40:36        + id         = (known after apply)
+11:40:36        + policy_arn = (known after apply)
+11:40:36        + role       = "dev_jenkins_agent_role_sia"
+11:40:36      }
+11:40:36  
+11:40:36    # module.scanner_agent_nodes["sia"].aws_launch_template.jenkins_agent_node will be updated in-place
+11:40:36    ~ resource "aws_launch_template" "jenkins_agent_node" {
+11:40:36          id                                   = "lt-0e40b83153d48497f"
+11:40:36        ~ latest_version                       = 26 -> (known after apply)
+11:40:36          name                                 = "dev-jenkins-agent-node-sia20260623040947278400000013"
+11:40:36          tags                                 = {}
+11:40:36        ~ user_data                            = (sensitive value)
+11:40:36          # (17 unchanged attributes hidden)
+11:40:36  
+11:40:36          # (4 unchanged blocks hidden)
+11:40:36      }
+11:40:36  
+11:40:36  Plan: 36 to add, 24 to change, 0 to destroy.
+11:40:36  
