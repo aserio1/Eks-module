@@ -1,10 +1,32 @@
-sudo docker exec --user jenkins jenkins sh -c '
+sh-5.2$ sudo docker exec --user jenkins jenkins sh -c '
     id
     df -hT /home/jenkins/jobs
     ls -lah /home/jenkins/jobs/IMAC
 '
-
-sudo docker exec --user jenkins jenkins timeout 120 \
+uid=2000(jenkins) gid=2000(jenkins) groups=2000(jenkins)
+Filesystem     Type  Size  Used Avail Use% Mounted on
+127.0.0.1:/    nfs4  8.0E  3.6G  8.0E   1% /home/jenkins/jobs
+total 48K
+drwxr-xr-x. 11 jenkins jenkins 6.0K Dec 14 18:10 .
+drwxr-xr-x. 54 jenkins jenkins 6.0K Dec 16 20:46 ..
+drwx------.  2 jenkins jenkins 6.0K Dec 16 16:46 IMAC Admin Cleanup Jenkins EFS
+drwx------.  3 jenkins jenkins 6.0K Dec 14 18:10 IMAC GitHub Repositories Audit
+drwx------.  3 jenkins jenkins 6.0K Dec 16 18:12 IMAC Jenkins Cleanup EFS
+drwx------.  4 jenkins jenkins 6.0K Nov 25 18:11 IMAC Jenkins Infrastructure Scanning
+drwx------.  5 jenkins jenkins 6.0K Nov 25 00:29 IMAC Jenkins Release
+drwx------.  4 jenkins jenkins 6.0K Dec 14 18:10 IMAC Python310 Audit
+-rw-r--r--.  1 jenkins jenkins  845 Nov 13 17:56 config.xml
+drwxr-xr-x. 21 jenkins jenkins 6.0K Dec 17 23:31 jobs
+drwx------.  2 jenkins jenkins 6.0K Dec  2 21:49 test-for-slowness
+drwx------.  2 jenkins jenkins 6.0K Dec  2 21:52 test-for-slowness@tmp
+sh-5.2$ 
+sh-5.2$ sudo docker exec --user jenkins jenkins timeout 120 \
   find /home/jenkins/jobs -xdev \
   -type d \( -name builds -o -name terraform-mirror -o -name .jenkins-cwagent \) -prune -o \
   -type d -name ".terraform" -print -prune
+^C
+sh-5.2$ echo $?
+130
+sh-5.2$ sudo docker exec --user jenkins jenkins timeout 120   find /home/jenkins/jobs -xdev   -type d \( -name builds -o -name terraform-mirror -o -name .jenkins-cwagent \) -prune -o   -type d -name ".terraform" -print -prune
+^C
+sh-5.2$ 
