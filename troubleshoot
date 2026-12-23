@@ -1,70 +1,18 @@
-sh-5.2$ df -h 
-Filesystem                      Size  Used Avail Use% Mounted on
-devtmpfs                        4.0M     0  4.0M   0% /dev
-tmpfs                           3.9G     0  3.9G   0% /dev/shm
-tmpfs                           1.6G  8.9M  1.6G   1% /run
-efivarfs                        128K  2.7K  121K   3% /sys/firmware/efi/efivars
-/dev/nvme0n1p1                   20G  3.6G   17G  18% /
-/dev/mapper/VolGroup00-tmpVol    15G  140M   15G   1% /tmp
-/dev/mapper/VolGroup00-optVol    25G  958M   24G   4% /opt
-/dev/mapper/VolGroup00-homeVol   10G  105M  9.9G   2% /home
-/dev/mapper/VolGroup00-varVol    40G  3.2G   37G   8% /var
-/dev/mapper/VolGroup00-logVol    20G  204M   20G   1% /var/log
-/dev/nvme0n1p128                 10M  1.3M  8.7M  13% /boot/efi
-127.0.0.1:/                     8.0E  3.6G  8.0E   1% /jenkins_jobs
-sh-5.2$ cd /jenkins_jobs/
-sh-5.2$ ls
- AC_IMAC_Jenkins_Cleanup_EFS_main       OAMS                                   _New_Seed_Job_imac-566-seed-jobs@tmp   ins_Infrastructure_Scanning_main
- AC_IMAC_Jenkins_Cleanup_EFS_main@tmp   PALACE                                 _feature_IMAC-1063-cleanup-efs_2       nd
- CGAP                                  'SIE Frontend'                          _feature_IMAC-1063-cleanup-efs_2@tmp   ns_Infrastructure_Scanning_PR-79
-'Data Workbench'                        Seed_Job_-_Plan_Only_utility-job       astructure_Scanning_test-webhook       qb
- FS_feature_IMAC-1063-cleanup-efs       Seed_Job_-_Plan_Only_utility-job@tmp   b_-_Plan_Only_github-svc-id-flip       terraform-mirror
- GIS                                   'Swift Insights Explorer'               b_-_Plan_Only_github-svc-id-flip@tmp   tility_Seed_Job_-_Plan_Only_demo
- IMAC                                  'Tools Re-Imagined'                     d_Job_-_Plan_Only_nested-folders       tility_Seed_Job_-_Plan_Only_demo@tmp
- IMAC_Docker_Builds_imac-315            Utility                                d_Job_-_Plan_Only_nested-folders@tmp   tility_Seed_Job_-_Plan_Only_main
- IMAC_Docker_Builds_main                Utility_Seed_Job_nested-folders        eam_Functions_utility-monitoring       tility_Seed_Job_-_Plan_Only_main@tmp
- IMAC_IMAC_Team_Functions_main          Utility_Seed_Job_nested-folders@tmp    eam_Functions_utility-monitoring@tmp   ture_Scanning_trivy-setup-ignore
- IMAC_IMAC_Team_Functions_main@tmp      _Module_test-timeline-gov-checks       fe                                     ty_Seed_Job_-_Plan_Only_IMAC-743
- IMAC_imac-jenkins-infra_main           _Module_test-timeline-gov-checks@tmp   frastructure_Scanning_test-smoke       ty_Seed_Job_-_Plan_Only_IMAC-743@tmp
-'ML Engineering'                        _New_Seed_Job_imac-566-seed-jobs       h_DWB_Connector_-_Test_Only_main       workspaces.txt
-sh-5.2$ pwd
-/jenkins_jobs
-sh-5.2$ cd IMAC
-sh-5.2$ ls
-'IMAC Admin Cleanup Jenkins EFS'  'IMAC Jenkins Cleanup EFS'              'IMAC Jenkins Release'   config.xml   test-for-slowness
-'IMAC GitHub Repositories Audit'  'IMAC Jenkins Infrastructure Scanning'  'IMAC Python310 Audit'   jobs         test-for-slowness@tmp
-sh-5.2$ cd jobs/
-sh-5.2$ ls
-'AWS Instance Scheduler'          'IMAC Jenkins Infrastructure Scanning'                 'IMAC Security Access Logs Review'
-'Compile Config'                  'IMAC Jenkins Jobs Audit'                              'IMAC SecurityHub POAM Generator'
-'Deploy New IAM Roles'            'IMAC Jenkins Main and Jenkins Agent - Docker Builds'  'IMAC Team Functions'
-'Deploy New IAM Roles v2 PoC'     'IMAC Jenkins Release'                                  imac-github-runners
-'IMAC GitHub Repositories Audit'  'IMAC Opensearch'                                       test-for-slowness
-'IMAC Governance Audit'           'IMAC Policies'
-'IMAC Jenkins Cleanup EFS'        'IMAC Python310 Audit'
-sh-5.2$ pwd
-/jenkins_jobs/IMAC/jobs
-sh-5.2$ ps -euf
-USER         PID %CPU %MEM    VSZ   RSS TTY      STAT START   TIME COMMAND
-ssm-user  261015  0.0  0.0 224400  4160 pts/0    Ss   21:09   0:00 sh LANG=C.UTF-8 PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin INVOCATION_ID=85b
-ssm-user  261244  0.0  0.0 223608  2988 pts/0    R+   21:10   0:00  \_ ps -euf PWD=/jenkins_jobs/IMAC/jobs SYSTEMD_EXEC_PID=2205 HOME=/home/ssm-user LANG=C
-sh-5.2$ ud -sh
-sh: ud: command not found
-sh-5.2$ df -hT
-Filesystem                     Type      Size  Used Avail Use% Mounted on
-devtmpfs                       devtmpfs  4.0M     0  4.0M   0% /dev
-tmpfs                          tmpfs     3.9G     0  3.9G   0% /dev/shm
-tmpfs                          tmpfs     1.6G  8.9M  1.6G   1% /run
-efivarfs                       efivarfs  128K  2.7K  121K   3% /sys/firmware/efi/efivars
-/dev/nvme0n1p1                 xfs        20G  3.6G   17G  18% /
-/dev/mapper/VolGroup00-tmpVol  xfs        15G  140M   15G   1% /tmp
-/dev/mapper/VolGroup00-optVol  xfs        25G  958M   24G   4% /opt
-/dev/mapper/VolGroup00-homeVol xfs        10G  105M  9.9G   2% /home
-/dev/mapper/VolGroup00-varVol  xfs        40G  3.2G   37G   8% /var
-/dev/mapper/VolGroup00-logVol  xfs        20G  204M   20G   1% /var/log
-/dev/nvme0n1p128               vfat       10M  1.3M  8.7M  13% /boot/efi
-127.0.0.1:/                    nfs4      8.0E  3.6G  8.0E   1% /jenkins_jobs
-sh-5.2$ 
+sudo du -xh --max-depth=1 /jenkins_jobs | sort -hr | head -30
 
-Instance ID: i-091fcc6996079ea28 (dev-Jenkins-Controller)
+sudo du -xh --max-depth=2 /jenkins_jobs/IMAC | sort -hr | head -40
 
+
+sudo find /jenkins_jobs -xdev \
+  -type d \( -name builds -o -name terraform-mirror -o -name .jenkins-cwagent \) -prune -o \
+  -type d -name ".terraform" -print -prune
+
+  sudo find /jenkins_jobs/IMAC/jobs -xdev \
+  -type d -name builds -prune -o \
+  -type d \
+  \( -name workspace -o -name 'workspace@[0-9]*' \) \
+  -print
+
+
+  sudo docker inspect jenkins \
+  --format '{{range .Mounts}}{{println .Source "->" .Destination}}{{end}}'
